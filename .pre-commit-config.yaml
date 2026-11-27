@@ -3,8 +3,8 @@ repos:
     rev: v5.0.0
     hooks:
       - id: check-added-large-files
-        # Reference PDFs under docs/research can run to about 10 MB.
-        args: [--maxkb=10240]
+        # main.pdf grows with figures. Paper PDFs under docs/research are not committed.
+        args: [--maxkb=5120]
       - id: check-merge-conflict
       - id: check-toml
       - id: check-yaml
