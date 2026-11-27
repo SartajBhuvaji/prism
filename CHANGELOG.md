@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-27
+
 ### Added
 
 - `prism.data.amazon`: loader for the Amazon 2014 Beauty, Sports and Toys data (SNAP 5-core
