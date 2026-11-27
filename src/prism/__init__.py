@@ -1,3 +1,3 @@
-"""prism: ads ML research on models, serving and evaluation."""
+"""prism: generative ad retrieval with semantic IDs."""
 
 __all__: list[str] = []

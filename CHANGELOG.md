@@ -5,6 +5,17 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Package layout: `data`, `tokenizer`, `models`, `train`, `decode`, `quant`, `serve` and
+  `bench` subpackages, plus `configs/`, `results/` and `model_cards/`.
+- `prism` command-line entry point with placeholder `tokenize`, `finetune`, `serve` and
+  `bench` commands.
+- Paper split into one file per section under `docs/latex/sections/`, with its own Makefile
+  and a `tables/` folder; `references.bib` seeded with the project's starting sources.
+- Research reading list in `docs/research/README.md`, with notes templates for papers, blogs
+  and datasets.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added

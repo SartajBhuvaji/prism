@@ -26,7 +26,7 @@ data/generated/
 data/raw/
 
 # model weights and checkpoints
-models/
+/models/
 *.safetensors
 *.gguf
 *.bin
@@ -36,15 +36,7 @@ models/
 # Jupyter autosave
 .ipynb_checkpoints/
 
-# LaTeX build byproducts. docs/latex/main.tex is the source.
-*.aux
-*.bbl
-*.blg
-*.fls
-*.fdb_latexmk
-*.out
-*.synctex.gz
-docs/latex/*.log
+# LaTeX build byproducts are listed in docs/latex/.gitignore.
 
 # tooling caches
 .ruff_cache/
@@ -65,4 +57,7 @@ desktop.ini
 # local-only notes, never pushed
 docs/plan.md
 docs/scratch_pad.md
+
+# paper PDFs: most licences forbid redistribution, so only links and notes are committed
+docs/research/papers/pdf/
 Staff level ads AI projects*

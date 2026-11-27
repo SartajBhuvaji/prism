@@ -44,7 +44,7 @@ notebooks:
 	tox -e notebooks
 
 paper:
-	cd docs/latex && if command -v latexmk >/dev/null; then latexmk -pdf -interaction=nonstopmode main.tex; else tectonic -X compile main.tex; fi
+	$(MAKE) -C docs/latex
 
 clean:
 	rm -rf build dist .tox .ruff_cache .pytest_cache .mypy_cache htmlcov .coverage coverage.xml

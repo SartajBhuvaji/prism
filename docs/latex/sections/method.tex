@@ -1,0 +1,26 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Universal ad tokenizer}
+\label{sec:method-tokenizer}
+% TODO (phase 1): text encoder, multi-domain codebook, collision handling.
+
+\subsection{Generators}
+\label{sec:method-generators}
+% TODO (phases 2-3): TIGER-style encoder-decoder and decoder-only model.
+
+\subsection{Constrained beam search}
+\label{sec:method-constrained}
+% TODO (phase 3): trie or GPU bitmask validity check as a logits processor.
+
+\subsection{Serving techniques}
+\label{sec:method-serving}
+% TODO (phase 3): beam-shared KV, paged KV with block-ID reordering, LazyAR, dynamic beam width.
+
+\subsection{Speculative decoding for candidate sets}
+\label{sec:method-speculative}
+% TODO (phase 4): set-level acceptance; self-drafting, MTP, EAGLE-style and Medusa-style heads.
+
+\subsection{Quantization}
+\label{sec:method-quant}
+% TODO (phase 5): FP8, INT4 weight-only and NVFP4 weights; FP8 and INT4 KV cache.
