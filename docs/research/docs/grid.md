@@ -28,7 +28,17 @@ Residual k-means, RQ-VAE and TIGER are published methods and small enough to imp
 papers. GRID stays useful as a reference: its configs give the settings to match, and its
 reported numbers are a reproduction target.
 
-## Open questions
+## Permissive alternatives
 
-- Whether to use GRID as a reference only (implement our own) or accept a non-commercial
-  dependency for the baselines.
+Checked on 2026-11-27, each with its own notes file:
+
+- [RQ-VAE Recommender](rq-vae-recommender.md) (MIT): RQ-VAE, collision handling, constrained
+  generation, TIGER, Amazon Beauty/Sports/Toys preprocessing.
+- [MiniOneRec](minionerec.md) (Apache-2.0): RQ-Kmeans, RQ-Kmeans+, RQ-VAE, decoder-only SID model,
+  constrained decoding logits processor.
+- [GenRec](genrec.md) (MIT): seeded benchmark tables for TIGER and others on the same three
+  Amazon sets.
+
+Also seen: XiaoLongtaoo/TIGER (MIT), meta-recsys/generative-recommenders (Apache-2.0, HSTU), and
+Alibaba's FORGE (selous123/al_sid, MIT code), whose data is item embeddings from Taobao with no
+item text.

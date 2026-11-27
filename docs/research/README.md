@@ -39,3 +39,8 @@ Status is `to read`, `read` (notes written) or `cited` (used in the paper).
 | Amazon product reviews 2014 | [SNAP](https://snap.stanford.edu/data/amazon/productGraph/) | dataset | Beauty, Sports and Toys, the standard evaluation sets | | read |
 | Amazon Reviews 2023 | [Hugging Face](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) | dataset | Candidate extra tokenizer content | | read |
 | RecIF-Bench | [Hugging Face](https://huggingface.co/datasets/OpenOneRec/OpenOneRec-RecIF) | dataset | Candidate ads data for the Phase 6 notebook; gated | | to read |
+| RQ-VAE Recommender | [GitHub](https://github.com/EdoardoBotta/RQ-VAE-Recommender) | docs | MIT RQ-VAE and TIGER with Amazon preprocessing; replacement for GRID's path | | read |
+| MiniOneRec | [GitHub](https://github.com/AkaliKong/MiniOneRec) | docs | Apache-2.0 RQ-Kmeans variants, decoder-only SID model, constrained decoding | | read |
+| GenRec | [GitHub](https://github.com/phonism/genrec) | docs | MIT benchmark tables with seeds for TIGER and others on Beauty, Sports, Toys | | read |
+| FORGE: Forming Semantic Identifiers for Generative Retrieval in Industrial Datasets | [GitHub](https://github.com/selous123/al_sid) | paper | Large-scale Taobao SID data (embeddings only); possible later scale test | | to read |
+
