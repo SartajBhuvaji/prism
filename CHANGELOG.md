@@ -5,6 +5,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `prism.data.amazon`: loader for the Amazon 2014 Beauty, Sports and Toys data (SNAP 5-core
+  reviews and metadata, pinned by SHA-256), time-ordered sequences and leave-one-out splits.
+- `tools/prepare_amazon.py`, which builds the processed files and checks them against TIGER's
+  dataset statistics. Users, items and median sequence length match exactly for all three.
+
 ## [0.2.1] - 2026-11-27
 
 ## [0.2.0] - 2026-11-27
