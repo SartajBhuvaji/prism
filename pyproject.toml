@@ -16,6 +16,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "numpy>=1.26",
     "typer>=0.12",
 ]
 
@@ -30,6 +31,11 @@ dev = [
     "pytest-cov>=5.0",
     "pre-commit>=4.0",
     "tox>=4.0",
+]
+# The content encoder for the tokenizer.
+embed = [
+    "torch>=2.4",
+    "transformers>=4.46",
 ]
 notebook = [
     "jupyter>=1.0",
@@ -93,3 +99,9 @@ files = ["src", "tests", "tools"]
 strict = true
 warn_unreachable = true
 pretty = true
+
+[[tool.mypy.overrides]]
+# Only installed with the embed extra; CI type-checks without them.
+module = ["torch", "torch.*", "transformers", "transformers.*"]
+ignore_missing_imports = true
+

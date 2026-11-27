@@ -1,0 +1,121 @@
+"""The universal tokenizer: item metadata -> text -> embedding -> projection -> semantic ID.
+
+Saved as a directory with ``config.json`` (encoder, revision, projection and codebook shape,
+what it was trained on), ``projection.npz`` (mean, components, scale) and ``codebooks.npy``
+(levels x codebook_size x projected dim).
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from numpy.typing import NDArray
+
+from prism.tokenizer import encoder as encoder_module
+from prism.tokenizer.projection import Projection, fit_pca, identity
+from prism.tokenizer.rkmeans import FloatArray, IntArray, ResidualKMeans, fit_residual_kmeans
+from prism.tokenizer.semantic_ids import add_disambiguation
+from prism.tokenizer.text import item_text
+
+FORMAT_VERSION = 2
+
+
+@dataclass(frozen=True)
+class TokenizerConfig:
+    method: str = "residual-kmeans"
+    levels: int = 3
+    codebook_size: int = 256
+    # Centre and project onto this many principal components first; None keeps the raw
+    # embeddings. 64 is a starting point picked from the collision sweep; Phase 2 recall decides.
+    projection_dim: int | None = 64
+    whiten: bool = False
+    seed: int = 0
+    encoder_model: str = encoder_module.MODEL
+    encoder_revision: str = encoder_module.REVISION
+    encoder_max_length: int = encoder_module.MAX_LENGTH
+    text_template: str = "title-brand-category-description"
+    trained_on: list[str] = field(default_factory=list)
+    format_version: int = FORMAT_VERSION
+
+
+class SemanticIDTokenizer:
+    def __init__(
+        self, config: TokenizerConfig, projection: Projection, quantizer: ResidualKMeans
+    ) -> None:
+        self.config = config
+        self.projection = projection
+        self.quantizer = quantizer
+        self._encoder: encoder_module.Encoder | None = None
+
+    @classmethod
+    def fit(cls, embeddings: FloatArray, config: TokenizerConfig) -> SemanticIDTokenizer:
+        if config.projection_dim is None:
+            projection = identity(embeddings.shape[1])
+        else:
+            projection = fit_pca([embeddings], config.projection_dim, whiten=config.whiten)
+        quantizer = fit_residual_kmeans(
+            projection(embeddings),
+            levels=config.levels,
+            codebook_size=config.codebook_size,
+            seed=config.seed,
+        )
+        return cls(config, projection, quantizer)
+
+    def save(self, directory: Path) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "config.json").write_text(json.dumps(asdict(self.config), indent=2) + "\n")
+        np.savez(
+            directory / "projection.npz",
+            mean=self.projection.mean,
+            components=self.projection.components,
+            scale=self.projection.scale,
+            explained_variance_ratio=np.float64(self.projection.explained_variance_ratio),
+        )
+        np.save(directory / "codebooks.npy", self.quantizer.codebooks)
+
+    @classmethod
+    def load(cls, directory: Path) -> SemanticIDTokenizer:
+        config = TokenizerConfig(**json.loads((directory / "config.json").read_text()))
+        if config.format_version != FORMAT_VERSION:
+            raise ValueError(f"unsupported tokenizer format {config.format_version}")
+        with np.load(directory / "projection.npz") as p:
+            projection = Projection(
+                mean=p["mean"].astype(np.float32),
+                components=p["components"].astype(np.float32),
+                scale=p["scale"].astype(np.float32),
+                explained_variance_ratio=float(p["explained_variance_ratio"]),
+            )
+        codebooks = np.load(directory / "codebooks.npy").astype(np.float32)
+        return cls(config, projection, ResidualKMeans(codebooks=codebooks))
+
+    @property
+    def encoder(self) -> encoder_module.Encoder:
+        if self._encoder is None:
+            self._encoder = encoder_module.Encoder(
+                model=self.config.encoder_model,
+                revision=self.config.encoder_revision,
+                max_length=self.config.encoder_max_length,
+            )
+        return self._encoder
+
+    def embed(self, items: Sequence[Mapping[str, Any]]) -> NDArray[np.float32]:
+        return self.encoder.encode([item_text(item) for item in items])
+
+    def codes(self, embeddings: FloatArray) -> IntArray:
+        """Codes without the disambiguation token, shape (n, levels)."""
+        return self.quantizer.encode(self.projection(embeddings))
+
+    def residual_mse(self, embeddings: FloatArray) -> list[float]:
+        return self.quantizer.residual_mse(self.projection(embeddings))
+
+    def semantic_ids(self, embeddings: FloatArray) -> IntArray:
+        """Unique IDs for a catalog, shape (n, levels + 1)."""
+        return add_disambiguation(self.codes(embeddings))
+
+    def tokenize(self, items: Sequence[Mapping[str, Any]]) -> IntArray:
+        return self.semantic_ids(self.embed(items))
