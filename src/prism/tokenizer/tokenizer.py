@@ -8,7 +8,7 @@ what it was trained on), ``projection.npz`` (mean, components, scale) and ``code
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -54,12 +54,38 @@ class SemanticIDTokenizer:
 
     @classmethod
     def fit(cls, embeddings: FloatArray, config: TokenizerConfig) -> SemanticIDTokenizer:
+        return cls.fit_chunks(lambda: [embeddings], config)
+
+    @classmethod
+    def fit_chunks(
+        cls,
+        chunks: Callable[[], Iterable[FloatArray]],
+        config: TokenizerConfig,
+        fit_sample: int | None = None,
+    ) -> SemanticIDTokenizer:
+        """Fit from embedding blocks read one at a time (see ``EmbeddingStore.chunks``).
+
+        PCA sees every item. The codebooks are fit on the projected items, or on a seeded random
+        subset of about ``fit_sample`` of them when the catalog is larger than that, so memory
+        holds only the projected subset.
+        """
         if config.projection_dim is None:
-            projection = identity(embeddings.shape[1])
+            first = next(iter(chunks()))
+            projection = identity(first.shape[1])
         else:
-            projection = fit_pca([embeddings], config.projection_dim, whiten=config.whiten)
+            projection = fit_pca(chunks, config.projection_dim, whiten=config.whiten)
+
+        total = sum(len(c) for c in chunks()) if fit_sample is not None else 0
+        keep = 1.0 if fit_sample is None or total <= fit_sample else fit_sample / total
+        rng = np.random.default_rng(config.seed)
+        parts = []
+        for chunk in chunks():
+            projected = projection(chunk)
+            if keep < 1.0:
+                projected = projected[rng.random(len(projected)) < keep]
+            parts.append(projected)
         quantizer = fit_residual_kmeans(
-            projection(embeddings),
+            np.concatenate(parts),
             levels=config.levels,
             codebook_size=config.codebook_size,
             seed=config.seed,

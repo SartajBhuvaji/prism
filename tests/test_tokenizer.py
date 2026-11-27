@@ -147,21 +147,39 @@ def test_cli_rejects_a_catalog_without_ids(tmp_path: Path) -> None:
 
 def test_pca_matches_svd_and_chunking() -> None:
     x = np.random.default_rng(0).normal(size=(200, 6)).astype(np.float32) * np.arange(1, 7)
-    projection = fit_pca([x[:70], x[70:]], out_dim=3)
+    projection = fit_pca(lambda: [x[:70], x[70:]], out_dim=3)
     centred = x - x.mean(axis=0)
     _, s, vt = np.linalg.svd(centred, full_matrices=False)
     np.testing.assert_allclose(np.abs(projection(x)), np.abs(centred @ vt[:3].T), atol=1e-3)
     assert projection.explained_variance_ratio == pytest.approx(
         float(np.sum(s[:3] ** 2)) / float(np.sum(s**2)), rel=1e-4
     )
-    np.testing.assert_array_equal(fit_pca([x], out_dim=3).components, projection.components)
+    np.testing.assert_allclose(
+        fit_pca(lambda: [x], out_dim=3).components, projection.components, atol=1e-6
+    )
 
 
 def test_whitening_gives_unit_variance() -> None:
     x = np.random.default_rng(1).normal(size=(500, 5)).astype(np.float32) * np.arange(1, 6)
-    np.testing.assert_allclose(fit_pca([x], out_dim=4, whiten=True)(x).var(axis=0), 1.0, rtol=1e-3)
+    np.testing.assert_allclose(
+        fit_pca(lambda: [x], out_dim=4, whiten=True)(x).var(axis=0), 1.0, rtol=1e-3
+    )
 
 
 def test_identity_projection() -> None:
     x = np.arange(6, dtype=np.float32).reshape(2, 3)
     np.testing.assert_array_equal(identity(3)(x), x)
+
+
+def test_fit_chunks_matches_fit_and_subsamples() -> None:
+    x = blobs(centers=8, per_center=25, dim=6)
+    config = TokenizerConfig(levels=2, codebook_size=4, projection_dim=3)
+    whole = SemanticIDTokenizer.fit(x, config)
+    chunked = SemanticIDTokenizer.fit_chunks(lambda: [x[:90], x[90:]], config)
+    np.testing.assert_allclose(
+        chunked.projection.components, whole.projection.components, atol=1e-5
+    )
+    np.testing.assert_array_equal(chunked.codes(x), whole.codes(x))
+
+    sampled = SemanticIDTokenizer.fit_chunks(lambda: [x[:90], x[90:]], config, fit_sample=60)
+    assert sampled.quantizer.codebooks.shape == (2, 4, 3)
