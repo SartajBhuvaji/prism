@@ -20,7 +20,7 @@ Status is `to read`, `read` (notes written) or `cited` (used in the paper).
 | Title | Link | Type | Why it matters to Prism | BibTeX key | Status |
 | --- | --- | --- | --- | --- | --- |
 | Generative Recommendation for Large-Scale Advertising (GR4AD) | [arXiv 2602.22732](https://arxiv.org/abs/2602.22732) | paper | Deployed generative ads retrieval: beam width against revenue, beam-shared KV, LazyAR, FP8 | `xue2026gr4ad` | to read |
-| Recommender Systems with Generative Retrieval (TIGER) | [arXiv 2305.05065](https://arxiv.org/abs/2305.05065) | paper | The semantic-ID generative retrieval setup and the Amazon splits the baselines use | `rajput2023tiger` | to read |
+| Recommender Systems with Generative Retrieval (TIGER) | [arXiv 2305.05065](https://arxiv.org/abs/2305.05065) | paper | The semantic-ID generative retrieval setup and the Amazon splits the baselines use | `rajput2023tiger` | read |
 | Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations (HSTU) | [arXiv 2402.17152](https://arxiv.org/abs/2402.17152) | paper | Generative recommender architecture behind MLPerf DLRMv3 and NVIDIA's recsys stack | `zhai2024hstu` | to read |
 | Generative Recommendation with Semantic IDs: A Practitioner's Handbook (GRID) | [arXiv 2507.22224](https://arxiv.org/abs/2507.22224) | paper | Snap's open library; the starting point for our tokenizers and TIGER baselines | `ju2025grid` | to read |
 | OpenOneRec Technical Report | [arXiv 2512.24762](https://arxiv.org/abs/2512.24762) | paper | Open checkpoints for the large-model case, and RecIF-Bench with an ads domain | `zhou2025openonerec` | to read |
@@ -33,3 +33,13 @@ Status is `to read`, `read` (notes written) or `cited` (used in the paper).
 | How Generative Recommenders Are Redefining RecSys at Scale | [NVIDIA Technical Blog](https://developer.nvidia.com/blog/how-generative-recommenders-are-redefining-recsys-at-scale/) | blog | NVIDIA's semantic-ID inference path, a baseline engine, compared with SGLang beam search | `nvidia2026genrec` | to read |
 | Deploying an HSTU Generative Recommender with NVIDIA Dynamo-Triton | [NVIDIA Technical Blog](https://developer.nvidia.com/blog/deploying-an-hstu-generative-recommender-with-nvidia-dynamo-triton/) | blog | NVIDIA's reference deployment and its precision settings | `nvidia2026hstutriton` | to read |
 | MLPerf Inference reference implementation for DLRMv3 | [mlcommons/inference](https://github.com/mlcommons/inference/tree/master/recommendation/dlrm_v3) | docs | The industry benchmark for generative ranking; its latency target and measurement rules | `mlcommons2026dlrmv3` | to read |
+| GRID: snap-research/GRID repository | [GitHub](https://github.com/snap-research/GRID) | docs | Reference settings and numbers for the tokenizers and TIGER; non-commercial licence | `ju2025grid` | read |
+| NVIDIA recsys-examples (`sid-gr-inference`) | [GitHub](https://github.com/NVIDIA/recsys-examples) | docs | Semantic-ID serving baseline; notes on what vLLM and SGLang support | `nvidia2026genrec` | read |
+| OpenOneRec repository and checkpoints | [GitHub](https://github.com/Kuaishou-OneRec/OpenOneRec) | docs | Large-model case and RecIF-Bench; licence and code status | `zhou2025openonerec` | read |
+| Amazon product reviews 2014 | [SNAP](https://snap.stanford.edu/data/amazon/productGraph/) | dataset | Beauty, Sports and Toys, the standard evaluation sets | | read |
+| Amazon Reviews 2023 | [Hugging Face](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023) | dataset | Candidate extra tokenizer content | | read |
+| RecIF-Bench | [Hugging Face](https://huggingface.co/datasets/OpenOneRec/OpenOneRec-RecIF) | dataset | Candidate ads data for the Phase 6 notebook; gated | | to read |
+| RQ-VAE Recommender | [GitHub](https://github.com/EdoardoBotta/RQ-VAE-Recommender) | docs | MIT RQ-VAE and TIGER with Amazon preprocessing; replacement for GRID's path | | read |
+| MiniOneRec | [GitHub](https://github.com/AkaliKong/MiniOneRec) | docs | Apache-2.0 RQ-Kmeans variants, decoder-only SID model, constrained decoding | | read |
+| GenRec | [GitHub](https://github.com/phonism/genrec) | docs | MIT benchmark tables with seeds for TIGER and others on Beauty, Sports, Toys | | read |
+| FORGE: Forming Semantic Identifiers for Generative Retrieval in Industrial Datasets | [GitHub](https://github.com/selous123/al_sid) | paper | Large-scale Taobao SID data (embeddings only); possible later scale test | | to read |
