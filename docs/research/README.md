@@ -43,4 +43,3 @@ Status is `to read`, `read` (notes written) or `cited` (used in the paper).
 | MiniOneRec | [GitHub](https://github.com/AkaliKong/MiniOneRec) | docs | Apache-2.0 RQ-Kmeans variants, decoder-only SID model, constrained decoding | | read |
 | GenRec | [GitHub](https://github.com/phonism/genrec) | docs | MIT benchmark tables with seeds for TIGER and others on Beauty, Sports, Toys | | read |
 | FORGE: Forming Semantic Identifiers for Generative Retrieval in Industrial Datasets | [GitHub](https://github.com/selous123/al_sid) | paper | Large-scale Taobao SID data (embeddings only); possible later scale test | | to read |
-
