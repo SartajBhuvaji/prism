@@ -1,6 +1,6 @@
 [project]
 name = "prism"
-version = "0.0.0"
+version = "0.1.0"
 description = "Ads ML research: models, serving and evaluation"
 readme = "README.md"
 license = { text = "MIT" }
