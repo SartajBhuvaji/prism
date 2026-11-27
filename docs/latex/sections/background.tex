@@ -1,14 +1,146 @@
 \section{Background}
 \label{sec:background}
 
-\subsection{Semantic IDs}
-\label{sec:bg-semantic-ids}
-% TODO: residual quantization of item content into short code sequences.
+This section explains how an online platform chooses the ads a user sees, which models do the
+work at each step, and where generative retrieval with semantic IDs fits.
+\Cref{fig:pipeline} summarises the pipeline.
 
-\subsection{Generative retrieval}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm,
+    stage/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=1.25cm,
+                  text width=2.45cm, inner sep=3pt},
+    ours/.style={stage, very thick, fill=black!7},
+    flow/.style={-{Stealth[length=2mm]}, thick},
+    note/.style={font=\scriptsize, align=center, text width=2.45cm},
+]
+\node[stage] (eligible) {\textbf{Eligible ads}\\ads whose targeting rules match the request};
+\node[stage, right=of eligible] (twotower) {\textbf{Retrieval}\\two-tower model and nearest-neighbour search};
+\node[ours, below=0.3cm of twotower] (generative) {\textbf{Generative retrieval}\\semantic IDs and beam search};
+\node[stage, right=1.0cm of twotower] (ranking) {\textbf{Ranking}\\predicted click and conversion probabilities};
+\node[stage, right=of ranking] (auction) {\textbf{Auction}\\bid $\times$ predicted click rate sets order and price};
+\node[stage, right=of auction] (shown) {\textbf{Ads shown}\\a few slots per page};
+
+\draw[flow] (eligible) -- (twotower);
+\draw[flow] (eligible.east) ++(0,-0.2) |- (generative.west);
+\draw[flow] (twotower) -- (ranking);
+\draw[flow] (generative.east) -| ([xshift=-0.5cm]ranking.west) -- (ranking.west);
+\draw[flow] (ranking) -- (auction);
+\draw[flow] (auction) -- (shown);
+
+\node[note, above=0.1cm of eligible] {whole catalog};
+\node[note, above=0.1cm of twotower] {narrows to candidates in milliseconds};
+\node[note, above=0.1cm of ranking] {scores each candidate in detail};
+\node[font=\scriptsize\itshape, below=0.08cm of generative] {this work};
+\end{tikzpicture}
+\caption{How an ad is chosen. Retrieval narrows the eligible ads to a set of candidates, ranking
+scores the candidates, and an auction decides which ads are shown and what advertisers pay.
+Generative retrieval, shaded, is an alternative retrieval stage and is the part this work
+studies.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{How an ad is chosen}
+\label{sec:bg-pipeline}
+
+Each time a user opens a feed or runs a search, the platform has a few slots to fill with ads.
+The candidates are the ads whose advertisers' audience targeting rules allow them to be shown for
+that request~\cite{fang2026grace}. At a large platform this pool is very large; the index behind
+Meta's GRACE holds 30 million semantic IDs~\cite{fang2026grace}.
+
+Scoring every eligible ad with the best available model would take far too long, so production
+systems split the work into a cascade~\cite{covington2016youtube, zhang2025gpr}. A retrieval
+stage narrows the eligible ads to a small set of candidates in milliseconds, and a more
+expensive ranking stage then scores those candidates in detail~\cite{meta2026andromeda}. Some
+systems add a pre-ranking stage between the two~\cite{zhang2025gpr}.
+
+Ranking predicts how the user will respond to each candidate, for example the probability of a
+click or a purchase. These predictions feed the auction that decides which ads appear and what
+advertisers pay. In the generalized second-price auction used for search ads, Google multiplies
+each advertiser's bid by the ad's estimated click-through rate, ranks the ads by this expected
+revenue, and charges each advertiser the smallest amount that keeps its
+position~\cite{edelman2005gsp, varian2007position}. A better prediction changes both which ads
+are shown and the price paid, so model quality shows up directly in platform revenue.
+
+The whole cascade runs within a tight latency budget. Generative retrieval systems for ads report
+end-to-end limits under 100\,ms at Kuaishou and Meta~\cite{xue2026gr4ad, fang2026grace}, and
+Taobao's search advertising must respond in under 30\,ms~\cite{wang2025nezha}.
+
+\subsection{Retrieval and ranking models}
+\label{sec:bg-models}
+
+The usual retrieval model is a two-tower network. One tower embeds the user or request, the
+other embeds each item from its features, and the candidates are the items whose embeddings are
+closest to the user's~\cite{covington2016youtube, yi2019sampling}. Item embeddings can be
+computed ahead of time, which keeps retrieval cheap, but the user and the item interact only
+through a dot product. Meta's Andromeda shows how far this stage has been pushed: it scores
+every eligible ad with close to ranking-level model quality, at over one billion ads per
+second~\cite{meta2026andromeda}.
+
+Ranking models see one user and only the retrieved candidates, so they can spend far more
+computation per ad. DLRM, the reference design, combines embedding tables for categorical
+features, an MLP for dense features, explicit feature interactions, and a final MLP that outputs
+an event probability~\cite{naumov2019dlrm}. Recent ranking models borrow from language models.
+HSTU recasts recommendation as sequence transduction over a user's
+actions~\cite{zhai2024hstu}. ByteDance's RankMixer raised model FLOPs utilisation from 4.5\% to
+45\% and grew its ranking model by two orders of magnitude at roughly the same
+latency~\cite{zhu2025rankmixer}. Meta's GEM is trained at language-model scale and passes what
+it learns to hundreds of smaller models that serve the predictions~\cite{meta2025gem}. In each
+case, serving cost limits how large the deployed model can be.
+
+\subsection{Generative retrieval with semantic IDs}
 \label{sec:bg-generative-retrieval}
-% TODO: user history as a semantic-ID sequence; the model generates the next item's code.
 
-\subsection{Beam search in ads retrieval}
-\label{sec:bg-beam-search}
-% TODO: beam width as the quality lever; latency budgets in production systems.
+Generative retrieval replaces nearest-neighbour search with a sequence model that writes out the
+identifier of the next item~\cite{rajput2023tiger}. Each item gets a semantic ID, a short tuple
+of codewords obtained by quantizing a content embedding of the item, so similar items share
+their leading codewords. When two items receive the same tuple, an extra codeword is appended to
+tell them apart. A Transformer reads the semantic IDs of a user's past interactions and
+generates the semantic ID of the next one codeword at a time, and beam search returns the top
+candidates~\cite{rajput2023tiger}. Because the IDs come from content, a new ad gets an ID from
+its text before it has any interaction history.
+
+Several large ad platforms now run generative retrieval in production. Kuaishou's GR4AD serves
+over 400 million users and reports up to 4.2\% more ad revenue than its DLRM-based
+stack~\cite{xue2026gr4ad}. Tencent's GPR puts ads and organic content in one semantic-ID space
+and replaces the retrieval, pre-ranking and ranking cascade of Weixin Channels ads with a single
+model~\cite{zhang2025gpr}. Meta's GRACE serves generative ads retrieval under an eligibility
+constraint: every generated ad must satisfy its advertiser's targeting rules for the
+request~\cite{fang2026grace}. Alibaba's NEZHA brings generative retrieval to Taobao search
+ads~\cite{wang2025nezha}. ByteDance's GEAR at Douyin shows how hard tokenization is at this
+scale: with plain residual quantization, 84.2\% of items share a semantic ID with another item,
+and its improved tokenizer still leaves 52.3\%~\cite{zeng2026gear}.
+
+\subsection{Serving cost}
+\label{sec:bg-serving}
+
+The models in these systems are small by language-model standards; GR4AD's deployed model has
+0.16B parameters~\cite{xue2026gr4ad}. Most of the serving cost comes from the beam. Retrieval
+must return hundreds to thousands of candidates per request~\cite{fang2026grace}, so beam search
+keeps that many partial IDs alive at every decoding step. Wider beams find better ads. At a fixed
+model size, GR4AD's revenue lift rises from 2.33\% at beam width 128 to 4.21\% at beam width
+1024, while its throughput at width 1024 is less than a third of its throughput at width
+256~\cite{xue2026gr4ad}.
+
+This workload differs from chat serving. The user history is long, the output is a few
+codewords, and hundreds of beams share the same context. Kernels built for language models fit
+it poorly: on these shapes, GRACE's attention kernels are 23.4--25.8$\times$ faster for
+self-attention and 68.0$\times$ faster for cross-attention than the faster of FlashAttention-2
+and FlashAttention-3~\cite{fang2026grace}. Latency budgets also force changes to the algorithm.
+NEZHA cut Taobao's generative retrieval from over 1{,}000\,ms to under 30\,ms with speculative
+decoding checked against a hash set of valid IDs~\cite{wang2025nezha}, and GR4AD relaxes the
+layer-wise dependencies of its decoder and adapts the beam width to load~\cite{xue2026gr4ad}.
+
+\subsection{Where this work fits}
+\label{sec:bg-this-work}
+
+Each of these systems was built and measured inside one company, on private traffic, with its
+own serving stack. Their techniques are described but hard to compare: of the five systems
+above, only NEZHA releases code~\cite{wang2025nezha}, and we are not aware of a shared model,
+dataset or benchmark that measures them side by side. Lower precision is a further gap; GRACE
+lists quantization as future work~\cite{fang2026grace}.
+
+This work studies the retrieval stage only (\cref{fig:pipeline}). It provides an open tokenizer,
+generator and benchmark for generative ad retrieval, and measures how serving techniques trade
+recall against latency at beam widths from 128 to 1024. Ranking and auctions are out of scope.

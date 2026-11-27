@@ -32,5 +32,6 @@ python tools/arxiv_bib.py 2602.22732 >> docs/latex/references.bib
 ```
 
 Check the entry by hand, then cite it with `\cite{key}`. Put acronyms in the title in braces
-(`{LLM}`) so the style does not lowercase them. The `\bibliography` lines in `main.tex` stay
-commented out until the first `\cite`, because BibTeX fails when nothing is cited.
+(`{LLM}`) so the style does not lowercase them. Entries for sources that are not on arXiv are
+written by hand from the paper's own title page; give a DOI rather than page numbers you have not
+checked.
