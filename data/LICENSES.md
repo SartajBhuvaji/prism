@@ -1,0 +1,11 @@
+# Data licences
+
+Every dataset or content source Prism downloads, with its licence and what it allows. Raw files
+go in `data/raw/`, which is gitignored. Check this table before training anything that will be
+released, and before every Hugging Face upload.
+
+| Source | Used for | Licence | Allows releasing derived checkpoints | Notes |
+| --- | --- | --- | --- | --- |
+| Amazon 2014 reviews and metadata (Beauty, Sports and Outdoors, Toys and Games) | Phase 1 tokenizer, Phase 2 baselines | none stated; cite the data papers | unclear | [notes](../docs/research/datasets/amazon-2014.md) |
+| Amazon Reviews 2023 item metadata | candidate extra tokenizer content | none stated | unclear | [notes](../docs/research/datasets/amazon-reviews-2023.md) |
+| RecIF-Bench | candidate Phase 6 notebook data | in gated LICENSE file, not read | unknown | [notes](../docs/research/datasets/recif-bench.md) |
