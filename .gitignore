@@ -22,7 +22,7 @@ uv.lock
 runs/
 data/generated/
 
-# raw public datasets
+# raw public datasets, downloaded by tools/prepare_*.py
 data/raw/
 
 # model weights and checkpoints
@@ -61,3 +61,6 @@ docs/scratch_pad.md
 # paper PDFs: most licences forbid redistribution, so only links and notes are committed
 docs/research/papers/pdf/
 Staff level ads AI projects*
+
+# processed datasets, rebuilt by tools/prepare_amazon.py
+data/processed/
