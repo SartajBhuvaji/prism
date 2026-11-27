@@ -1,0 +1,68 @@
+# secrets, never commit
+.env
+.env.*
+!.env.example
+*.pem
+*_rsa
+*_ed25519
+id_*
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+uv.lock
+.tox/
+
+# local experiment output (runs, logs, generated data)
+runs/
+data/generated/
+
+# raw public datasets
+data/raw/
+
+# model weights and checkpoints
+models/
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.ckpt
+
+# Jupyter autosave
+.ipynb_checkpoints/
+
+# LaTeX build byproducts. docs/latex/main.tex is the source.
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
+docs/latex/*.log
+
+# tooling caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# editors and OS
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# local-only notes, never pushed
+docs/plan.md
+docs/scratch_pad.md
+Staff level ads AI projects*
