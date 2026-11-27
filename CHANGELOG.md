@@ -5,6 +5,20 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Universal tokenizer, first version: item text (title, brand, category path, description)
+  encoded with `BAAI/bge-base-en-v1.5` at a pinned revision, centred and projected onto 64
+  principal components, then residual k-means codebooks and a last code that makes every
+  semantic ID unique.
+- `prism tokenize catalog.csv --tokenizer DIR`, which writes a semantic ID for every row.
+- `tools/train_tokenizer.py`, which trains a tokenizer on chosen Amazon categories and reports
+  codebook usage, dead codes, collisions and residual error for every category.
+- `tools/sweep_tokenizer_projection.py`: collisions with raw, PCA and whitened embeddings. On the
+  raw embeddings about half the Amazon items share a full semantic ID; PCA to 64 dimensions
+  brings that to 14-22%.
+- `embed` extra (torch, transformers) for the content encoder; numpy is now a dependency.
+
 ## [0.3.0] - 2026-11-27
 
 ### Added
