@@ -1,9 +1,13 @@
 """Command-line entry point: ``prism tokenize | finetune | serve | bench``.
 
-The commands are placeholders until the phase that builds each one.
+Commands not built yet exit with a message naming the phase that builds them.
 """
 
 from __future__ import annotations
+
+import csv
+from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -15,10 +19,39 @@ def _not_ready(command: str, phase: int) -> None:
     raise typer.Exit(code=1)
 
 
+CATALOG_FIELDS = ("title", "brand", "category", "description")
+
+
 @app.command()
-def tokenize() -> None:
+def tokenize(
+    catalog: Annotated[
+        Path, typer.Argument(help="CSV with an id column and any of: " + ", ".join(CATALOG_FIELDS))
+    ],
+    tokenizer: Annotated[Path, typer.Option(help="Directory of a saved tokenizer.")],
+    out: Annotated[Path, typer.Option(help="Output CSV of id and semantic_id.")] = Path(
+        "semantic_ids.csv"
+    ),
+) -> None:
     """Map an item catalog to semantic IDs."""
-    _not_ready("tokenize", 1)
+    from prism.tokenizer.tokenizer import SemanticIDTokenizer
+
+    with catalog.open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if not rows or "id" not in rows[0]:
+        typer.echo(f"{catalog} needs a header row with an id column", err=True)
+        raise typer.Exit(code=1)
+    if not any(field in rows[0] for field in CATALOG_FIELDS):
+        typer.echo(f"{catalog} needs at least one of: {', '.join(CATALOG_FIELDS)}", err=True)
+        raise typer.Exit(code=1)
+
+    items = [{**row, "categories": row.get("category") or ""} for row in rows]
+    ids = SemanticIDTokenizer.load(tokenizer).tokenize(items)
+    with out.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["id", "semantic_id"])
+        for row, sid in zip(rows, ids.tolist(), strict=True):
+            writer.writerow([row["id"], "-".join(map(str, sid))])
+    typer.echo(f"wrote {len(rows)} semantic IDs to {out}")
 
 
 @app.command()
