@@ -20,7 +20,7 @@ Status is `to read`, `read` (notes written) or `cited` (used in the paper).
 | Title | Link | Type | Why it matters to Prism | BibTeX key | Status |
 | --- | --- | --- | --- | --- | --- |
 | Generative Recommendation for Large-Scale Advertising (GR4AD) | [arXiv 2602.22732](https://arxiv.org/abs/2602.22732) | paper | Deployed generative ads retrieval: beam width against revenue, beam-shared KV, LazyAR, FP8 | `xue2026gr4ad` | to read |
-| Recommender Systems with Generative Retrieval (TIGER) | [arXiv 2305.05065](https://arxiv.org/abs/2305.05065) | paper | The semantic-ID generative retrieval setup and the Amazon splits the baselines use | `rajput2023tiger` | to read |
+| Recommender Systems with Generative Retrieval (TIGER) | [arXiv 2305.05065](https://arxiv.org/abs/2305.05065) | paper | The semantic-ID generative retrieval setup and the Amazon splits the baselines use | `rajput2023tiger` | read |
 | Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations (HSTU) | [arXiv 2402.17152](https://arxiv.org/abs/2402.17152) | paper | Generative recommender architecture behind MLPerf DLRMv3 and NVIDIA's recsys stack | `zhai2024hstu` | to read |
 | Generative Recommendation with Semantic IDs: A Practitioner's Handbook (GRID) | [arXiv 2507.22224](https://arxiv.org/abs/2507.22224) | paper | Snap's open library; the starting point for our tokenizers and TIGER baselines | `ju2025grid` | to read |
 | OpenOneRec Technical Report | [arXiv 2512.24762](https://arxiv.org/abs/2512.24762) | paper | Open checkpoints for the large-model case, and RecIF-Bench with an ads domain | `zhou2025openonerec` | to read |
