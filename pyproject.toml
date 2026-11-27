@@ -104,4 +104,3 @@ pretty = true
 # Only installed with the embed extra; CI type-checks without them.
 module = ["torch", "torch.*", "transformers", "transformers.*"]
 ignore_missing_imports = true
-
