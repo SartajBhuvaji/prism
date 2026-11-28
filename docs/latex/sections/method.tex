@@ -27,10 +27,15 @@ content in memory.
 codewords each. Level~1 runs k-means on the projected embeddings; level~$l$ runs k-means on what
 levels $1$ to $l-1$ left over, and the item's code at each level is its nearest codeword. We use
 k-means++ seeding and Lloyd iterations, and move any empty cluster to the point farthest from
-its centroid so every codeword stays in use. We set $L = 3$ and $K = 256$. GRID found that
-residual k-means matched or beat RQ-VAE on the three Amazon benchmarks we use, and that $L = 3$,
-$K = 256$ worked best~\cite{ju2025grid}. When the training content is large, the codebooks are
-fit on a seeded random subset after projecting every item.
+its centroid so every codeword stays in use. When the training content is large, the codebooks
+are fit on a seeded random subset after projecting every item.
+
+We use residual k-means rather than RQ-VAE because GRID found it matched or beat RQ-VAE on the
+three Amazon benchmarks we use, and GRID found three levels of 256 codewords worked best on those
+benchmarks~\cite{ju2025grid}. There, each tokenizer is fit on a single benchmark catalog of
+12{,}000 to 18{,}000 items (\cref{tab:datasets}). A universal tokenizer is fit on far more content, and with three levels most of it ends up
+sharing codes (\cref{sec:results-tokenizer}). We therefore use $L = 4$ levels of $K = 256$
+codewords. The fourth level costs one more decoding step for every beam.
 
 \paragraph{Uniqueness.} Items in one catalog that share all $L$ codes receive one more code,
 $0, 1, 2, \ldots$ in catalog order, as in TIGER~\cite{rajput2023tiger}. Items with no collision
