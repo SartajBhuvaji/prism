@@ -1,6 +1,5 @@
 ---
-license: {{license}}
-tags:
+{{license_line}}tags:
 - recommendation
 - semantic-ids
 - generative-retrieval
@@ -48,12 +47,14 @@ ids = tokenizer.tokenize([{"title": "Vitamin C face serum", "brand": "Glowly"}])
 
 {{training_data}}
 
-## Data licences
+## Licence and use
+
+{{use_terms}}
 
 Neither Amazon review release (2014 or 2023) states a licence for its data; the dataset pages
 ask users to cite the papers. This tokenizer stores only codebooks and a projection fitted to
-embeddings of item text. It contains no item text and no embeddings. Check the terms for your own
-use. Details: [data/LICENSES.md](https://github.com/SartajBhuvaji/prism/blob/main/data/LICENSES.md).
+embeddings of item text. It contains no item text and no embeddings. Details:
+[data/LICENSES.md](https://github.com/SartajBhuvaji/prism/blob/main/data/LICENSES.md).
 
 ## Results
 

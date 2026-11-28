@@ -7,7 +7,8 @@ Without --upload this writes README.md (the model card) into the tokenizer direc
 what would be uploaded. With --upload it creates the repo, private unless --public is given, and
 uploads the tokenizer files and the card. Uploading needs HF_TOKEN in the environment (a
 fine-grained, write-scoped token) and an explicit --license, because the training data's terms
-have to be decided before any release.
+have to be decided before any release. ``--license none`` publishes without a licence, for
+educational use only, and says so on the card.
 """
 
 from __future__ import annotations
@@ -64,8 +65,18 @@ def render_card(report: dict[str, Any], repo: str, license_id: str, report_path:
         else "Version 0."
     )
     out_dim = dim or "embedding-dim"
+    if license_id == "none":
+        license_line = ""
+        use_terms = (
+            "No licence. This tokenizer is published for educational use only, because the "
+            "Amazon review data it was fit on states no licence."
+        )
+    else:
+        license_line = f"license: {license_id}\n"
+        use_terms = f"Licensed under `{license_id}`. The training data's own terms are below."
     values = {
-        "license": license_id,
+        "license_line": license_line,
+        "use_terms": use_terms,
         "repo": repo,
         "status": status,
         "encoder_model": config["encoder_model"],
@@ -92,7 +103,9 @@ def main() -> int:
     parser.add_argument("--tokenizer", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--repo", required=True)
-    parser.add_argument("--license", default=None, help="licence ID for the card, e.g. mit")
+    parser.add_argument(
+        "--license", default=None, help="licence ID for the card (e.g. mit), or none"
+    )
     parser.add_argument("--public", action="store_true", help="create the repo public")
     parser.add_argument("--upload", action="store_true")
     args = parser.parse_args()
