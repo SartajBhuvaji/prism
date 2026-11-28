@@ -1,0 +1,208 @@
+{
+  "name": "tiger-sports",
+  "config": {
+    "name": "tiger-sports",
+    "dataset": "sports",
+    "tokenizer": "sports-only",
+    "seed": 0,
+    "model": {
+      "d_model": 128,
+      "d_kv": 64,
+      "num_heads": 6,
+      "d_ff": 1024,
+      "num_layers": 4,
+      "num_decoder_layers": 4,
+      "dropout": 0.1,
+      "user_buckets": 2000
+    },
+    "train": {
+      "batch_size": 256,
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "warmup_steps": 1000,
+      "max_steps": 50000,
+      "eval_every": 5000,
+      "eval_users": 2000,
+      "patience": 5,
+      "eval_beams": 20,
+      "amp": true
+    },
+    "eval": {
+      "beams": 20,
+      "ks": [
+        5,
+        10
+      ],
+      "constrained": false
+    }
+  },
+  "max_steps_override": null,
+  "eval_users_override": null,
+  "parameters": 4846976,
+  "vocab_size": 3026,
+  "train_examples": 189543,
+  "train_seconds": 3938,
+  "environment": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.1",
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "cuda": "12.6",
+    "git_commit": "e34687e796dadf21bf1679c4c89e161866e28be4",
+    "git_dirty": false,
+    "code_source": "git archive of git_commit"
+  },
+  "history": [
+    {
+      "recall@5": 0.0075,
+      "recall@10": 0.0115,
+      "ndcg@5": 0.005258000942002038,
+      "ndcg@10": 0.0065483799216792885,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 3.4,
+      "step": 5000,
+      "loss": 2.2817,
+      "elapsed": 392
+    },
+    {
+      "recall@5": 0.0055,
+      "recall@10": 0.0105,
+      "ndcg@5": 0.0038770711884305795,
+      "ndcg@10": 0.00555198555120484,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 2.6,
+      "step": 10000,
+      "loss": 2.167,
+      "elapsed": 784
+    },
+    {
+      "recall@5": 0.0065,
+      "recall@10": 0.0135,
+      "ndcg@5": 0.004391885522496663,
+      "ndcg@10": 0.006693463841882263,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 2.7,
+      "step": 15000,
+      "loss": 2.0693,
+      "elapsed": 1177
+    },
+    {
+      "recall@5": 0.0095,
+      "recall@10": 0.02,
+      "ndcg@5": 0.00640374502963958,
+      "ndcg@10": 0.009836193468167227,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 2.7,
+      "step": 20000,
+      "loss": 1.9646,
+      "elapsed": 1571
+    },
+    {
+      "recall@5": 0.0125,
+      "recall@10": 0.0265,
+      "ndcg@5": 0.008762762907791611,
+      "ndcg@10": 0.013301504147769453,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 2.7,
+      "step": 25000,
+      "loss": 1.92,
+      "elapsed": 1963
+    },
+    {
+      "recall@5": 0.016,
+      "recall@10": 0.0295,
+      "ndcg@5": 0.010736992467231306,
+      "ndcg@10": 0.01508197370044132,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 2.9,
+      "step": 30000,
+      "loss": 1.9356,
+      "elapsed": 2357
+    },
+    {
+      "recall@5": 0.019,
+      "recall@10": 0.033,
+      "ndcg@5": 0.011797965790130996,
+      "ndcg@10": 0.01621812503237603,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 2.7,
+      "step": 35000,
+      "loss": 1.9266,
+      "elapsed": 2749
+    },
+    {
+      "recall@5": 0.022,
+      "recall@10": 0.0345,
+      "ndcg@5": 0.013484037302739125,
+      "ndcg@10": 0.01758262416547469,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 2.5,
+      "step": 40000,
+      "loss": 1.9052,
+      "elapsed": 3147
+    },
+    {
+      "recall@5": 0.019,
+      "recall@10": 0.032,
+      "ndcg@5": 0.011579672684171132,
+      "ndcg@10": 0.015774620851374255,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 2.6,
+      "step": 45000,
+      "loss": 1.8539,
+      "elapsed": 3540
+    },
+    {
+      "recall@5": 0.0245,
+      "recall@10": 0.0355,
+      "ndcg@5": 0.014130052139849213,
+      "ndcg@10": 0.01770040342786308,
+      "validity": 1.0,
+      "users": 2000,
+      "seconds": 2.9,
+      "step": 50000,
+      "loss": 1.8476,
+      "elapsed": 3933
+    }
+  ],
+  "valid_unconstrained": {
+    "recall@5": 0.01868082476543626,
+    "recall@10": 0.031209618517894264,
+    "ndcg@5": 0.011852671385646912,
+    "ndcg@10": 0.01586757779052877,
+    "validity": 1.0,
+    "users": 35598,
+    "seconds": 50.6
+  },
+  "test_unconstrained": {
+    "recall@5": 0.012641159615708747,
+    "recall@10": 0.022838361705713805,
+    "ndcg@5": 0.007969136769409243,
+    "ndcg@10": 0.01124534642044566,
+    "validity": 1.0,
+    "users": 35598,
+    "seconds": 21.1
+  },
+  "tiger_table1": {
+    "recall@5": 0.0264,
+    "ndcg@5": 0.0181,
+    "recall@10": 0.04,
+    "ndcg@10": 0.0225
+  },
+  "test_unconstrained_minus_tiger": {
+    "recall@5": -0.0138,
+    "ndcg@5": -0.0101,
+    "recall@10": -0.0172,
+    "ndcg@10": -0.0113
+  }
+}

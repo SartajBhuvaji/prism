@@ -5,6 +5,15 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- TIGER-style baseline generator: a T5 encoder-decoder over semantic-ID tokens (`prism.models`),
+  leave-one-out training and evaluation examples, Recall/NDCG, and beam search decoding with
+  optional constraint to real items.
+- `tools/train_tiger.py` and `configs/tiger-{beauty,sports,toys}.yaml`. Results in
+  `results/baselines/`: test Recall@10 of 0.0541 (Beauty), 0.0228 (Sports) and 0.0482 (Toys)
+  after 50k steps, next to TIGER's published numbers.
+
 ## [0.7.3] - 2026-11-28
 
 ### Added
