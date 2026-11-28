@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-28
+
 ### Added
 
 - Paper method: the universal tokenizer (text, embedding, projection, residual k-means,
