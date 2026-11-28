@@ -71,7 +71,10 @@ def test_card_is_filled_from_the_report() -> None:
     assert "- `amazon2023/Appliances`" in card
     assert "231,578 items in total." in card
     assert "| Amazon 2014 beauty | no | 1,200 | 0.2055 | 23 | 93 / 232 / 232 |" in card
-    assert "held-out check" in card
+    assert "tokenizer.safetensors" in card
+    assert "Retrieval.** Not measured yet." in card
+    assert "@misc{bhuvaji2026prismtokenizer" in card
+    assert "github.com/SartajBhuvaji/prism" not in card  # the code repository is private
 
 
 def run_main(monkeypatch: pytest.MonkeyPatch, args: list[str]) -> int:
@@ -122,3 +125,23 @@ def test_card_without_a_licence_says_educational_use_only() -> None:
     assert "No licence. This tokenizer is published for educational use only" in card
     assert "states no licence" in card
     assert "{{" not in card
+
+
+def test_card_reports_retrieval_against_per_catalog_ids() -> None:
+    def run(dataset: str, recall: float, ndcg: float) -> dict[str, object]:
+        return {
+            "config": {"dataset": dataset, "train": {"max_steps": 50_000}},
+            "test_unconstrained": {"recall@10": recall, "ndcg@10": ndcg},
+        }
+
+    pairs = [
+        (run("beauty", 0.0541, 0.0280), run("beauty", 0.0428, 0.0218), "a.json", "b.json"),
+        (run("toys", 0.0482, 0.0238), run("toys", 0.0336, 0.0173), "c.json", "d.json"),
+    ]
+    card = hf_upload.render_card(
+        report(), "someone/prism-tokenizer", "none", "r.json", "0.1", pairs
+    )
+    assert "| Beauty | 50k | 0.0541 | 0.0428 | -21% | 0.0280 | 0.0218 |" in card
+    assert "21% to 30% lower Recall@10" in card
+    assert "`a.json`, `b.json`, `c.json`, `d.json`" in card
+    assert "This is version 0.1." in card
