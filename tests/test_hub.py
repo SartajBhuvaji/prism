@@ -113,3 +113,12 @@ def test_upload_needs_a_licence_and_a_token(
 
 def test_template_exists() -> None:
     assert (ROOT / "model_cards/tokenizer.md").exists()
+
+
+def test_card_without_a_licence_says_educational_use_only() -> None:
+    card = hf_upload.render_card(report(), "someone/prism-tokenizer", "none", "results/x.json")
+    header = card.split("---")[1]
+    assert "license" not in header
+    assert "No licence. This tokenizer is published for educational use only" in card
+    assert "states no licence" in card
+    assert "{{" not in card

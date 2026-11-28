@@ -9,3 +9,10 @@ released, and before every Hugging Face upload.
 | Amazon 2014 reviews and metadata (Beauty, Sports and Outdoors, Toys and Games) | Phase 1 tokenizer, Phase 2 baselines | none stated; cite the data papers | unclear | [notes](../docs/research/datasets/amazon-2014.md) |
 | Amazon Reviews 2023 item metadata | candidate extra tokenizer content | none stated | unclear | [notes](../docs/research/datasets/amazon-reviews-2023.md) |
 | RecIF-Bench | candidate Phase 6 notebook data | in gated LICENSE file, not read | unknown | [notes](../docs/research/datasets/recif-bench.md) |
+
+## Releases built from this data
+
+| Release | Trained on | Licence | Terms stated on the card |
+| --- | --- | --- | --- |
+| [sartajbhuvaji/prism-tokenizer](https://huggingface.co/sartajbhuvaji/prism-tokenizer) v0 (private, 2026-11-28) | Amazon Reviews 2023, eight categories, 1,662,865 items | none | Published for educational use only, because the Amazon data states no licence. Contains codebooks and a projection, no item text or embeddings. |
+
