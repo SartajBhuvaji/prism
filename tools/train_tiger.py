@@ -105,7 +105,7 @@ def main() -> int:
     print(f"{len(train_examples):,} training examples, {len(valid):,} validation and test users")
 
     start = time.time()
-    model, history = train(model, train_examples, valid, sids, vocab, catalog, train_cfg)
+    model, history, curve = train(model, train_examples, valid, sids, vocab, catalog, train_cfg)
     train_seconds = time.time() - start
 
     beams, ks = cfg["eval"]["beams"], cfg["eval"]["ks"]
@@ -143,6 +143,7 @@ def main() -> int:
         "train_seconds": round(train_seconds),
         "environment": environment(),
         "history": history,
+        "train_curve": curve,
         **final,
         "tiger_table1": paper,
         "test_unconstrained_minus_tiger": {
