@@ -5,6 +5,15 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Tokenizers also save `tokenizer.safetensors` (projection and codebooks); loading prefers it and
+  falls back to the older `projection.npz` and `codebooks.npy`. `safetensors` is now a dependency.
+- Tokenizer model card v0.1: a quick start that needs only standard libraries, retrieval results
+  against per-catalog IDs (`tools/hf_upload.py --compare`), Hub metadata, links to the methods it
+  builds on, a citation, and a version list (`model_cards/tokenizer_versions.md`). `--tag` creates
+  a version tag and refuses to move an existing one.
+
 ## [0.9.0] - 2026-11-28
 
 ### Added
