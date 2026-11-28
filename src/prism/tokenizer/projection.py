@@ -11,7 +11,7 @@ dim x dim matrix, not for all the embeddings at once.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 import numpy as np
@@ -36,19 +36,26 @@ class Projection:
         return projected
 
 
-def fit_pca(chunks: Iterable[FloatArray], out_dim: int, whiten: bool = False) -> Projection:
-    """PCA from the covariance matrix. ``chunks`` is iterated twice, so pass a sequence."""
-    chunk_list = list(chunks)
-    n = sum(len(c) for c in chunk_list)
-    if n == 0:
+def fit_pca(
+    chunks: Callable[[], Iterable[FloatArray]], out_dim: int, whiten: bool = False
+) -> Projection:
+    """PCA from the covariance matrix.
+
+    ``chunks`` returns a fresh iterable of embedding blocks each time it is called. It is called
+    twice (mean, then covariance), so blocks can be read from disk one at a time.
+    """
+    n = 0
+    total: NDArray[np.float64] | None = None
+    for chunk in chunks():
+        n += len(chunk)
+        part = chunk.sum(axis=0, dtype=np.float64)
+        total = part if total is None else total + part
+    if total is None or n == 0:
         raise ValueError("no embeddings to fit")
-    total = np.zeros(chunk_list[0].shape[1], dtype=np.float64)
-    for chunk in chunk_list:
-        total += chunk.sum(axis=0, dtype=np.float64)
     mean = total / n
 
     cov = np.zeros((len(mean), len(mean)), dtype=np.float64)
-    for chunk in chunk_list:
+    for chunk in chunks():
         centred = chunk.astype(np.float64) - mean
         cov += centred.T @ centred
     cov /= n

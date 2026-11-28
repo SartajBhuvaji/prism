@@ -1,14 +1,17 @@
-"""Train a residual k-means tokenizer on Amazon 2014 item text and report its codebook statistics.
+"""Train a residual k-means tokenizer and report its codebook statistics.
 
     python tools/train_tokenizer.py --name all3 --train beauty sports toys
     python tools/train_tokenizer.py --name no-beauty --train sports toys
-    python tools/train_tokenizer.py --name beauty-only --train beauty
+    python tools/train_tokenizer.py --name a23-8 --train amazon2023/all --fit-sample 1000000
 
-Needs the embed extra and the processed data from tools/prepare_amazon.py. Item embeddings are
-cached next to the processed data. Each run saves the tokenizer to models/tokenizers/<name>/,
-the semantic IDs of every category to data/processed/amazon2014/<category>/semantic_ids/<name>.npy,
-and the statistics for every category, including ones it was not trained on, to
-results/tokenizer/<name>.json.
+Sources are Amazon 2014 benchmark categories (``beauty``, ``sports``, ``toys``, also written
+``amazon2014/beauty``) and Amazon 2023 content categories built by
+tools/build_amazon2023_content.py (``amazon2023/Appliances``, or ``amazon2023/all``).
+
+Each run saves the tokenizer to models/tokenizers/<name>/ and the semantic IDs of the three 2014
+categories to data/processed/amazon2014/<category>/semantic_ids/<name>.npy. It reports codebook
+statistics for the training content and for each 2014 category, whether or not it was trained
+on, to results/tokenizer/<name>.json. Needs the embed extra for 2014 embeddings not yet cached.
 """
 
 from __future__ import annotations
@@ -18,39 +21,60 @@ import json
 import platform
 import sys
 import time
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from prism.data import amazon
+from prism.data import amazon, amazon2023
 from prism.tokenizer import encoder as encoder_module
+from prism.tokenizer.rkmeans import FloatArray
 from prism.tokenizer.semantic_ids import add_disambiguation, codebook_stats, collision_stats
+from prism.tokenizer.store import EmbeddingStore
 from prism.tokenizer.text import item_text
 from prism.tokenizer.tokenizer import SemanticIDTokenizer, TokenizerConfig
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data/processed/amazon2014"
+DATA_2014 = ROOT / "data/processed/amazon2014"
+DATA_2023 = ROOT / "data/processed/amazon2023"
 
 
-def embeddings_for(category: str, encoder: encoder_module.Encoder) -> np.ndarray[Any, Any]:
-    cache = DATA / category / "embeddings.npy"
-    meta = DATA / category / "embeddings.json"
+def embeddings_2014(category: str, encoder: encoder_module.Encoder) -> FloatArray:
+    cache = DATA_2014 / category / "embeddings.npy"
+    meta = DATA_2014 / category / "embeddings.json"
     expected = {
         "model": encoder.model,
         "revision": encoder.revision,
         "max_length": encoder.max_length,
     }
     if cache.exists() and meta.exists() and json.loads(meta.read_text()) == expected:
-        cached: np.ndarray[Any, Any] = np.load(cache)
+        cached: FloatArray = np.load(cache)
         return cached
-    items = amazon.load_items(DATA / category)
+    items = amazon.load_items(DATA_2014 / category)
     start = time.time()
     vectors = encoder.encode([item_text(item) for item in items])
     print(f"{category}: encoded {len(items)} items in {time.time() - start:.0f}s")
     np.save(cache, vectors)
     meta.write_text(json.dumps(expected, indent=2) + "\n")
     return vectors
+
+
+def expand(sources: list[str]) -> list[str]:
+    out = []
+    for source in sources:
+        if source in amazon.CATEGORIES:
+            out.append(f"amazon2014/{source}")
+        elif source == "amazon2023/all":
+            out += [f"amazon2023/{c}" for c in amazon2023.CATEGORIES]
+        else:
+            out.append(source)
+    for source in out:
+        dataset, _, category = source.partition("/")
+        known = amazon.CATEGORIES if dataset == "amazon2014" else amazon2023.CATEGORIES
+        if dataset not in ("amazon2014", "amazon2023") or category not in known:
+            raise SystemExit(f"unknown source {source}")
+    return out
 
 
 def environment() -> dict[str, Any]:
@@ -69,19 +93,40 @@ def environment() -> dict[str, Any]:
     return env
 
 
+def summary(tokenizer: SemanticIDTokenizer, codes: np.ndarray[Any, Any]) -> dict[str, Any]:
+    return {
+        "codebooks": codebook_stats(codes, tokenizer.config.codebook_size),
+        "collisions": collision_stats(codes),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--name", required=True)
-    parser.add_argument("--train", nargs="+", choices=list(amazon.CATEGORIES), required=True)
+    parser.add_argument("--train", nargs="+", required=True)
     parser.add_argument("--levels", type=int, default=3)
     parser.add_argument("--codebook-size", type=int, default=256)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--projection-dim", type=int, default=64, help="0 keeps raw embeddings")
     parser.add_argument("--whiten", action="store_true")
+    parser.add_argument("--fit-sample", type=int, help="fit codebooks on about this many items")
     args = parser.parse_args()
+    sources = expand(args.train)
 
     encoder = encoder_module.Encoder()
-    embeddings = {c: embeddings_for(c, encoder) for c in amazon.CATEGORIES}
+    benchmark = {c: embeddings_2014(c, encoder) for c in amazon.CATEGORIES}
+
+    def source_chunks(source: str) -> Callable[[], Iterable[FloatArray]]:
+        dataset, _, category = source.partition("/")
+        if dataset == "amazon2014":
+            return lambda: [benchmark[category]]
+        return EmbeddingStore(DATA_2023 / category / "embeddings").chunks
+
+    readers = [source_chunks(s) for s in sources]
+
+    def chunks() -> Iterable[FloatArray]:
+        for read in readers:
+            yield from read()
 
     config = TokenizerConfig(
         levels=args.levels,
@@ -89,30 +134,37 @@ def main() -> int:
         seed=args.seed,
         projection_dim=args.projection_dim or None,
         whiten=args.whiten,
-        trained_on=[f"amazon2014/{c}" for c in args.train],
+        trained_on=sources,
     )
     start = time.time()
-    tokenizer = SemanticIDTokenizer.fit(np.concatenate([embeddings[c] for c in args.train]), config)
+    tokenizer = SemanticIDTokenizer.fit_chunks(chunks, config, fit_sample=args.fit_sample)
     fit_seconds = time.time() - start
     tokenizer.save(ROOT / "models/tokenizers" / args.name)
 
+    training_codes = np.concatenate([tokenizer.codes(c) for c in chunks()])
     report: dict[str, Any] = {
         "name": args.name,
-        "config": config.__dict__ | {"trained_on": config.trained_on},
+        "config": config.__dict__,
+        "fit_sample": args.fit_sample,
         "fit_seconds": round(fit_seconds, 1),
         "explained_variance_ratio": round(tokenizer.projection.explained_variance_ratio, 4),
         "environment": environment(),
+        "training_content": {"items": len(training_codes), **summary(tokenizer, training_codes)},
         "categories": {},
     }
-    for category, vectors in embeddings.items():
+    c = report["training_content"]["collisions"]
+    print(
+        f"{args.name} / training content: {len(training_codes)} items, collision rate {c['collision_rate']}"
+    )
+
+    for category, vectors in benchmark.items():
         codes = tokenizer.codes(vectors)
-        out = DATA / category / "semantic_ids" / f"{args.name}.npy"
+        out = DATA_2014 / category / "semantic_ids" / f"{args.name}.npy"
         out.parent.mkdir(exist_ok=True)
         np.save(out, add_disambiguation(codes))
         report["categories"][category] = {
-            "in_training_data": category in args.train,
-            "codebooks": codebook_stats(codes, args.codebook_size),
-            "collisions": collision_stats(codes),
+            "in_training_data": f"amazon2014/{category}" in sources,
+            **summary(tokenizer, codes),
             "residual_mse": [round(m, 5) for m in tokenizer.residual_mse(vectors)],
         }
         c = report["categories"][category]["collisions"]

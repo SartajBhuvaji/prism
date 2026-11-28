@@ -5,6 +5,14 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Amazon Reviews 2023 item metadata as tokenizer content (`prism.data.amazon2023`,
+  `tools/build_amazon2023_content.py`): eight product categories, up to 250k items each, 1.66M
+  items in total, embedded into float16 shards on disk.
+- Tokenizers fit from embedding shards (`SemanticIDTokenizer.fit_chunks`), with an optional
+  seeded subsample for the codebooks, so training content need not fit in memory.
+
 ## [0.4.0] - 2026-11-28
 
 ### Added

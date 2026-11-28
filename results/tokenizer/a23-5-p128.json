@@ -1,0 +1,195 @@
+{
+  "name": "a23-5-p128",
+  "config": {
+    "method": "residual-kmeans",
+    "levels": 3,
+    "codebook_size": 256,
+    "projection_dim": 128,
+    "whiten": false,
+    "seed": 0,
+    "encoder_model": "BAAI/bge-base-en-v1.5",
+    "encoder_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "encoder_max_length": 512,
+    "text_template": "title-brand-category-description",
+    "trained_on": [
+      "amazon2023/Appliances",
+      "amazon2023/Video_Games",
+      "amazon2023/Musical_Instruments",
+      "amazon2023/Baby_Products",
+      "amazon2023/Industrial_and_Scientific"
+    ],
+    "format_version": 2
+  },
+  "fit_sample": 300000,
+  "fit_seconds": 469.8,
+  "explained_variance_ratio": 0.7325,
+  "environment": {
+    "python": "3.13.12",
+    "numpy": "2.5.5",
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.1",
+    "gpu": "NVIDIA GeForce RTX 2060",
+    "cuda": "12.6"
+  },
+  "training_content": {
+    "items": 912865,
+    "codebooks": [
+      {
+        "level": 1,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 217.7,
+        "largest_code_share": 0.0147
+      },
+      {
+        "level": 2,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 168.65,
+        "largest_code_share": 0.0311
+      },
+      {
+        "level": 3,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 150.73,
+        "largest_code_share": 0.0264
+      }
+    ],
+    "collisions": {
+      "items": 912865,
+      "unique_ids": 459891,
+      "colliding_items": 593545,
+      "collision_rate": 0.6502,
+      "largest_group": 408
+    }
+  },
+  "categories": {
+    "beauty": {
+      "in_training_data": false,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 100,
+          "dead_codes": 156,
+          "usage": 0.3906,
+          "perplexity": 8.87,
+          "largest_code_share": 0.5008
+        },
+        {
+          "level": 2,
+          "used_codes": 222,
+          "dead_codes": 34,
+          "usage": 0.8672,
+          "perplexity": 82.57,
+          "largest_code_share": 0.0784
+        },
+        {
+          "level": 3,
+          "used_codes": 209,
+          "dead_codes": 47,
+          "usage": 0.8164,
+          "perplexity": 90.19,
+          "largest_code_share": 0.0611
+        }
+      ],
+      "collisions": {
+        "items": 12101,
+        "unique_ids": 7079,
+        "colliding_items": 6856,
+        "collision_rate": 0.5666,
+        "largest_group": 52
+      },
+      "residual_mse": [
+        0.28555,
+        0.25931,
+        0.23968
+      ]
+    },
+    "sports": {
+      "in_training_data": false,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 213,
+          "dead_codes": 43,
+          "usage": 0.832,
+          "perplexity": 55.93,
+          "largest_code_share": 0.1105
+        },
+        {
+          "level": 2,
+          "used_codes": 238,
+          "dead_codes": 18,
+          "usage": 0.9297,
+          "perplexity": 92.12,
+          "largest_code_share": 0.1499
+        },
+        {
+          "level": 3,
+          "used_codes": 235,
+          "dead_codes": 21,
+          "usage": 0.918,
+          "perplexity": 117.87,
+          "largest_code_share": 0.0298
+        }
+      ],
+      "collisions": {
+        "items": 18357,
+        "unique_ids": 13874,
+        "colliding_items": 6542,
+        "collision_rate": 0.3564,
+        "largest_group": 43
+      },
+      "residual_mse": [
+        0.29191,
+        0.26523,
+        0.24657
+      ]
+    },
+    "toys": {
+      "in_training_data": false,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 179,
+          "dead_codes": 77,
+          "usage": 0.6992,
+          "perplexity": 33.49,
+          "largest_code_share": 0.1193
+        },
+        {
+          "level": 2,
+          "used_codes": 234,
+          "dead_codes": 22,
+          "usage": 0.9141,
+          "perplexity": 111.49,
+          "largest_code_share": 0.0693
+        },
+        {
+          "level": 3,
+          "used_codes": 226,
+          "dead_codes": 30,
+          "usage": 0.8828,
+          "perplexity": 121.46,
+          "largest_code_share": 0.0548
+        }
+      ],
+      "collisions": {
+        "items": 11924,
+        "unique_ids": 9810,
+        "colliding_items": 3387,
+        "collision_rate": 0.284,
+        "largest_group": 24
+      },
+      "residual_mse": [
+        0.29018,
+        0.26529,
+        0.24549
+      ]
+    }
+  }
+}

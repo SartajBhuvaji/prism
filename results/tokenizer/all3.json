@@ -18,7 +18,8 @@
     ],
     "format_version": 2
   },
-  "fit_seconds": 11.4,
+  "fit_sample": null,
+  "fit_seconds": 11.3,
   "explained_variance_ratio": 0.5683,
   "environment": {
     "python": "3.13.12",
@@ -27,6 +28,42 @@
     "transformers": "5.24.1",
     "gpu": "NVIDIA GeForce RTX 2060",
     "cuda": "12.6"
+  },
+  "training_content": {
+    "items": 42382,
+    "codebooks": [
+      {
+        "level": 1,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 216.91,
+        "largest_code_share": 0.0178
+      },
+      {
+        "level": 2,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 178.73,
+        "largest_code_share": 0.0177
+      },
+      {
+        "level": 3,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 172.11,
+        "largest_code_share": 0.0202
+      }
+    ],
+    "collisions": {
+      "items": 42382,
+      "unique_ids": 37349,
+      "colliding_items": 8164,
+      "collision_rate": 0.1926,
+      "largest_group": 34
+    }
   },
   "categories": {
     "beauty": {
