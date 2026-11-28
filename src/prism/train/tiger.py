@@ -1,0 +1,188 @@
+"""Training and evaluation loop for the TIGER-style generator.
+
+Needs the ``embed`` extra (torch, transformers). The learning rate warms up linearly and then
+decays with the inverse square root of the step, the shape of TIGER's schedule. Validation
+Recall@10 is checked every ``eval_every`` steps on a fixed sample of validation users, and the
+best checkpoint is kept.
+"""
+
+from __future__ import annotations
+
+import copy
+import math
+import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+import numpy as np
+from numpy.typing import NDArray
+
+from prism.bench.metrics import ndcg_at_k, recall_at_k
+from prism.decode.beam import Catalog, generate
+from prism.models.vocab import PAD, SIDVocab
+from prism.train.examples import Example, encode
+
+if TYPE_CHECKING:
+    import torch
+    from transformers import PreTrainedModel
+
+
+@dataclass(frozen=True)
+class TrainConfig:
+    batch_size: int = 256
+    lr: float = 1e-3
+    weight_decay: float = 0.01
+    warmup_steps: int = 1000
+    max_steps: int = 50_000
+    eval_every: int = 2_000
+    eval_users: int = 4_000
+    patience: int = 5  # evaluations without improvement before stopping
+    eval_beams: int = 20
+    log_every: int = 200
+    amp: bool = True
+    seed: int = 0
+
+
+def _pad(rows: Sequence[Sequence[int]], value: int) -> list[list[int]]:
+    width = max(len(r) for r in rows)
+    return [list(r) + [value] * (width - len(r)) for r in rows]
+
+
+def _batch(
+    pairs: Sequence[tuple[list[int], list[int]]], device: torch.device
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    import torch
+
+    sources = torch.tensor(_pad([s for s, _ in pairs], PAD), device=device)
+    labels = torch.tensor(_pad([t for _, t in pairs], -100), device=device)
+    return sources, (sources != PAD).long(), labels
+
+
+def evaluate(
+    model: PreTrainedModel,
+    examples: Sequence[Example],
+    sids: NDArray[np.int64],
+    vocab: SIDVocab,
+    catalog: Catalog,
+    beams: int,
+    ks: Sequence[int] = (5, 10),
+    batch_size: int = 256,
+    constrained: bool = False,
+) -> dict[str, float]:
+    import torch
+
+    device = next(model.parameters()).device
+    model.eval()
+    ranked: list[list[int]] = []
+    valid = total = 0
+    start = time.time()
+    for i in range(0, len(examples), batch_size):
+        chunk = examples[i : i + batch_size]
+        sources = [encode(e, sids, vocab)[0] for e in chunk]
+        input_ids = torch.tensor(_pad(sources, PAD), device=device)
+        got, v, n = generate(
+            model, input_ids, (input_ids != PAD).long(), catalog, beams, max(ks), constrained
+        )
+        ranked.extend(got)
+        valid += v
+        total += n
+    targets = [e.target for e in examples]
+    metrics = {f"recall@{k}": recall_at_k(ranked, targets, k) for k in ks}
+    metrics |= {f"ndcg@{k}": ndcg_at_k(ranked, targets, k) for k in ks}
+    metrics["validity"] = valid / total
+    metrics["users"] = len(examples)
+    metrics["seconds"] = round(time.time() - start, 1)
+    return metrics
+
+
+def train(
+    model: PreTrainedModel,
+    train_examples: Sequence[Example],
+    valid_examples: Sequence[Example],
+    sids: NDArray[np.int64],
+    vocab: SIDVocab,
+    catalog: Catalog,
+    config: TrainConfig,
+    log: Callable[[str], None] = print,
+) -> tuple[PreTrainedModel, list[dict[str, float]]]:
+    """Train, returning the model with the best validation Recall@10 and the evaluation history."""
+    import torch
+
+    device = next(model.parameters()).device
+    torch.manual_seed(config.seed)
+    rng = np.random.default_rng(config.seed)
+    pairs = [encode(e, sids, vocab) for e in train_examples]
+    sample = rng.choice(
+        len(valid_examples), min(config.eval_users, len(valid_examples)), replace=False
+    )
+    valid_sample = [valid_examples[i] for i in sorted(sample)]
+
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=config.lr, weight_decay=config.weight_decay
+    )
+
+    def lr_scale(step: int) -> float:
+        step = max(step, 1)
+        return min(step / config.warmup_steps, math.sqrt(config.warmup_steps / step))
+
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_scale)
+    use_amp = config.amp and device.type == "cuda"
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
+    history: list[dict[str, float]] = []
+    best_recall, best_state, stale = -1.0, copy.deepcopy(model.state_dict()), 0
+    step, start, train_seconds = 0, time.time(), 0.0
+    while step < config.max_steps:
+        order = rng.permutation(len(pairs))
+        for i in range(0, len(order) - config.batch_size + 1, config.batch_size):
+            model.train()
+            step_start = time.time()
+            sources, mask, labels = _batch(
+                [pairs[j] for j in order[i : i + config.batch_size]], device
+            )
+            with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
+                loss = model(input_ids=sources, attention_mask=mask, labels=labels).loss
+            optimizer.zero_grad(set_to_none=True)
+            scaler.scale(loss).backward()
+            scaler.unscale_(optimizer)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            scaler.step(optimizer)
+            scaler.update()
+            scheduler.step()
+            step += 1
+            train_seconds += time.time() - step_start
+            if step % config.log_every == 0:
+                log(
+                    f"step {step} loss {float(loss):.4f} ({step / train_seconds:.1f} training steps/s)"
+                )
+
+            if step % config.eval_every == 0 or step == config.max_steps:
+                metrics = evaluate(model, valid_sample, sids, vocab, catalog, config.eval_beams)
+                metrics |= {
+                    "step": step,
+                    "loss": round(float(loss), 4),
+                    "elapsed": round(time.time() - start),
+                }
+                history.append(metrics)
+                log(
+                    f"step {step} loss {metrics['loss']} valid recall@10 {metrics['recall@10']:.4f} "
+                    f"ndcg@10 {metrics['ndcg@10']:.4f} validity {metrics['validity']:.3f} "
+                    f"({metrics['elapsed']}s)"
+                )
+                if metrics["recall@10"] > best_recall:
+                    best_recall, best_state, stale = (
+                        metrics["recall@10"],
+                        copy.deepcopy(model.state_dict()),
+                        0,
+                    )
+                else:
+                    stale += 1
+                    if stale >= config.patience:
+                        log(f"stopping: no improvement in {config.patience} evaluations")
+                        model.load_state_dict(best_state)
+                        return model, history
+            if step >= config.max_steps:
+                break
+    model.load_state_dict(best_state)
+    return model, history
