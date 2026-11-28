@@ -5,6 +5,12 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The tokenizer's Hugging Face repo is renamed to `sartajbhuvaji/prism-ads-semantic-id-tokenizer` so it is easier to find, and its card
+  carries more search tags (tokenizer, semantic-id, sid, ads, recommender-system). The `v0` tag is
+  unchanged.
+
 ## [0.7.1] - 2026-11-28
 
 ### Added
