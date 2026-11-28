@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-28
+
 ### Added
 
 - TIGER-style baseline generator: a T5 encoder-decoder over semantic-ID tokens (`prism.models`),
