@@ -104,7 +104,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--name", required=True)
     parser.add_argument("--train", nargs="+", required=True)
-    parser.add_argument("--levels", type=int, default=3)
+    parser.add_argument("--levels", type=int, default=4)
     parser.add_argument("--codebook-size", type=int, default=256)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--projection-dim", type=int, default=64, help="0 keeps raw embeddings")
