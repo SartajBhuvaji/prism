@@ -13,6 +13,10 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   Recall@10 over training, per-dataset IDs against the universal tokenizer).
 - Configs to test the universal tokenizer in the generator (`tiger-{beauty,toys}-universal`,
   `tiger-sports-universal-120k`) and a longer Sports run (`tiger-sports-120k`).
+- Results: the universal 4-level tokenizer's IDs give 21-33% lower test Recall@10 than per-dataset
+  IDs (Beauty 0.0428 vs 0.0541, Toys 0.0336 vs 0.0482, Sports 0.0216 vs 0.0321). Training Sports
+  for 120k steps raises its per-dataset Recall@10 from 0.0228 to 0.0321, close to an independent
+  TIGER reproduction (0.0342). Figure: `docs/latex/figures/validation_curves.pdf`.
 
 ## [0.8.0] - 2026-11-28
 
