@@ -5,6 +5,15 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Training records a `train_curve` in each results file: mean loss, learning rate and speed over
+  every 200-step window.
+- `tools/make_figures.py`, which draws the paper's figures from `results/` (first: validation
+  Recall@10 over training, per-dataset IDs against the universal tokenizer).
+- Configs to test the universal tokenizer in the generator (`tiger-{beauty,toys}-universal`,
+  `tiger-sports-universal-120k`) and a longer Sports run (`tiger-sports-120k`).
+
 ## [0.8.0] - 2026-11-28
 
 ### Added
