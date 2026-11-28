@@ -5,6 +5,15 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Tokenizers load from a local directory or a Hugging Face repo ID
+  (`SemanticIDTokenizer.from_pretrained`, `prism tokenize --tokenizer <repo>`), with a new `hub`
+  extra.
+- `tools/hf_upload.py` and `model_cards/tokenizer.md`: writes a tokenizer's model card from its
+  results file and uploads only with `--upload`, an explicit `--license` and `HF_TOKEN`. Repos are
+  private unless `--public` is given.
+
 ## [0.6.0] - 2026-11-28
 
 ### Changed
@@ -60,12 +69,6 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   raw embeddings about half the Amazon items share a full semantic ID; PCA to 64 dimensions
   brings that to 14-22%.
 - `embed` extra (torch, transformers) for the content encoder; numpy is now a dependency.
-- Tokenizers load from a local directory or a Hugging Face repo ID
-  (`SemanticIDTokenizer.from_pretrained`, `prism tokenize --tokenizer <repo>`), with a new `hub`
-  extra.
-- `tools/hf_upload.py` and `model_cards/tokenizer.md`: writes a tokenizer's model card from its
-  results file and uploads only with `--upload`, an explicit `--license` and `HF_TOKEN`. Repos are
-  private unless `--public` is given.
 
 ## [0.3.0] - 2026-11-27
 
