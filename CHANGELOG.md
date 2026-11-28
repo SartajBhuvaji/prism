@@ -20,6 +20,11 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   raw embeddings about half the Amazon items share a full semantic ID; PCA to 64 dimensions
   brings that to 14-22%.
 - `embed` extra (torch, transformers) for the content encoder; numpy is now a dependency.
+- Amazon Reviews 2023 item metadata as tokenizer content (`prism.data.amazon2023`,
+  `tools/build_amazon2023_content.py`): eight product categories, up to 250k items each, 1.66M
+  items in total, embedded into float16 shards on disk.
+- Tokenizers fit from embedding shards (`SemanticIDTokenizer.fit_chunks`), with an optional
+  seeded subsample for the codebooks, so training content need not fit in memory.
 
 ## [0.3.0] - 2026-11-27
 
