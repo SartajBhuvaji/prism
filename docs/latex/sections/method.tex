@@ -4,9 +4,42 @@
 \subsection{Universal ad tokenizer}
 \label{sec:method-tokenizer}
 
-The tokenizer maps an item's metadata to a semantic ID. It is fit once, on item text from many
-product categories, and then applied to any catalog without further training. Applying it takes
-four fixed steps.
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.32cm,
+    part/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=1.15cm,
+                 text width=2.25cm, inner sep=3pt},
+    learned/.style={part, very thick, fill=black!7},
+    flow/.style={-{Stealth[length=2mm]}, thick},
+]
+\node[part] (meta) {\textbf{Item metadata}\\title, brand, category, description};
+\node[part, right=of meta] (text) {\textbf{Text}\\one string; price left out};
+\node[part, right=of text] (enc) {\textbf{Encoder}\\BGE-base, frozen; 768 dims};
+\node[learned, right=of enc] (proj) {\textbf{Projection}\\centred PCA; 64 dims};
+\node[learned, right=of proj] (rq) {\textbf{Residual k-means}\\4 levels $\times$ 256 codewords};
+\node[part, right=of rq] (uniq) {\textbf{Uniqueness code}\\0, 1, 2, \ldots{} within a catalog};
+\draw[flow] (meta) -- (text);
+\draw[flow] (text) -- (enc);
+\draw[flow] (enc) -- (proj);
+\draw[flow] (proj) -- (rq);
+\draw[flow] (rq) -- (uniq);
+\node[below=0.3cm of meta.south west, anchor=north west, font=\footnotesize, align=left] {%
+\textit{DHS Clear Shampoo 8 Fl Oz} (Hair Care $>$ Shampoos)
+  \hspace{0.6em}$\rightarrow$\hspace{0.6em}\texttt{\textbf{39}-214-24-48-0}\\
+\textit{DHS Conditioning Rinse With Panthenol 8 fl oz} (Hair Care $>$ Conditioners)
+  \hspace{0.6em}$\rightarrow$\hspace{0.6em}\texttt{\textbf{39}-134-211-55-0}};
+\end{tikzpicture}
+\caption{The universal tokenizer. Only the shaded steps are fit, once, on item text from many
+product categories; the encoder stays frozen. Any catalog is then tokenized with no further
+training. Below, two Beauty items that the tokenizer never saw during fitting: products of the
+same brand and type share their first code.}
+\label{fig:tokenizer}
+\end{figure*}
+
+The tokenizer maps an item's metadata to a semantic ID (\cref{fig:tokenizer}). It is fit once,
+on item text from many product categories, and then applied to any catalog without further
+training. Applying it takes four fixed steps.
 
 \paragraph{Text.} The item's title, brand, category path and description are joined into one
 string of the form \texttt{Title: ...; Brand: ...; Category: ...; Description: ...}, skipping
@@ -35,12 +68,21 @@ three Amazon benchmarks we use, and GRID found three levels of 256 codewords wor
 benchmarks~\cite{ju2025grid}. There, each tokenizer is fit on a single benchmark catalog of
 12{,}000 to 18{,}000 items (\cref{tab:datasets}). A universal tokenizer is fit on far more content, and with three levels most of it ends up
 sharing codes (\cref{sec:results-tokenizer}). We therefore use $L = 4$ levels of $K = 256$
-codewords. The fourth level costs one more decoding step for every beam.
+codewords. The fourth level costs one more decoding step for every beam. \Cref{app:tokenizer}
+compares projections and codebook shapes.
 
 \paragraph{Uniqueness.} Items in one catalog that share all $L$ codes receive one more code,
 $0, 1, 2, \ldots$ in catalog order, as in TIGER~\cite{rajput2023tiger}. Items with no collision
 get $0$. The extra code separates items but carries no meaning, so a high collision rate leaves
 the model unable to tell those items apart from their codes alone.
+
+\paragraph{Cost.} Encoding dominates. On one \TokGPU{} with half-precision inference, encoding
+the \TokContentItems{} training items took \TokEncodeHours{} hours, \TokEncodeRate{} items per
+second on average and between \TokEncodeRateMin{} and \TokEncodeRateMax{} across categories.
+Fitting the projection and the codebooks took \TokFitSeconds{} seconds on the CPU, with the
+codebooks fit on \TokFitSample{} sampled items. Tokenizing a new catalog needs one encoder pass
+per item and a nearest-codeword search per level, so a catalog of one million items takes about
+\TokMillionHours{} hours on the same GPU.
 
 \subsection{Generators}
 \label{sec:method-generators}

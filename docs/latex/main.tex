@@ -13,6 +13,9 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 
+% Numbers quoted in the text, generated from results/ by tools/make_tables.py.
+\input{tables/numbers}
+
 \providecommand{\theHalgorithm}{\arabic{algorithm}}
 
 % Swap the style file here when a venue is chosen.
@@ -71,5 +74,10 @@ Code: \url{https://github.com/SartajBhuvaji/prism}}}
 
 \bibliography{references}
 \bibliographystyle{icml2025}
+
+\newpage
+\appendix
+\onecolumn
+\input{sections/appendix}
 
 \end{document}

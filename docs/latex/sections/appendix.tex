@@ -1,0 +1,34 @@
+\section{Tokenizer ablations}
+\label{app:tokenizer}
+
+All rates are collision rates: the share of items whose codes, before the uniqueness code, are
+shared with another item. Lower is better, but a lower rate does not by itself mean better
+retrieval.
+
+\Cref{tab:ablation-projection} varies the projection applied before residual k-means, with three
+levels of 256 codewords fit on the three 2014 benchmark catalogs. On the raw embeddings, about
+half of the items share all their codes. Centred PCA lowers the rate, and fewer dimensions lower
+it further while keeping less of the embedding's variance, so the collision rate alone cannot
+choose the dimension. We use 64 dimensions. Whitening changes the rates little.
+
+\begin{table}[h]
+\caption{Projection before residual k-means (3 $\times$ 256, fit on the 2014 benchmark
+catalogs).}
+\label{tab:ablation-projection}
+\centering
+\small
+\input{tables/ablation_projection}
+\end{table}
+
+\Cref{tab:ablation-capacity} varies the codebook shape, fit on \TokAblationItems{} items from
+the first five 2023 content categories, which exclude the benchmark catalogs. A fourth level
+lowers the rate more than doubling the codebook size, and a larger projection raises it.
+
+\begin{table}[h]
+\caption{Codebook shape and projection size (fit on \TokAblationItems{} items of 2023 content).
+Beauty, Sports and Toys are unseen during fitting.}
+\label{tab:ablation-capacity}
+\centering
+\small
+\input{tables/ablation_capacity}
+\end{table}
