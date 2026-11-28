@@ -1,9 +1,14 @@
 ---
 {{license_line}}tags:
-- recommendation
+- tokenizer
+- semantic-id
 - semantic-ids
-- generative-retrieval
+- sid
+- ads
 - advertising
+- generative-retrieval
+- recommendation
+- recommender-system
 ---
 
 # {{repo}}
