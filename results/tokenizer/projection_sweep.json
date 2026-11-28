@@ -1,0 +1,359 @@
+{
+  "trained_on": [
+    "beauty",
+    "sports",
+    "toys"
+  ],
+  "variants": {
+    "raw": {
+      "projection_dim": null,
+      "whiten": false,
+      "explained_variance_ratio": 1.0,
+      "fit_seconds": 33.7,
+      "categories": {
+        "beauty": {
+          "collisions": {
+            "items": 12101,
+            "unique_ids": 7704,
+            "colliding_items": 6485,
+            "collision_rate": 0.5359,
+            "largest_group": 64
+          },
+          "perplexity": [
+            50.08,
+            50.84,
+            32.35
+          ]
+        },
+        "sports": {
+          "collisions": {
+            "items": 18357,
+            "unique_ids": 11930,
+            "colliding_items": 9408,
+            "collision_rate": 0.5125,
+            "largest_group": 52
+          },
+          "perplexity": [
+            84.77,
+            58.72,
+            34.42
+          ]
+        },
+        "toys": {
+          "collisions": {
+            "items": 11924,
+            "unique_ids": 8496,
+            "colliding_items": 5128,
+            "collision_rate": 0.4301,
+            "largest_group": 43
+          },
+          "perplexity": [
+            72.29,
+            60.78,
+            34.27
+          ]
+        }
+      }
+    },
+    "pca-128": {
+      "projection_dim": 128,
+      "whiten": false,
+      "explained_variance_ratio": 0.738,
+      "fit_seconds": 12.8,
+      "categories": {
+        "beauty": {
+          "collisions": {
+            "items": 12101,
+            "unique_ids": 9513,
+            "colliding_items": 3952,
+            "collision_rate": 0.3266,
+            "largest_group": 33
+          },
+          "perplexity": [
+            55.51,
+            108.1,
+            77.19
+          ]
+        },
+        "sports": {
+          "collisions": {
+            "items": 18357,
+            "unique_ids": 14870,
+            "colliding_items": 5528,
+            "collision_rate": 0.3011,
+            "largest_group": 22
+          },
+          "perplexity": [
+            91.68,
+            128.4,
+            85.49
+          ]
+        },
+        "toys": {
+          "collisions": {
+            "items": 11924,
+            "unique_ids": 10191,
+            "colliding_items": 2815,
+            "collision_rate": 0.2361,
+            "largest_group": 24
+          },
+          "perplexity": [
+            82.24,
+            114.89,
+            80.43
+          ]
+        }
+      }
+    },
+    "pca-64": {
+      "projection_dim": 64,
+      "whiten": false,
+      "explained_variance_ratio": 0.5683,
+      "fit_seconds": 8.7,
+      "categories": {
+        "beauty": {
+          "collisions": {
+            "items": 12101,
+            "unique_ids": 10573,
+            "colliding_items": 2487,
+            "collision_rate": 0.2055,
+            "largest_group": 23
+          },
+          "perplexity": [
+            56.37,
+            135.05,
+            150.85
+          ]
+        },
+        "sports": {
+          "collisions": {
+            "items": 18357,
+            "unique_ids": 15864,
+            "colliding_items": 3984,
+            "collision_rate": 0.217,
+            "largest_group": 34
+          },
+          "perplexity": [
+            93.94,
+            170.64,
+            164.48
+          ]
+        },
+        "toys": {
+          "collisions": {
+            "items": 11924,
+            "unique_ids": 10921,
+            "colliding_items": 1677,
+            "collision_rate": 0.1406,
+            "largest_group": 31
+          },
+          "perplexity": [
+            77.57,
+            164.05,
+            161.06
+          ]
+        }
+      }
+    },
+    "pca-48": {
+      "projection_dim": 48,
+      "whiten": false,
+      "explained_variance_ratio": 0.5062,
+      "fit_seconds": 10.4,
+      "categories": {
+        "beauty": {
+          "collisions": {
+            "items": 12101,
+            "unique_ids": 10791,
+            "colliding_items": 2180,
+            "collision_rate": 0.1802,
+            "largest_group": 18
+          },
+          "perplexity": [
+            52.21,
+            159.76,
+            162.11
+          ]
+        },
+        "sports": {
+          "collisions": {
+            "items": 18357,
+            "unique_ids": 16372,
+            "colliding_items": 3318,
+            "collision_rate": 0.1807,
+            "largest_group": 15
+          },
+          "perplexity": [
+            98.42,
+            186.87,
+            179.42
+          ]
+        },
+        "toys": {
+          "collisions": {
+            "items": 11924,
+            "unique_ids": 11035,
+            "colliding_items": 1524,
+            "collision_rate": 0.1278,
+            "largest_group": 15
+          },
+          "perplexity": [
+            79.09,
+            173.36,
+            173.77
+          ]
+        }
+      }
+    },
+    "pca-32": {
+      "projection_dim": 32,
+      "whiten": false,
+      "explained_variance_ratio": 0.4298,
+      "fit_seconds": 8.1,
+      "categories": {
+        "beauty": {
+          "collisions": {
+            "items": 12101,
+            "unique_ids": 11116,
+            "colliding_items": 1657,
+            "collision_rate": 0.1369,
+            "largest_group": 41
+          },
+          "perplexity": [
+            54.0,
+            172.8,
+            192.0
+          ]
+        },
+        "sports": {
+          "collisions": {
+            "items": 18357,
+            "unique_ids": 16581,
+            "colliding_items": 2958,
+            "collision_rate": 0.1611,
+            "largest_group": 15
+          },
+          "perplexity": [
+            97.32,
+            202.73,
+            205.22
+          ]
+        },
+        "toys": {
+          "collisions": {
+            "items": 11924,
+            "unique_ids": 11230,
+            "colliding_items": 1179,
+            "collision_rate": 0.0989,
+            "largest_group": 13
+          },
+          "perplexity": [
+            83.15,
+            192.03,
+            202.28
+          ]
+        }
+      }
+    },
+    "whiten-64": {
+      "projection_dim": 64,
+      "whiten": true,
+      "explained_variance_ratio": 0.5683,
+      "fit_seconds": 9.1,
+      "categories": {
+        "beauty": {
+          "collisions": {
+            "items": 12101,
+            "unique_ids": 10514,
+            "colliding_items": 2541,
+            "collision_rate": 0.21,
+            "largest_group": 32
+          },
+          "perplexity": [
+            58.65,
+            140.34,
+            128.83
+          ]
+        },
+        "sports": {
+          "collisions": {
+            "items": 18357,
+            "unique_ids": 16112,
+            "colliding_items": 3710,
+            "collision_rate": 0.2021,
+            "largest_group": 24
+          },
+          "perplexity": [
+            111.39,
+            163.71,
+            143.33
+          ]
+        },
+        "toys": {
+          "collisions": {
+            "items": 11924,
+            "unique_ids": 10838,
+            "colliding_items": 1782,
+            "collision_rate": 0.1494,
+            "largest_group": 19
+          },
+          "perplexity": [
+            94.07,
+            152.58,
+            140.49
+          ]
+        }
+      }
+    },
+    "whiten-32": {
+      "projection_dim": 32,
+      "whiten": true,
+      "explained_variance_ratio": 0.4298,
+      "fit_seconds": 8.9,
+      "categories": {
+        "beauty": {
+          "collisions": {
+            "items": 12101,
+            "unique_ids": 11249,
+            "colliding_items": 1479,
+            "collision_rate": 0.1222,
+            "largest_group": 10
+          },
+          "perplexity": [
+            58.47,
+            176.78,
+            191.78
+          ]
+        },
+        "sports": {
+          "collisions": {
+            "items": 18357,
+            "unique_ids": 16905,
+            "colliding_items": 2478,
+            "collision_rate": 0.135,
+            "largest_group": 27
+          },
+          "perplexity": [
+            110.1,
+            203.11,
+            205.48
+          ]
+        },
+        "toys": {
+          "collisions": {
+            "items": 11924,
+            "unique_ids": 11292,
+            "colliding_items": 1093,
+            "collision_rate": 0.0917,
+            "largest_group": 13
+          },
+          "perplexity": [
+            89.08,
+            192.03,
+            204.15
+          ]
+        }
+      }
+    }
+  }
+}
