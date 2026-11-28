@@ -23,6 +23,14 @@ decimals, and Beauty's 8.876 appears there as 8.87.
 \resizebox{\columnwidth}{!}{\input{tables/datasets}}
 \end{table}
 
+\paragraph{Tokenizer content.} The universal tokenizer is fit on item text from the Amazon
+Reviews 2023 release~\cite{hou2024blair}, not on the benchmark catalogs. We take eight product
+categories that do not overlap Beauty, Sports or Toys (Appliances, Video Games, Musical
+Instruments, Baby Products, Industrial and Scientific, Grocery and Gourmet Food, Pet Supplies,
+and Office Products), keep items with a title, and sample at most 250{,}000 items per category
+with a fixed seed: 1{,}662{,}865 items in total. Only item text is used. The three benchmark
+catalogs are therefore unseen by the tokenizer.
+
 The data pages for these reviews state no licence and ask users to cite the data papers. We
 use the data for research and release no item text.
 

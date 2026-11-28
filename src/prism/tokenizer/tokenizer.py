@@ -28,7 +28,9 @@ FORMAT_VERSION = 2
 @dataclass(frozen=True)
 class TokenizerConfig:
     method: str = "residual-kmeans"
-    levels: int = 3
+    # Four levels: with three, over half of a large catalog shares its codes with another item.
+    # See results/tokenizer/a23-8-L3.json and a23-8-L4.json.
+    levels: int = 4
     codebook_size: int = 256
     # Centre and project onto this many principal components first; None keeps the raw
     # embeddings. 64 is a starting point picked from the collision sweep; Phase 2 recall decides.

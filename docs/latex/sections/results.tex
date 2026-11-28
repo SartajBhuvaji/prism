@@ -1,6 +1,25 @@
 \section{Results}
 \label{sec:results}
 
+\subsection{Tokenizer}
+\label{sec:results-tokenizer}
+
+\Cref{tab:tokenizer} reports the collision rate: the share of items whose codes, before the
+uniqueness code, are shared with another item. With three levels of 256 codewords, the tokenizer
+fit on 1.66 million items leaves most of its training items in collision. A fourth level cuts it by about two thirds. On the three benchmark
+catalogs, which the 2023 tokenizer never saw, four levels give lower collision rates than a
+three-level tokenizer fit on those catalogs themselves. Collision rate is a proxy;
+\cref{sec:results-baseline} measures retrieval.
+
+\begin{table}[t]
+\caption{Collision rate of residual k-means tokenizers (lower is better). The first row is fit on
+the three benchmark catalogs; the others on the 2023 content, which excludes them.}
+\label{tab:tokenizer}
+\centering
+\small
+\resizebox{\columnwidth}{!}{\input{tables/tokenizer}}
+\end{table}
+
 \subsection{Baseline reproduction}
 \label{sec:results-baseline}
 % TODO (phase 2): our numbers against the published ones, with any gap.
