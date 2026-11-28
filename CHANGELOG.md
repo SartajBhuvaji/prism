@@ -5,6 +5,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Paper background: how an ad is chosen (eligibility, retrieval, ranking, auction), retrieval and
+  ranking models, generative retrieval with semantic IDs in production ad systems, serving cost,
+  and where this work fits, with a pipeline figure.
+- Reading notes for the 14 sources the background cites.
+
 ## [0.5.0] - 2026-11-28
 
 ### Added

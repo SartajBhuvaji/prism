@@ -53,6 +53,7 @@ def fetch(ids: list[str]) -> list[str]:
                     f"  year = {{{year}}},",
                     f"  eprint = {{{arxiv_id}}},",
                     "  archivePrefix = {arXiv},",
+                    f"  note = {{arXiv:{arxiv_id}}},",
                     f"  primaryClass = {{{archive}}},",
                     "}",
                 ]
