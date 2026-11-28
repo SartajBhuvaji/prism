@@ -102,3 +102,40 @@ def test_generation_end_to_end() -> None:
     loss = model(input_ids=ids[:1], labels=torch.tensor([target])).loss
     loss.backward()
     assert torch.isfinite(loss)
+
+
+def test_training_records_curve_and_history() -> None:
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers")
+    from prism.models.tiger import TigerConfig, build_model
+    from prism.train.tiger import TrainConfig, train
+
+    torch.manual_seed(0)
+    config = TigerConfig(
+        d_model=16, d_kv=8, num_heads=2, d_ff=32, num_layers=1, num_decoder_layers=1
+    )
+    model = build_model(VOCAB, config)
+    sequences = {f"u{i}": [0, 1, 2, 3, 0, 1] for i in range(4)}
+    cfg = TrainConfig(
+        batch_size=2,
+        max_steps=4,
+        warmup_steps=1,
+        log_every=2,
+        eval_every=4,
+        eval_users=2,
+        eval_beams=2,
+        amp=False,
+    )
+    _, history, curve = train(
+        model,
+        training_examples(sequences),
+        evaluation_examples(sequences, "valid"),
+        SIDS,
+        VOCAB,
+        Catalog(SIDS, VOCAB),
+        cfg,
+        log=lambda _: None,
+    )
+    assert [c["step"] for c in curve] == [2, 4]
+    assert all(c["loss"] > 0 and c["lr"] > 0 for c in curve)
+    assert [h["step"] for h in history] == [4]

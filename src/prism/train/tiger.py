@@ -105,8 +105,9 @@ def train(
     catalog: Catalog,
     config: TrainConfig,
     log: Callable[[str], None] = print,
-) -> tuple[PreTrainedModel, list[dict[str, float]]]:
-    """Train, returning the model with the best validation Recall@10 and the evaluation history."""
+) -> tuple[PreTrainedModel, list[dict[str, float]], list[dict[str, float]]]:
+    """Train; return the best model by validation Recall@10, the evaluation history and the
+    training curve (mean loss, learning rate and speed over each ``log_every`` window)."""
     import torch
 
     device = next(model.parameters()).device
@@ -131,6 +132,8 @@ def train(
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
     history: list[dict[str, float]] = []
+    curve: list[dict[str, float]] = []
+    window_loss, window_steps = torch.zeros((), device=device), 0
     best_recall, best_state, stale = -1.0, copy.deepcopy(model.state_dict()), 0
     step, start, train_seconds = 0, time.time(), 0.0
     while step < config.max_steps:
@@ -152,16 +155,28 @@ def train(
             scheduler.step()
             step += 1
             train_seconds += time.time() - step_start
+            window_loss += loss.detach().float()
+            window_steps += 1
             if step % config.log_every == 0:
+                mean_loss = float(window_loss) / window_steps
+                curve.append(
+                    {
+                        "step": step,
+                        "loss": round(mean_loss, 4),
+                        "lr": float(scheduler.get_last_lr()[0]),
+                        "steps_per_second": round(step / train_seconds, 2),
+                    }
+                )
+                window_loss, window_steps = torch.zeros((), device=device), 0
                 log(
-                    f"step {step} loss {float(loss):.4f} ({step / train_seconds:.1f} training steps/s)"
+                    f"step {step} loss {mean_loss:.4f} ({step / train_seconds:.1f} training steps/s)"
                 )
 
             if step % config.eval_every == 0 or step == config.max_steps:
                 metrics = evaluate(model, valid_sample, sids, vocab, catalog, config.eval_beams)
                 metrics |= {
                     "step": step,
-                    "loss": round(float(loss), 4),
+                    "loss": round(float(loss.detach()), 4),
                     "elapsed": round(time.time() - start),
                 }
                 history.append(metrics)
@@ -181,8 +196,8 @@ def train(
                     if stale >= config.patience:
                         log(f"stopping: no improvement in {config.patience} evaluations")
                         model.load_state_dict(best_state)
-                        return model, history
+                        return model, history, curve
             if step >= config.max_steps:
                 break
     model.load_state_dict(best_state)
-    return model, history
+    return model, history, curve
