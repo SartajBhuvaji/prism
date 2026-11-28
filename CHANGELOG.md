@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-28
+
 ### Added
 
 - Paper background: how an ad is chosen (eligibility, retrieval, ranking, auction), retrieval and
