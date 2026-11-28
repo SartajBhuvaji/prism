@@ -32,6 +32,10 @@ dev = [
     "pre-commit>=4.0",
     "tox>=4.0",
 ]
+# Loading and publishing tokenizers on the Hugging Face Hub.
+hub = [
+    "huggingface_hub>=0.26",
+]
 # The content encoder for the tokenizer.
 embed = [
     "torch>=2.4",
@@ -101,6 +105,6 @@ warn_unreachable = true
 pretty = true
 
 [[tool.mypy.overrides]]
-# Only installed with the embed extra; CI type-checks without them.
-module = ["torch", "torch.*", "transformers", "transformers.*"]
+# Only installed with the embed and hub extras; CI type-checks without them.
+module = ["torch", "torch.*", "transformers", "transformers.*", "huggingface_hub", "huggingface_hub.*"]
 ignore_missing_imports = true

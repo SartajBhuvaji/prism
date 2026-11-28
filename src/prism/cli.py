@@ -27,10 +27,15 @@ def tokenize(
     catalog: Annotated[
         Path, typer.Argument(help="CSV with an id column and any of: " + ", ".join(CATALOG_FIELDS))
     ],
-    tokenizer: Annotated[Path, typer.Option(help="Directory of a saved tokenizer.")],
+    tokenizer: Annotated[
+        str, typer.Option(help="Directory of a saved tokenizer, or a Hugging Face repo ID.")
+    ],
     out: Annotated[Path, typer.Option(help="Output CSV of id and semantic_id.")] = Path(
         "semantic_ids.csv"
     ),
+    revision: Annotated[
+        str | None, typer.Option(help="Hub revision (branch, tag or commit) to load.")
+    ] = None,
 ) -> None:
     """Map an item catalog to semantic IDs."""
     from prism.tokenizer.tokenizer import SemanticIDTokenizer
@@ -45,7 +50,7 @@ def tokenize(
         raise typer.Exit(code=1)
 
     items = [{**row, "categories": row.get("category") or ""} for row in rows]
-    ids = SemanticIDTokenizer.load(tokenizer).tokenize(items)
+    ids = SemanticIDTokenizer.from_pretrained(tokenizer, revision=revision).tokenize(items)
     with out.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["id", "semantic_id"])

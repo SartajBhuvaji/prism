@@ -23,6 +23,7 @@ from prism.tokenizer.semantic_ids import add_disambiguation
 from prism.tokenizer.text import item_text
 
 FORMAT_VERSION = 2
+FILES = ("config.json", "projection.npz", "codebooks.npy")
 
 
 @dataclass(frozen=True)
@@ -120,6 +121,18 @@ class SemanticIDTokenizer:
             )
         codebooks = np.load(directory / "codebooks.npy").astype(np.float32)
         return cls(config, projection, ResidualKMeans(codebooks=codebooks))
+
+    @classmethod
+    def from_pretrained(cls, name: str, revision: str | None = None) -> SemanticIDTokenizer:
+        """Load from a local directory, or from a Hugging Face repo ID such as
+        ``sartajbhuvaji/prism-tokenizer`` (needs the ``hub`` extra)."""
+        path = Path(name)
+        if path.is_dir():
+            return cls.load(path)
+        from huggingface_hub import snapshot_download
+
+        local = snapshot_download(repo_id=name, revision=revision, allow_patterns=list(FILES))
+        return cls.load(Path(local))
 
     @property
     def encoder(self) -> encoder_module.Encoder:
