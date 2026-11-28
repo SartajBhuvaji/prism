@@ -13,6 +13,9 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - `tools/train_tiger.py` and `configs/tiger-{beauty,sports,toys}.yaml`. Results in
   `results/baselines/`: test Recall@10 of 0.0541 (Beauty), 0.0228 (Sports) and 0.0482 (Toys)
   after 50k steps, next to TIGER's published numbers.
+- `tools/check_split_ties.py`: on the Amazon 2014 benchmarks 43-49% of users' last two reviews share
+  a date, and file order (sorted by ASIN) then decides the test target. Results in
+  `results/data/amazon2014_ties.json`.
 
 ## [0.7.3] - 2026-11-28
 

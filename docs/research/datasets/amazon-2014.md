@@ -31,4 +31,15 @@ To fill in from the loader output and compare against the published tables in TI
 ## Splits
 
 Leave-one-out per user, ordered by time: last item for test, second to last for validation, the
-rest for training. To confirm against TIGER's description before relying on it.
+rest for training, as in TIGER.
+
+Review times are whole days, and the 5-core review files are sorted by ASIN (every row, all three
+categories). The loader keeps file order for same-day reviews, so when a user's last two reviews
+share a date, the product with the larger ASIN becomes the test target. That happens for 43.5%
+(Beauty), 45.1% (Sports) and 49.0% (Toys) of users. Test targets are less popular than validation
+targets as a result, and a most-popular baseline loses about 30% of its Recall@10 from validation
+to test, almost all of it among same-day users. Numbers: `results/data/amazon2014_ties.json`, from
+`tools/check_split_ties.py`.
+
+We keep this convention for comparability: our TIGER numbers on Beauty and Toys match an
+independent reproduction (GenRec). TIGER's paper only says sequences are sorted by timestamp.
