@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-11-28
+
 ### Added
 
 - Paper: a figure of the tokenizer's architecture with a real example (two unseen Beauty items
