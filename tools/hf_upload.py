@@ -1,7 +1,7 @@
 """Write a tokenizer's model card and, only when asked, upload the tokenizer to Hugging Face.
 
     python tools/hf_upload.py --tokenizer models/tokenizers/a23-8 \\
-        --report results/tokenizer/a23-8.json --repo sartajbhuvaji/prism-tokenizer
+        --report results/tokenizer/a23-8.json --repo sartajbhuvaji/prism-ads-semantic-id-tokenizer
 
 Without --upload this writes README.md (the model card) into the tokenizer directory and lists
 what would be uploaded. With --upload it creates the repo, private unless --public is given, and

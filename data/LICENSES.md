@@ -14,5 +14,5 @@ released, and before every Hugging Face upload.
 
 | Release | Trained on | Licence | Terms stated on the card |
 | --- | --- | --- | --- |
-| [sartajbhuvaji/prism-tokenizer](https://huggingface.co/sartajbhuvaji/prism-tokenizer) v0 (private, 2026-11-28) | Amazon Reviews 2023, eight categories, 1,662,865 items | none | Published for educational use only, because the Amazon data states no licence. Contains codebooks and a projection, no item text or embeddings. |
+| [sartajbhuvaji/prism-ads-semantic-id-tokenizer](https://huggingface.co/sartajbhuvaji/prism-ads-semantic-id-tokenizer) v0 (private, 2026-11-28) | Amazon Reviews 2023, eight categories, 1,662,865 items | none | Published for educational use only, because the Amazon data states no licence. Contains codebooks and a projection, no item text or embeddings. |
 

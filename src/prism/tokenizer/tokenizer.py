@@ -125,7 +125,7 @@ class SemanticIDTokenizer:
     @classmethod
     def from_pretrained(cls, name: str, revision: str | None = None) -> SemanticIDTokenizer:
         """Load from a local directory, or from a Hugging Face repo ID such as
-        ``sartajbhuvaji/prism-tokenizer`` (needs the ``hub`` extra)."""
+        ``sartajbhuvaji/prism-ads-semantic-id-tokenizer`` (needs the ``hub`` extra)."""
         path = Path(name)
         if path.is_dir():
             return cls.load(path)
