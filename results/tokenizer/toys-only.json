@@ -1,0 +1,191 @@
+{
+  "name": "toys-only",
+  "config": {
+    "method": "residual-kmeans",
+    "levels": 3,
+    "codebook_size": 256,
+    "projection_dim": 64,
+    "whiten": false,
+    "seed": 0,
+    "encoder_model": "BAAI/bge-base-en-v1.5",
+    "encoder_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "encoder_max_length": 512,
+    "text_template": "title-brand-category-description",
+    "trained_on": [
+      "amazon2014/toys"
+    ],
+    "format_version": 2
+  },
+  "fit_sample": null,
+  "fit_seconds": 7.7,
+  "explained_variance_ratio": 0.5711,
+  "environment": {
+    "python": "3.13.12",
+    "numpy": "2.5.5",
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.1",
+    "gpu": "NVIDIA GeForce RTX 2060",
+    "cuda": "12.6"
+  },
+  "training_content": {
+    "items": 11924,
+    "codebooks": [
+      {
+        "level": 1,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 219.89,
+        "largest_code_share": 0.0153
+      },
+      {
+        "level": 2,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 132.21,
+        "largest_code_share": 0.0382
+      },
+      {
+        "level": 3,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 110.34,
+        "largest_code_share": 0.0403
+      }
+    ],
+    "collisions": {
+      "items": 11924,
+      "unique_ids": 10956,
+      "colliding_items": 1647,
+      "collision_rate": 0.1381,
+      "largest_group": 15
+    }
+  },
+  "categories": {
+    "beauty": {
+      "in_training_data": false,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 94,
+          "dead_codes": 162,
+          "usage": 0.3672,
+          "perplexity": 19.55,
+          "largest_code_share": 0.1559
+        },
+        {
+          "level": 2,
+          "used_codes": 157,
+          "dead_codes": 99,
+          "usage": 0.6133,
+          "perplexity": 27.83,
+          "largest_code_share": 0.2059
+        },
+        {
+          "level": 3,
+          "used_codes": 176,
+          "dead_codes": 80,
+          "usage": 0.6875,
+          "perplexity": 58.76,
+          "largest_code_share": 0.0772
+        }
+      ],
+      "collisions": {
+        "items": 12101,
+        "unique_ids": 5692,
+        "colliding_items": 8128,
+        "collision_rate": 0.6717,
+        "largest_group": 129
+      },
+      "residual_mse": [
+        0.21513,
+        0.18405,
+        0.1627
+      ]
+    },
+    "sports": {
+      "in_training_data": false,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 120,
+          "dead_codes": 136,
+          "usage": 0.4688,
+          "perplexity": 15.06,
+          "largest_code_share": 0.318
+        },
+        {
+          "level": 2,
+          "used_codes": 188,
+          "dead_codes": 68,
+          "usage": 0.7344,
+          "perplexity": 51.72,
+          "largest_code_share": 0.1192
+        },
+        {
+          "level": 3,
+          "used_codes": 195,
+          "dead_codes": 61,
+          "usage": 0.7617,
+          "perplexity": 36.67,
+          "largest_code_share": 0.2839
+        }
+      ],
+      "collisions": {
+        "items": 18357,
+        "unique_ids": 7929,
+        "colliding_items": 12953,
+        "collision_rate": 0.7056,
+        "largest_group": 192
+      },
+      "residual_mse": [
+        0.22613,
+        0.19358,
+        0.16816
+      ]
+    },
+    "toys": {
+      "in_training_data": true,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 256,
+          "dead_codes": 0,
+          "usage": 1.0,
+          "perplexity": 219.89,
+          "largest_code_share": 0.0153
+        },
+        {
+          "level": 2,
+          "used_codes": 256,
+          "dead_codes": 0,
+          "usage": 1.0,
+          "perplexity": 132.21,
+          "largest_code_share": 0.0382
+        },
+        {
+          "level": 3,
+          "used_codes": 256,
+          "dead_codes": 0,
+          "usage": 1.0,
+          "perplexity": 110.34,
+          "largest_code_share": 0.0403
+        }
+      ],
+      "collisions": {
+        "items": 11924,
+        "unique_ids": 10956,
+        "colliding_items": 1647,
+        "collision_rate": 0.1381,
+        "largest_group": 15
+      },
+      "residual_mse": [
+        0.12276,
+        0.09766,
+        0.08278
+      ]
+    }
+  }
+}
