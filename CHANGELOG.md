@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-28
+
 ### Added
 
 - `tools/hf_upload.py --license none`: publishes a tokenizer without a licence and states on the
