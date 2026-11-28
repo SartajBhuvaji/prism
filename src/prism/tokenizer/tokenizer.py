@@ -23,7 +23,9 @@ from prism.tokenizer.semantic_ids import add_disambiguation
 from prism.tokenizer.text import item_text
 
 FORMAT_VERSION = 2
-FILES = ("config.json", "projection.npz", "codebooks.npy")
+# tokenizer.safetensors holds the projection and the codebooks. projection.npz and codebooks.npy
+# hold the same arrays and are kept so tokenizers saved before v0.1 still load.
+FILES = ("config.json", "tokenizer.safetensors", "projection.npz", "codebooks.npy")
 
 
 @dataclass(frozen=True)
@@ -106,20 +108,46 @@ class SemanticIDTokenizer:
             explained_variance_ratio=np.float64(self.projection.explained_variance_ratio),
         )
         np.save(directory / "codebooks.npy", self.quantizer.codebooks)
+        from safetensors.numpy import save_file
+
+        arrays = {
+            "mean": self.projection.mean,
+            "components": self.projection.components,
+            "scale": self.projection.scale,
+            "codebooks": self.quantizer.codebooks,
+            "explained_variance_ratio": np.array(
+                [self.projection.explained_variance_ratio], dtype=np.float64
+            ),
+        }
+        # safetensors writes the raw buffer, so every array must be C-contiguous (the PCA
+        # components are a column slice and are not).
+        save_file(
+            {k: np.ascontiguousarray(v) for k, v in arrays.items()},
+            str(directory / "tokenizer.safetensors"),
+        )
 
     @classmethod
     def load(cls, directory: Path) -> SemanticIDTokenizer:
         config = TokenizerConfig(**json.loads((directory / "config.json").read_text()))
         if config.format_version != FORMAT_VERSION:
             raise ValueError(f"unsupported tokenizer format {config.format_version}")
-        with np.load(directory / "projection.npz") as p:
-            projection = Projection(
-                mean=p["mean"].astype(np.float32),
-                components=p["components"].astype(np.float32),
-                scale=p["scale"].astype(np.float32),
-                explained_variance_ratio=float(p["explained_variance_ratio"]),
-            )
-        codebooks = np.load(directory / "codebooks.npy").astype(np.float32)
+        if (directory / "tokenizer.safetensors").exists():
+            from safetensors.numpy import load_file
+
+            arrays = load_file(str(directory / "tokenizer.safetensors"))
+            ratio = float(arrays["explained_variance_ratio"][0])
+        else:
+            with np.load(directory / "projection.npz") as p:
+                arrays = {k: p[k] for k in ("mean", "components", "scale")}
+                ratio = float(p["explained_variance_ratio"])
+            arrays["codebooks"] = np.load(directory / "codebooks.npy")
+        projection = Projection(
+            mean=arrays["mean"].astype(np.float32),
+            components=arrays["components"].astype(np.float32),
+            scale=arrays["scale"].astype(np.float32),
+            explained_variance_ratio=ratio,
+        )
+        codebooks = arrays["codebooks"].astype(np.float32)
         return cls(config, projection, ResidualKMeans(codebooks=codebooks))
 
     @classmethod

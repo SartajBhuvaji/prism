@@ -183,3 +183,18 @@ def test_fit_chunks_matches_fit_and_subsamples() -> None:
 
     sampled = SemanticIDTokenizer.fit_chunks(lambda: [x[:90], x[90:]], config, fit_sample=60)
     assert sampled.quantizer.codebooks.shape == (2, 4, 3)
+
+
+def test_safetensors_and_legacy_files_load_the_same(tmp_path: Path) -> None:
+    x = blobs(centers=4, per_center=10)
+    tokenizer = SemanticIDTokenizer.fit(
+        x, TokenizerConfig(levels=2, codebook_size=4, projection_dim=4)
+    )
+    tokenizer.save(tmp_path / "tok")
+    assert (tmp_path / "tok" / "tokenizer.safetensors").exists()
+    new = SemanticIDTokenizer.load(tmp_path / "tok")
+    (tmp_path / "tok" / "tokenizer.safetensors").unlink()  # a tokenizer saved before v0.1
+    old = SemanticIDTokenizer.load(tmp_path / "tok")
+    np.testing.assert_array_equal(new.codes(x), old.codes(x))
+    np.testing.assert_array_equal(new.codes(x), tokenizer.codes(x))
+    assert new.projection.explained_variance_ratio == old.projection.explained_variance_ratio
