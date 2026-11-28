@@ -3,7 +3,28 @@
 
 \subsection{Datasets}
 \label{sec:setup-datasets}
-% TODO (phase 1): dataset table with sources, licences and statistics.
+
+We evaluate on the Beauty, Sports and Outdoors, and Toys and Games categories of the 2014 Amazon
+product review data~\cite{mcauley2015image, he2016ups}, the benchmark used by
+TIGER~\cite{rajput2023tiger} and GRID~\cite{ju2025grid}. We build the sequences from the
+5-core review files: each user's reviewed items sorted by review time, keeping users with at
+least five reviews. Review times are whole days, so reviews on the same day keep the order of the
+review file. Splits are leave-one-out: the last item of each sequence is the test target, the
+second to last the validation target, and the rest is training data, with histories capped at
+20 items~\cite{rajput2023tiger}. \Cref{tab:datasets} gives the statistics. The numbers of users
+and items and the median sequence length match TIGER's exactly; TIGER reports mean lengths to two
+decimals, and Beauty's 8.876 appears there as 8.87.
+
+\begin{table}[t]
+\caption{Amazon 2014 benchmark datasets after preprocessing.}
+\label{tab:datasets}
+\centering
+\small
+\resizebox{\columnwidth}{!}{\input{tables/datasets}}
+\end{table}
+
+The data pages for these reviews state no licence and ask users to cite the data papers. We
+use the data for research and release no item text.
 
 \subsection{Models}
 \label{sec:setup-models}

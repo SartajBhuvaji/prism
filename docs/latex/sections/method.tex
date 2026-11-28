@@ -3,7 +3,39 @@
 
 \subsection{Universal ad tokenizer}
 \label{sec:method-tokenizer}
-% TODO (phase 1): text encoder, multi-domain codebook, collision handling.
+
+The tokenizer maps an item's metadata to a semantic ID. It is fit once, on item text from many
+product categories, and then applied to any catalog without further training. Applying it takes
+four fixed steps.
+
+\paragraph{Text.} The item's title, brand, category path and description are joined into one
+string of the form \texttt{Title: ...; Brand: ...; Category: ...; Description: ...}, skipping
+missing fields and removing HTML tags and entities. Price is left out, so the same item at a
+different price gets the same ID.
+
+\paragraph{Embedding.} A fixed sentence encoder, BGE-base\footnote{\url{https://huggingface.co/BAAI/bge-base-en-v1.5}, revision \texttt{a5beb1e}.},
+reads at most 512 tokens of the text. The embedding is its [CLS] vector, L2-normalised, with 768
+dimensions.
+
+\paragraph{Projection.} Embeddings are centred and projected onto their top $d$ principal
+components, with $d = 64$. Without this step, each level of residual quantization removed little
+of the residual and many items shared all their codes. The principal components come from the
+covariance matrix, accumulated over blocks of embeddings, so fitting does not need the training
+content in memory.
+
+\paragraph{Residual k-means.} The projected embedding is quantized by $L$ codebooks of $K$
+codewords each. Level~1 runs k-means on the projected embeddings; level~$l$ runs k-means on what
+levels $1$ to $l-1$ left over, and the item's code at each level is its nearest codeword. We use
+k-means++ seeding and Lloyd iterations, and move any empty cluster to the point farthest from
+its centroid so every codeword stays in use. We set $L = 3$ and $K = 256$. GRID found that
+residual k-means matched or beat RQ-VAE on the three Amazon benchmarks we use, and that $L = 3$,
+$K = 256$ worked best~\cite{ju2025grid}. When the training content is large, the codebooks are
+fit on a seeded random subset after projecting every item.
+
+\paragraph{Uniqueness.} Items in one catalog that share all $L$ codes receive one more code,
+$0, 1, 2, \ldots$ in catalog order, as in TIGER~\cite{rajput2023tiger}. Items with no collision
+get $0$. The extra code separates items but carries no meaning, so a high collision rate leaves
+the model unable to tell those items apart from their codes alone.
 
 \subsection{Generators}
 \label{sec:method-generators}
