@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-28
+
 ### Changed
 
 - The tokenizer now defaults to 4 levels of 256 codes (`TokenizerConfig`, `tools/train_tokenizer.py`).
