@@ -5,6 +5,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `tools/hf_upload.py --license none`: publishes a tokenizer without a licence and states on the
+  card that it is for educational use only, because the Amazon data states no licence.
+- Tokenizer v0 (4 levels, fit on 1.66M Amazon 2023 items) published privately as
+  `sartajbhuvaji/prism-tokenizer`; recorded in `data/LICENSES.md`.
+
 ## [0.7.0] - 2026-11-28
 
 ### Added
