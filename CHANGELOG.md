@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-29
+
 ### Added
 
 - Tokenizer v0.2 on Hugging Face: `a23-products-L4`, fit on all 26 Amazon 2023 product
