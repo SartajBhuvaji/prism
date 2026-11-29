@@ -49,12 +49,14 @@ def codebook_stats(codes: IntArray, codebook_size: int) -> list[dict[str, Any]]:
 
 def collision_stats(codes: IntArray) -> dict[str, Any]:
     """How many items share their full code tuple with another item, before disambiguation."""
-    groups = Counter(map(tuple, codes.tolist()))
-    colliding = sum(n for n in groups.values() if n > 1)
+    # np.unique over rows, not a Counter of tuples: a catalog of tens of millions of items would
+    # need several GB of Python tuples.
+    counts: NDArray[np.int64] = np.unique(np.asarray(codes), axis=0, return_counts=True)[1]
+    colliding = int(counts[counts > 1].sum())
     return {
         "items": len(codes),
-        "unique_ids": len(groups),
+        "unique_ids": len(counts),
         "colliding_items": colliding,
         "collision_rate": round(colliding / len(codes), 4),
-        "largest_group": max(groups.values()),
+        "largest_group": int(np.max(counts)),
     }

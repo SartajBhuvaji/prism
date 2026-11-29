@@ -57,9 +57,11 @@ def environment() -> dict[str, Any]:
     env["git_commit"] = subprocess.run(
         [*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=False
     ).stdout.strip()
+    # Tracked files only: result files of other runs in progress are untracked and do not change
+    # the code that ran.
     env["git_dirty"] = bool(
         subprocess.run(
-            [*git, "status", "--porcelain"], capture_output=True, text=True
+            [*git, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True
         ).stdout.strip()
     )
     return env

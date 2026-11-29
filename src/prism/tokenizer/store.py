@@ -8,7 +8,7 @@ last finished shard, which matters for runs that take hours.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -41,21 +41,42 @@ class EmbeddingStore:
         progress: Callable[[int, int], None] | None = None,
     ) -> None:
         """Encode ``texts`` into shards. Finished shards are kept if ``meta`` matches."""
+        batches = (texts[start : start + shard_size] for start in range(0, len(texts), shard_size))
+        self.write_batches(batches, len(texts), encode, meta, shard_size, progress)
+
+    def write_batches(
+        self,
+        batches: Iterable[Sequence[str]],
+        count: int,
+        encode: Callable[[Sequence[str]], NDArray[np.float32]],
+        meta: dict[str, object],
+        shard_size: int = SHARD_SIZE,
+        progress: Callable[[int, int], None] | None = None,
+    ) -> None:
+        """Like ``write``, for ``count`` texts that arrive one shard at a time, so a catalog of
+        tens of millions of items never sits in memory. Every batch but the last must hold
+        ``shard_size`` texts. Batches for finished shards are read but not encoded."""
         self.directory.mkdir(parents=True, exist_ok=True)
         meta_path = self.directory / "meta.json"
-        meta = {**meta, "count": len(texts), "shard_size": shard_size}
+        meta = {**meta, "count": count, "shard_size": shard_size}
         if meta_path.exists() and json.loads(meta_path.read_text()) != meta:
             for path in self.shards:
                 path.unlink()
         meta_path.write_text(json.dumps(meta, indent=2) + "\n")
 
-        for number, start in enumerate(range(0, len(texts), shard_size)):
+        done = 0
+        for number, batch in enumerate(batches):
+            done += len(batch)
+            if len(batch) != shard_size and done < count:
+                raise ValueError(f"batch {number} has {len(batch)} texts, expected {shard_size}")
             path = self.directory / f"shard_{number:05d}.npy"
             if path.exists():
                 continue
-            vectors = encode(texts[start : start + shard_size]).astype(np.float16)
+            vectors = encode(batch).astype(np.float16)
             partial = path.with_suffix(".part.npy")
             np.save(partial, vectors)
             partial.rename(path)
             if progress is not None:
-                progress(min(start + shard_size, len(texts)), len(texts))
+                progress(done, count)
+        if done != count:
+            raise ValueError(f"expected {count} texts, got {done}")
