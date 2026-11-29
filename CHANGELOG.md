@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-29
+
 ### Added
 
 - Full Amazon 2023 content: `tools/build_amazon2023_content.py --products --cap 0` covers all 26
