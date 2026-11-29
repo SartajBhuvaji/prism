@@ -49,16 +49,17 @@ Compare against `tiger-{beauty,toys}`, `tiger-sports-120k` (per-dataset IDs) and
 
 Disk: the 26 raw files are 77 GB. items.jsonl is roughly a third of that and the embeddings
 about 41 GB (27M x 768 x 2 bytes). With 250 GB free, keep the raw files; otherwise pass
-`--drop-raw` to the full read, after step 2 has read the 8 capped categories.
+`--drop-raw` to the full read. The capped read goes first because it needs 8 of the same raw
+files.
 
 ```bash
 # 1. The 2014 benchmarks (checked against TIGER's statistics).
 python tools/prepare_amazon.py
 
-# 2. Read every product category (CPU only; run 3-4 of these at once on disjoint --category
-#    lists), then the capped 8-category sample for the check.
-python tools/build_amazon2023_content.py --products --cap 0 --stage read
+# 2. Read the capped 8-category sample for the check, then every product category (CPU only;
+#    run 3-4 full reads at once on disjoint --category lists).
 python tools/build_amazon2023_content.py --cap 250000 --stage read
+python tools/build_amazon2023_content.py --products --cap 0 --stage read
 
 # 3. Encode (GPU). Two processes on disjoint --category lists keep the GPU busier.
 python tools/build_amazon2023_content.py --products --cap 0 --stage encode --batch-size 256
