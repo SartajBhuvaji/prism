@@ -112,6 +112,9 @@ Numbers come from {{report_path}} in the Prism repository.
 - On the catalogs measured so far, a tokenizer fit on the catalog itself gives better retrieval
   than this one. Use this one when a single shared code space matters more than the last few
   points of recall, or when the catalog is too small to fit a tokenizer of its own.
+- Collisions grow with catalog size: the first row of the collision table is the rate on the
+  whole training content. On a catalog of millions of items the uniqueness code runs long, and
+  more levels may be needed.
 - Trained on English Amazon product text. Other languages and non-product ads are untested.
 - Not tested in a production ad system.
 
@@ -120,8 +123,8 @@ Numbers come from {{report_path}} in the Prism repository.
 {{training_data}}
 
 Item text from the Amazon Reviews 2023 release
-([arXiv:2403.03952](https://arxiv.org/abs/2403.03952)), at most 250,000 items per category,
-sampled with a fixed seed. Only item text is used: no reviews, ratings or user data.
+([arXiv:2403.03952](https://arxiv.org/abs/2403.03952)), {{sampling}}. Only item text is
+used: no reviews, ratings or user data.
 
 ## Licence and use
 

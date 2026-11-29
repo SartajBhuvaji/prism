@@ -5,6 +5,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Tokenizer v0.2 on Hugging Face: `a23-products-L4`, fit on all 26 Amazon 2023 product
+  categories. The card adds a column for the previous version (`--compare A:B:PREVIOUS`,
+  `--previous-version`), the overlap with the benchmarks (`--overlap`), and says when the
+  benchmarks' categories were in the training data.
+
 ## [0.12.0] - 2026-11-29
 
 ### Added
