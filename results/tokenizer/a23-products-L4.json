@@ -1,0 +1,254 @@
+{
+  "name": "a23-products-L4",
+  "config": {
+    "method": "residual-kmeans",
+    "levels": 4,
+    "codebook_size": 256,
+    "projection_dim": 64,
+    "whiten": false,
+    "seed": 0,
+    "encoder_model": "BAAI/bge-base-en-v1.5",
+    "encoder_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "encoder_max_length": 512,
+    "text_template": "title-brand-category-description",
+    "trained_on": [
+      "amazon2023-full/All_Beauty",
+      "amazon2023-full/Amazon_Fashion",
+      "amazon2023-full/Appliances",
+      "amazon2023-full/Arts_Crafts_and_Sewing",
+      "amazon2023-full/Automotive",
+      "amazon2023-full/Baby_Products",
+      "amazon2023-full/Beauty_and_Personal_Care",
+      "amazon2023-full/Cell_Phones_and_Accessories",
+      "amazon2023-full/Clothing_Shoes_and_Jewelry",
+      "amazon2023-full/Electronics",
+      "amazon2023-full/Grocery_and_Gourmet_Food",
+      "amazon2023-full/Handmade_Products",
+      "amazon2023-full/Health_and_Household",
+      "amazon2023-full/Health_and_Personal_Care",
+      "amazon2023-full/Home_and_Kitchen",
+      "amazon2023-full/Industrial_and_Scientific",
+      "amazon2023-full/Musical_Instruments",
+      "amazon2023-full/Office_Products",
+      "amazon2023-full/Patio_Lawn_and_Garden",
+      "amazon2023-full/Pet_Supplies",
+      "amazon2023-full/Software",
+      "amazon2023-full/Sports_and_Outdoors",
+      "amazon2023-full/Subscription_Boxes",
+      "amazon2023-full/Tools_and_Home_Improvement",
+      "amazon2023-full/Toys_and_Games",
+      "amazon2023-full/Video_Games"
+    ],
+    "format_version": 2
+  },
+  "fit_sample": 300000,
+  "fit_seconds": 357.3,
+  "explained_variance_ratio": 0.5299,
+  "environment": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "cuda": "13.0"
+  },
+  "training_content": {
+    "items": 27436639,
+    "codebooks": [
+      {
+        "level": 1,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 221.54,
+        "largest_code_share": 0.0133
+      },
+      {
+        "level": 2,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 218.62,
+        "largest_code_share": 0.0172
+      },
+      {
+        "level": 3,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 212.3,
+        "largest_code_share": 0.0146
+      },
+      {
+        "level": 4,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 216.16,
+        "largest_code_share": 0.0132
+      }
+    ],
+    "collisions": {
+      "items": 27436639,
+      "unique_ids": 17509766,
+      "colliding_items": 13468993,
+      "collision_rate": 0.4909,
+      "largest_group": 4289
+    }
+  },
+  "categories": {
+    "beauty": {
+      "in_training_data": false,
+      "domain_in_training": true,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 121,
+          "dead_codes": 135,
+          "usage": 0.4727,
+          "perplexity": 11.38,
+          "largest_code_share": 0.2469
+        },
+        {
+          "level": 2,
+          "used_codes": 250,
+          "dead_codes": 6,
+          "usage": 0.9766,
+          "perplexity": 135.2,
+          "largest_code_share": 0.0478
+        },
+        {
+          "level": 3,
+          "used_codes": 251,
+          "dead_codes": 5,
+          "usage": 0.9805,
+          "perplexity": 170.28,
+          "largest_code_share": 0.027
+        },
+        {
+          "level": 4,
+          "used_codes": 252,
+          "dead_codes": 4,
+          "usage": 0.9844,
+          "perplexity": 191.71,
+          "largest_code_share": 0.0196
+        }
+      ],
+      "collisions": {
+        "items": 12101,
+        "unique_ids": 11492,
+        "colliding_items": 1049,
+        "collision_rate": 0.0867,
+        "largest_group": 13
+      },
+      "residual_mse": [
+        0.14029,
+        0.11639,
+        0.10136,
+        0.08944
+      ]
+    },
+    "sports": {
+      "in_training_data": false,
+      "domain_in_training": true,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 201,
+          "dead_codes": 55,
+          "usage": 0.7852,
+          "perplexity": 47.3,
+          "largest_code_share": 0.1263
+        },
+        {
+          "level": 2,
+          "used_codes": 254,
+          "dead_codes": 2,
+          "usage": 0.9922,
+          "perplexity": 115.66,
+          "largest_code_share": 0.0851
+        },
+        {
+          "level": 3,
+          "used_codes": 253,
+          "dead_codes": 3,
+          "usage": 0.9883,
+          "perplexity": 163.89,
+          "largest_code_share": 0.0693
+        },
+        {
+          "level": 4,
+          "used_codes": 254,
+          "dead_codes": 2,
+          "usage": 0.9922,
+          "perplexity": 200.37,
+          "largest_code_share": 0.0181
+        }
+      ],
+      "collisions": {
+        "items": 18357,
+        "unique_ids": 17156,
+        "colliding_items": 2051,
+        "collision_rate": 0.1117,
+        "largest_group": 14
+      },
+      "residual_mse": [
+        0.17382,
+        0.1418,
+        0.12206,
+        0.10719
+      ]
+    },
+    "toys": {
+      "in_training_data": false,
+      "domain_in_training": true,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 155,
+          "dead_codes": 101,
+          "usage": 0.6055,
+          "perplexity": 17.72,
+          "largest_code_share": 0.2026
+        },
+        {
+          "level": 2,
+          "used_codes": 254,
+          "dead_codes": 2,
+          "usage": 0.9922,
+          "perplexity": 154.67,
+          "largest_code_share": 0.0373
+        },
+        {
+          "level": 3,
+          "used_codes": 253,
+          "dead_codes": 3,
+          "usage": 0.9883,
+          "perplexity": 185.35,
+          "largest_code_share": 0.019
+        },
+        {
+          "level": 4,
+          "used_codes": 253,
+          "dead_codes": 3,
+          "usage": 0.9883,
+          "perplexity": 189.92,
+          "largest_code_share": 0.0329
+        }
+      ],
+      "collisions": {
+        "items": 11924,
+        "unique_ids": 11517,
+        "colliding_items": 726,
+        "collision_rate": 0.0609,
+        "largest_group": 13
+      },
+      "residual_mse": [
+        0.16386,
+        0.1365,
+        0.11941,
+        0.10476
+      ]
+    }
+  }
+}
