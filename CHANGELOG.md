@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-29
+
 ### Added
 
 - A 2x2 test of the universal tokenizer's retrieval gap on Beauty and Toys (tokenizer source x
