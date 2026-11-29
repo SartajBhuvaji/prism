@@ -1,0 +1,236 @@
+{
+  "All_Beauty": {
+    "items_with_title": 112578,
+    "sampled": 112578,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 1,
+    "encode_seconds": 24
+  },
+  "Amazon_Fashion": {
+    "items_with_title": 826050,
+    "sampled": 826050,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 10,
+    "encode_seconds": 85
+  },
+  "Appliances": {
+    "items_with_title": 94318,
+    "sampled": 94318,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 2,
+    "encode_seconds": 32
+  },
+  "Arts_Crafts_and_Sewing": {
+    "items_with_title": 801385,
+    "sampled": 801385,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 14,
+    "encode_seconds": 272
+  },
+  "Video_Games": {
+    "items_with_title": 137260,
+    "sampled": 137260,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 3,
+    "encode_seconds": 64
+  },
+  "Automotive": {
+    "items_with_title": 2003036,
+    "sampled": 2003036,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 34,
+    "encode_seconds": 707
+  },
+  "Baby_Products": {
+    "items_with_title": 217710,
+    "sampled": 217710,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 4,
+    "encode_seconds": 79
+  },
+  "Toys_and_Games": {
+    "items_with_title": 890837,
+    "sampled": 890837,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 15,
+    "encode_seconds": 328
+  },
+  "Beauty_and_Personal_Care": {
+    "items_with_title": 1028860,
+    "sampled": 1028860,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 18,
+    "encode_seconds": 365
+  },
+  "Software": {
+    "items_with_title": 89251,
+    "sampled": 89251,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 2,
+    "encode_seconds": 66
+  },
+  "Pet_Supplies": {
+    "items_with_title": 492770,
+    "sampled": 492770,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 9,
+    "encode_seconds": 271
+  },
+  "Cell_Phones_and_Accessories": {
+    "items_with_title": 1288419,
+    "sampled": 1288419,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 22,
+    "encode_seconds": 538
+  },
+  "Tools_and_Home_Improvement": {
+    "items_with_title": 1473734,
+    "sampled": 1473734,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 30,
+    "encode_seconds": 701
+  },
+  "Subscription_Boxes": {
+    "items_with_title": 640,
+    "sampled": 640,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 0,
+    "encode_seconds": 0
+  },
+  "Patio_Lawn_and_Garden": {
+    "items_with_title": 851875,
+    "sampled": 851875,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 16,
+    "encode_seconds": 501
+  },
+  "Sports_and_Outdoors": {
+    "items_with_title": 1587309,
+    "sampled": 1587309,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 27,
+    "encode_seconds": 741
+  },
+  "Office_Products": {
+    "items_with_title": 710468,
+    "sampled": 710468,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 13,
+    "encode_seconds": 367
+  },
+  "Musical_Instruments": {
+    "items_with_title": 213577,
+    "sampled": 213577,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 4,
+    "encode_seconds": 80
+  },
+  "Industrial_and_Scientific": {
+    "items_with_title": 427539,
+    "sampled": 427539,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 7,
+    "encode_seconds": 179
+  },
+  "Grocery_and_Gourmet_Food": {
+    "items_with_title": 603236,
+    "sampled": 603236,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 9,
+    "encode_seconds": 249
+  },
+  "Handmade_Products": {
+    "items_with_title": 164805,
+    "sampled": 164805,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 3,
+    "encode_seconds": 87
+  },
+  "Health_and_Household": {
+    "items_with_title": 797523,
+    "sampled": 797523,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 15,
+    "encode_seconds": 408
+  },
+  "Health_and_Personal_Care": {
+    "items_with_title": 60288,
+    "sampled": 60288,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 1,
+    "encode_seconds": 12
+  },
+  "Electronics": {
+    "items_with_title": 1609918,
+    "sampled": 1609918,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 31,
+    "encode_seconds": 877
+  },
+  "Clothing_Shoes_and_Jewelry": {
+    "items_with_title": 7217886,
+    "sampled": 7217886,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 115,
+    "encode_seconds": 1343
+  },
+  "Home_and_Kitchen": {
+    "items_with_title": 3735367,
+    "sampled": 3735367,
+    "cap": 0,
+    "seed": 0,
+    "dataset_revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+    "read_seconds": 72,
+    "encode_seconds": 1349
+  }
+}
