@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -38,36 +39,102 @@ def _row(name: str, stats: dict[str, Any], in_training: str) -> str:
 VERSIONS = ROOT / "model_cards/tokenizer_versions.md"
 
 
-def _retrieval(pairs: list[tuple[dict[str, Any], dict[str, Any], str, str]]) -> str:
+@dataclass
+class Comparison:
+    """Generator results on one catalog: per-catalog IDs, this tokenizer's IDs, and optionally
+    the previous version's IDs. ``files`` are the results files, shown on the card."""
+
+    per_catalog: dict[str, Any]
+    this: dict[str, Any]
+    files: list[str]
+    previous: dict[str, Any] | None = None
+
+
+def _seen(stats: dict[str, Any]) -> bool:
+    return bool(stats.get("domain_in_training", stats["in_training_data"]))
+
+
+def _span(changes: list[float]) -> str:
+    low, high = sorted(abs(c) for c in (min(changes), max(changes)))
+    return f"{low:.0%}" if round(low, 2) == round(high, 2) else f"{low:.0%} to {high:.0%}"
+
+
+def _retrieval(
+    comparisons: list[Comparison],
+    report: dict[str, Any] | None = None,
+    overlap: dict[str, Any] | None = None,
+    previous_version: str | None = None,
+) -> str:
     """Retrieval table: per-catalog IDs against this tokenizer's IDs, same generator and steps."""
-    if not pairs:
+    if not comparisons:
         return "**Retrieval.** Not measured yet."
-    rows, changes = [], []
-    for per_catalog, this, _, _ in pairs:
-        a, b = per_catalog["test_unconstrained"], this["test_unconstrained"]
+    with_previous = all(c.previous is not None for c in comparisons) and previous_version
+    rows, changes, gains = [], [], []
+    for c in comparisons:
+        a, b = c.per_catalog["test_unconstrained"], c.this["test_unconstrained"]
         change = b["recall@10"] / a["recall@10"] - 1
         changes.append(change)
-        rows.append(
-            f"| {per_catalog['config']['dataset'].capitalize()} "
-            f"| {per_catalog['config']['train']['max_steps'] // 1000}k "
-            f"| {a['recall@10']:.4f} | {b['recall@10']:.4f} | {change:+.0%} "
-            f"| {a['ndcg@10']:.4f} | {b['ndcg@10']:.4f} |"
+        row = (
+            f"| {c.per_catalog['config']['dataset'].capitalize()} "
+            f"| {c.per_catalog['config']['train']['max_steps'] // 1000}k "
+            f"| {a['recall@10']:.4f} "
         )
-    files = ", ".join(f"`{p}`" for pair in pairs for p in pair[2:])
+        if with_previous:
+            assert c.previous is not None
+            p = c.previous["test_unconstrained"]
+            gains.append(b["recall@10"] / p["recall@10"] - 1)
+            row += f"| {p['recall@10']:.4f} "
+        row += f"| {b['recall@10']:.4f} | {change:+.0%} | {a['ndcg@10']:.4f} | {b['ndcg@10']:.4f} |"
+        rows.append(row)
+
+    categories = (report or {}).get("categories", {})
+    names = sorted({c.per_catalog["config"]["dataset"] for c in comparisons})
+    seen = [_seen(categories[n]) for n in names if n in categories]
+    if seen and all(seen):
+        shares = [
+            overlap["benchmarks"][n]["share"]
+            for n in names
+            if overlap and n in overlap.get("benchmarks", {})
+        ]
+        items = f", and at least {_span(shares)} of their items (matched by ASIN)" if shares else ""
+        training = (
+            "This tokenizer's training data includes the product categories these catalogs come "
+            f"from{items}. It saw item text only, never the users' interactions."
+        )
+    else:
+        training = "None of these catalogs is in this tokenizer's training data."
+
+    header = "| Catalog | Training steps | Recall@10, per-catalog IDs "
+    if with_previous:
+        header += f"| Recall@10, v{previous_version} "
+    header += "| Recall@10, this tokenizer | Change | NDCG@10, per-catalog IDs | NDCG@10, this tokenizer |"
+    columns = header.count("|") - 1
+    lower = "lower" if max(changes) < 0 else "different"
+    summary = f"On these catalogs this tokenizer's IDs give {_span(changes)} {lower} Recall@10 than per-catalog IDs."
+    if with_previous and gains:
+        direction = "higher" if min(gains) > 0 else "different"
+        summary += f" Against v{previous_version}, Recall@10 is {_span(gains)} {direction}."
+
+    def still_improving(run: dict[str, Any]) -> bool:
+        history = run.get("history") or []
+        return bool(history) and max(history, key=lambda h: h["recall@10"]) is history[-1]
+
+    if all(still_improving(c.this) for c in comparisons):
+        summary += (
+            " The generator runs with this tokenizer were still improving at their last checkpoint."
+        )
+    files = ", ".join(f"`{f}`" for c in comparisons for f in c.files)
     return (
         "**Retrieval.** A TIGER-style generator (about 4.9M parameters) trained on each Amazon 2014 "
         "benchmark with this tokenizer's IDs, against the same generator with IDs from a tokenizer "
         "fit on that catalog alone (3 levels plus the uniqueness code, TIGER's shape). Test set, "
-        "leave-one-out, all users, beam search with 20 beams. None of these catalogs is in this "
-        "tokenizer's training data.\n\n"
-        "| Catalog | Training steps | Recall@10, per-catalog IDs | Recall@10, this tokenizer "
-        "| Change | NDCG@10, per-catalog IDs | NDCG@10, this tokenizer |\n"
-        "| --- | --- | --- | --- | --- | --- | --- |\n"
+        f"leave-one-out, all users, beam search with 20 beams, one seed. {training}\n\n"
+        + header
+        + "\n"
+        + "| --- " * columns
+        + "|\n"
         + "\n".join(rows)
-        + f"\n\nOn these catalogs this tokenizer's IDs give {abs(max(changes)):.0%} to "
-        f"{abs(min(changes)):.0%} lower Recall@10 than per-catalog IDs, even though its collision "
-        "rates below are lower. The generator runs with this tokenizer were still improving at their "
-        f"last checkpoint. Numbers come from {files}."
+        + f"\n\n{summary} Numbers come from {files}."
     )
 
 
@@ -77,7 +144,9 @@ def render_card(
     license_id: str,
     report_path: str,
     version: str = "0",
-    pairs: list[tuple[dict[str, Any], dict[str, Any], str, str]] | None = None,
+    comparisons: list[Comparison] | None = None,
+    overlap: dict[str, Any] | None = None,
+    previous_version: str | None = None,
 ) -> str:
     config = report["config"]
     dim = config.get("projection_dim")
@@ -96,9 +165,8 @@ def render_card(
     if report.get("training_content"):
         rows.append(_row("Training content", report["training_content"], "yes"))
     for name, stats in report.get("categories", {}).items():
-        rows.append(
-            _row(f"Amazon 2014 {name}", stats, "yes" if stats["in_training_data"] else "no")
-        )
+        seen = "yes" if stats["in_training_data"] else "its category" if _seen(stats) else "no"
+        rows.append(_row(f"Amazon 2014 {name}", stats, seen))
 
     held_out = [s for s in report.get("categories", {}).values() if not s["in_training_data"]]
     status = (
@@ -108,6 +176,17 @@ def render_card(
         else "Version 0."
     )
     out_dim = dim or "embedding-dim"
+    full = [x for x in sources if x.startswith("amazon2023-full/")]
+    capped = [x for x in sources if x.startswith("amazon2023/")]
+    if full and not capped:
+        sampling = (
+            "every item with a title in each category. Books, film, music, gift cards, magazine "
+            "subscriptions and items without a category are left out"
+        )
+    elif capped and not full:
+        sampling = "at most 250,000 items per category, sampled with a fixed seed"
+    else:
+        sampling = "the categories listed above"
     if license_id == "none":
         license_line = ""
         use_terms = (
@@ -136,7 +215,8 @@ def render_card(
         "training_items": f"{report['training_content']['items']:,}"
         if report.get("training_content")
         else "an unrecorded number of",
-        "retrieval": _retrieval(pairs or []),
+        "retrieval": _retrieval(comparisons or [], report, overlap, previous_version),
+        "sampling": sampling,
         "versions": VERSIONS.read_text().strip() if VERSIONS.exists() else f"- v{version}",
     }
     card = TEMPLATE.read_text()
@@ -162,8 +242,12 @@ def main() -> int:
         "--compare",
         action="append",
         default=[],
-        metavar="PER_CATALOG.json:THIS_TOKENIZER.json",
-        help="generator results to compare, repeatable",
+        metavar="PER_CATALOG.json:THIS_TOKENIZER.json[:PREVIOUS.json]",
+        help="generator results to compare, repeatable; the third is the previous version's",
+    )
+    parser.add_argument("--previous-version", help="version of the third --compare file, e.g. 0.1")
+    parser.add_argument(
+        "--overlap", type=Path, help="results/data/amazon2014_in_2023.json, for the card"
     )
     parser.add_argument("--tag", help="annotated tag to create on the uploaded commit, e.g. v0.1")
     args = parser.parse_args()
@@ -182,13 +266,26 @@ def main() -> int:
         resolved = path.resolve()
         return str(resolved.relative_to(ROOT)) if resolved.is_relative_to(ROOT) else path.name
 
-    pairs = []
+    comparisons = []
     for spec in args.compare:
-        a, b = (Path(p) for p in spec.split(":"))
-        pairs.append(
-            (json.loads(a.read_text()), json.loads(b.read_text()), relative(a), relative(b))
+        paths = [Path(p) for p in spec.split(":")]
+        runs = [json.loads(p.read_text()) for p in paths]
+        comparisons.append(
+            Comparison(
+                runs[0], runs[1], [relative(p) for p in paths], runs[2] if len(runs) > 2 else None
+            )
         )
-    card = render_card(report, args.repo, args.license or "other", report_path, args.version, pairs)
+    overlap = json.loads(args.overlap.read_text()) if args.overlap else None
+    card = render_card(
+        report,
+        args.repo,
+        args.license or "other",
+        report_path,
+        args.version,
+        comparisons,
+        overlap,
+        args.previous_version,
+    )
     (args.tokenizer / "README.md").write_text(card)
     files = [*FILES, "README.md"]
     print(f"wrote {args.tokenizer / 'README.md'}")
