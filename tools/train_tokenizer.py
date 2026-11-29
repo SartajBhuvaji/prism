@@ -3,10 +3,15 @@
     python tools/train_tokenizer.py --name all3 --train beauty sports toys
     python tools/train_tokenizer.py --name no-beauty --train sports toys
     python tools/train_tokenizer.py --name a23-8 --train amazon2023/all --fit-sample 1000000
+    python tools/train_tokenizer.py --name a23-products-L4 --train amazon2023-full/products \
+        --fit-sample 300000
 
 Sources are Amazon 2014 benchmark categories (``beauty``, ``sports``, ``toys``, also written
 ``amazon2014/beauty``) and Amazon 2023 content categories built by
-tools/build_amazon2023_content.py (``amazon2023/Appliances``, or ``amazon2023/all``).
+tools/build_amazon2023_content.py: capped samples (``amazon2023/Appliances``, or
+``amazon2023/all`` for the 8 held-out categories) and full categories (``amazon2023-full/Toys_and_Games``,
+``amazon2023-full/products`` for every product category, ``amazon2023-full/broad`` for every
+product category except those covering the three benchmarks).
 
 Each run saves the tokenizer to models/tokenizers/<name>/ and the semantic IDs of the three 2014
 categories to data/processed/amazon2014/<category>/semantic_ids/<name>.npy. It reports codebook
@@ -37,7 +42,15 @@ from prism.tokenizer.tokenizer import SemanticIDTokenizer, TokenizerConfig
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_2014 = ROOT / "data/processed/amazon2014"
-DATA_2023 = ROOT / "data/processed/amazon2023"
+DATA_2023 = {
+    "amazon2023": ROOT / "data/processed/amazon2023",
+    "amazon2023-full": ROOT / "data/processed/amazon2023-full",
+}
+GROUPS = {
+    "amazon2023/all": ("amazon2023", amazon2023.CATEGORIES),
+    "amazon2023-full/products": ("amazon2023-full", amazon2023.PRODUCT_CATEGORIES),
+    "amazon2023-full/broad": ("amazon2023-full", amazon2023.BROAD_CATEGORIES),
+}
 
 
 def embeddings_2014(category: str, encoder: encoder_module.Encoder) -> FloatArray:
@@ -65,16 +78,23 @@ def expand(sources: list[str]) -> list[str]:
     for source in sources:
         if source in amazon.CATEGORIES:
             out.append(f"amazon2014/{source}")
-        elif source == "amazon2023/all":
-            out += [f"amazon2023/{c}" for c in amazon2023.CATEGORIES]
+        elif source in GROUPS:
+            dataset, categories = GROUPS[source]
+            out += [f"{dataset}/{c}" for c in categories]
         else:
             out.append(source)
     for source in out:
         dataset, _, category = source.partition("/")
-        known = amazon.CATEGORIES if dataset == "amazon2014" else amazon2023.CATEGORIES
-        if dataset not in ("amazon2014", "amazon2023") or category not in known:
+        known = amazon.CATEGORIES if dataset == "amazon2014" else amazon2023.ALL_CATEGORIES
+        if dataset not in ("amazon2014", *DATA_2023) or category not in known:
             raise SystemExit(f"unknown source {source}")
     return out
+
+
+def domain_in_training(category: str, sources: list[str]) -> bool:
+    """Whether the tokenizer saw the benchmark itself or a 2023 category covering it."""
+    covering = {f"{d}/{c}" for d in DATA_2023 for c in amazon2023.BENCHMARK_DOMAINS[category]}
+    return f"amazon2014/{category}" in sources or bool(covering & set(sources))
 
 
 def environment() -> dict[str, Any]:
@@ -120,7 +140,7 @@ def main() -> int:
         dataset, _, category = source.partition("/")
         if dataset == "amazon2014":
             return lambda: [benchmark[category]]
-        return EmbeddingStore(DATA_2023 / category / "embeddings").chunks
+        return EmbeddingStore(DATA_2023[dataset] / category / "embeddings").chunks
 
     readers = [source_chunks(s) for s in sources]
 
@@ -164,6 +184,7 @@ def main() -> int:
         np.save(out, add_disambiguation(codes))
         report["categories"][category] = {
             "in_training_data": f"amazon2014/{category}" in sources,
+            "domain_in_training": domain_in_training(category, sources),
             **summary(tokenizer, codes),
             "residual_mse": [round(m, 5) for m in tokenizer.residual_mse(vectors)],
         }
