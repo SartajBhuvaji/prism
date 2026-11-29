@@ -17,10 +17,14 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   `tools/compare_runs.py` prints tokenizer and retrieval results side by side.
 - Configs and an experiment note (`docs/experiments/all-amazon-tokenizer.md`) for fitting the
   tokenizer on all of Amazon.
+- Results of fitting the tokenizer on all of Amazon (27.4M items, 26 product categories): test
+  Recall@10 rises 20-24% over tokenizer v0.1 on Beauty, Sports and Toys, leaving a gap of 5-17%
+  to per-dataset IDs. Fitting on every category except the benchmarks' own helps Sports only.
 
 ### Changed
 
 - `collision_stats` counts with `np.unique`, so it handles tens of millions of items.
+- `git_dirty` in run reports ignores untracked files.
 
 ## [0.11.0] - 2026-11-29
 

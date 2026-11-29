@@ -98,3 +98,30 @@ python tools/compare_runs.py --runs \
   checked on another machine. They are removed before the branch is merged.
 
 Nothing under `data/`, `models/` or `runs/`.
+
+## Results
+
+Run on an H100 80GB on 2026-11-29: 27,436,639 titled items across the 26 product categories,
+encoded in about 90 minutes; 4.9 hours wall-clock in all, 3.9 of them on the GPU. The collision
+rates were recomputed from the tokenizer files on embeddings computed on a different GPU and
+agree to within 0.0007.
+
+Test Recall@10, and the change against per-dataset IDs:
+
+| Dataset | Per-dataset IDs | `a23-8-L4` (v0.1) | `a23-broad-L4` | `a23-products-L4` |
+| --- | --- | --- | --- | --- |
+| Beauty | 0.0541 | 0.0428 (-21%) | 0.0420 (-22%) | 0.0513 (-5%) |
+| Toys | 0.0482 | 0.0336 (-30%) | 0.0271 (-44%) | 0.0409 (-15%) |
+| Sports (120k steps) | 0.0321 | 0.0216 (-33%) | 0.0270 (-16%) | 0.0267 (-17%) |
+
+- Fitting on every product category raises Recall@10 over v0.1 by 20-24% on all three
+  benchmarks and leaves a gap of 5-17% to per-dataset IDs.
+- Breadth alone does not reliably help an unseen domain: the broad tokenizer matches v0.1 on
+  Beauty, is worse on Toys and better on Sports, where it matches the products tokenizer.
+- The noise floor is about 5%: `tiger-beauty-universal-check` (v0.1 refit and retrained on the
+  H100) gave 0.0405 against 0.0428. Every run is a single seed.
+- The 2023 content contains at least 51% (Beauty), 57% (Sports) and 60% (Toys) of the
+  benchmark items (`results/data/amazon2014_in_2023.json`). The products tokenizer has seen
+  their text, as a per-dataset tokenizer sees all of it, but not their interactions.
+- Codebooks fit on 3M items instead of 300,000 give similar collision rates
+  (`a23-products-L4-s3M`); 300,000 is enough at this size.
