@@ -5,6 +5,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A 2x2 test of the universal tokenizer's retrieval gap on Beauty and Toys (tokenizer source x
+  depth): universal 3-level (`tiger-*-universal-L3`) and per-dataset 4-level (`tiger-*-L4`) runs.
+  The source accounts for most of the gap (universal IDs 16-25% lower test Recall@10 at either
+  depth); a fourth level costs 0-8%.
+
 ## [0.10.0] - 2026-11-28
 
 ### Added
