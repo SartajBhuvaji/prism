@@ -37,6 +37,70 @@ CATEGORIES = (
     "Office_Products",
 )
 
+# Every category file in the release.
+ALL_CATEGORIES = (
+    "All_Beauty",
+    "Amazon_Fashion",
+    "Appliances",
+    "Arts_Crafts_and_Sewing",
+    "Automotive",
+    "Baby_Products",
+    "Beauty_and_Personal_Care",
+    "Books",
+    "CDs_and_Vinyl",
+    "Cell_Phones_and_Accessories",
+    "Clothing_Shoes_and_Jewelry",
+    "Digital_Music",
+    "Electronics",
+    "Gift_Cards",
+    "Grocery_and_Gourmet_Food",
+    "Handmade_Products",
+    "Health_and_Household",
+    "Health_and_Personal_Care",
+    "Home_and_Kitchen",
+    "Industrial_and_Scientific",
+    "Kindle_Store",
+    "Magazine_Subscriptions",
+    "Movies_and_TV",
+    "Musical_Instruments",
+    "Office_Products",
+    "Patio_Lawn_and_Garden",
+    "Pet_Supplies",
+    "Software",
+    "Sports_and_Outdoors",
+    "Subscription_Boxes",
+    "Tools_and_Home_Improvement",
+    "Toys_and_Games",
+    "Video_Games",
+    "Unknown",
+)
+
+# Left out of the full fit. Books, film and music listings describe a work (title, author, cast)
+# rather than a product's attributes, gift cards and magazine subscriptions are not products, and
+# Unknown has no category.
+NOT_PRODUCTS = (
+    "Books",
+    "CDs_and_Vinyl",
+    "Digital_Music",
+    "Gift_Cards",
+    "Kindle_Store",
+    "Magazine_Subscriptions",
+    "Movies_and_TV",
+    "Unknown",
+)
+PRODUCT_CATEGORIES = tuple(c for c in ALL_CATEGORIES if c not in NOT_PRODUCTS)
+
+# The 2023 categories that cover each 2014 benchmark. BROAD_CATEGORIES leaves them out, so the
+# benchmarks stay unseen domains while every other product category is in.
+BENCHMARK_DOMAINS = {
+    "beauty": ("All_Beauty", "Beauty_and_Personal_Care"),
+    "sports": ("Sports_and_Outdoors",),
+    "toys": ("Toys_and_Games",),
+}
+BROAD_CATEGORIES = tuple(
+    c for c in PRODUCT_CATEGORIES if not any(c in d for d in BENCHMARK_DOMAINS.values())
+)
+
 
 def filename(category: str) -> str:
     return f"meta_{category}.jsonl"

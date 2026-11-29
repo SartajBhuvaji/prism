@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from prism.data import amazon2023
 from prism.tokenizer.store import EmbeddingStore
@@ -101,3 +102,37 @@ def test_store_writes_shards_and_resumes(tmp_path: Path) -> None:
 
     store.write(texts, encode, {"model": "other"}, shard_size=3)
     assert calls == [3, 3, 1, 3, 3, 3, 1]
+
+
+def test_category_groups() -> None:
+    assert len(set(amazon2023.ALL_CATEGORIES)) == len(amazon2023.ALL_CATEGORIES) == 34
+    assert set(amazon2023.NOT_PRODUCTS) <= set(amazon2023.ALL_CATEGORIES)
+    assert set(amazon2023.CATEGORIES) <= set(amazon2023.BROAD_CATEGORIES)
+    assert "Books" not in amazon2023.PRODUCT_CATEGORIES
+    covering = {c for d in amazon2023.BENCHMARK_DOMAINS.values() for c in d}
+    assert covering <= set(amazon2023.PRODUCT_CATEGORIES)
+    assert not covering & set(amazon2023.BROAD_CATEGORIES)
+    assert set(amazon2023.BROAD_CATEGORIES) | covering == set(amazon2023.PRODUCT_CATEGORIES)
+
+
+def test_store_writes_batches_without_holding_every_text(tmp_path: Path) -> None:
+    texts = [f"text {i}" * (i + 1) for i in range(7)]
+    whole, streamed = EmbeddingStore(tmp_path / "a"), EmbeddingStore(tmp_path / "b")
+    whole.write(texts, fake_encode, {"model": "m"}, shard_size=3)
+    streamed.write_batches(
+        iter([texts[:3], texts[3:6], texts[6:]]), 7, fake_encode, {"model": "m"}, shard_size=3
+    )
+    np.testing.assert_array_equal(
+        np.concatenate(list(whole.chunks())), np.concatenate(list(streamed.chunks()))
+    )
+    assert json.loads((tmp_path / "a/meta.json").read_text()) == json.loads(
+        (tmp_path / "b/meta.json").read_text()
+    )
+    with pytest.raises(ValueError, match="expected 3"):
+        EmbeddingStore(tmp_path / "c").write_batches(
+            iter([texts[:2], texts[2:5]]), 5, fake_encode, {}, shard_size=3
+        )
+    with pytest.raises(ValueError, match="expected 6"):
+        EmbeddingStore(tmp_path / "d").write_batches(
+            iter([texts[:3], texts[3:6], texts[6:]]), 6, fake_encode, {}, shard_size=3
+        )
