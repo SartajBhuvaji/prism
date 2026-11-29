@@ -1,0 +1,226 @@
+{
+  "name": "beauty-only-L4",
+  "config": {
+    "method": "residual-kmeans",
+    "levels": 4,
+    "codebook_size": 256,
+    "projection_dim": 64,
+    "whiten": false,
+    "seed": 0,
+    "encoder_model": "BAAI/bge-base-en-v1.5",
+    "encoder_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "encoder_max_length": 512,
+    "text_template": "title-brand-category-description",
+    "trained_on": [
+      "amazon2014/beauty"
+    ],
+    "format_version": 2
+  },
+  "fit_sample": null,
+  "fit_seconds": 8.3,
+  "explained_variance_ratio": 0.5756,
+  "environment": {
+    "python": "3.13.12",
+    "numpy": "2.5.5",
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.1",
+    "gpu": "NVIDIA GeForce RTX 2060",
+    "cuda": "12.6"
+  },
+  "training_content": {
+    "items": 12101,
+    "codebooks": [
+      {
+        "level": 1,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 215.05,
+        "largest_code_share": 0.0121
+      },
+      {
+        "level": 2,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 131.33,
+        "largest_code_share": 0.0406
+      },
+      {
+        "level": 3,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 115.41,
+        "largest_code_share": 0.0488
+      },
+      {
+        "level": 4,
+        "used_codes": 256,
+        "dead_codes": 0,
+        "usage": 1.0,
+        "perplexity": 71.12,
+        "largest_code_share": 0.0731
+      }
+    ],
+    "collisions": {
+      "items": 12101,
+      "unique_ids": 11708,
+      "colliding_items": 691,
+      "collision_rate": 0.0571,
+      "largest_group": 9
+    }
+  },
+  "categories": {
+    "beauty": {
+      "in_training_data": true,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 256,
+          "dead_codes": 0,
+          "usage": 1.0,
+          "perplexity": 215.05,
+          "largest_code_share": 0.0121
+        },
+        {
+          "level": 2,
+          "used_codes": 256,
+          "dead_codes": 0,
+          "usage": 1.0,
+          "perplexity": 131.33,
+          "largest_code_share": 0.0406
+        },
+        {
+          "level": 3,
+          "used_codes": 256,
+          "dead_codes": 0,
+          "usage": 1.0,
+          "perplexity": 115.41,
+          "largest_code_share": 0.0488
+        },
+        {
+          "level": 4,
+          "used_codes": 256,
+          "dead_codes": 0,
+          "usage": 1.0,
+          "perplexity": 71.12,
+          "largest_code_share": 0.0731
+        }
+      ],
+      "collisions": {
+        "items": 12101,
+        "unique_ids": 11708,
+        "colliding_items": 691,
+        "collision_rate": 0.0571,
+        "largest_group": 9
+      },
+      "residual_mse": [
+        0.11185,
+        0.0893,
+        0.07543,
+        0.06591
+      ]
+    },
+    "sports": {
+      "in_training_data": false,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 124,
+          "dead_codes": 132,
+          "usage": 0.4844,
+          "perplexity": 19.58,
+          "largest_code_share": 0.1786
+        },
+        {
+          "level": 2,
+          "used_codes": 203,
+          "dead_codes": 53,
+          "usage": 0.793,
+          "perplexity": 58.66,
+          "largest_code_share": 0.0963
+        },
+        {
+          "level": 3,
+          "used_codes": 213,
+          "dead_codes": 43,
+          "usage": 0.832,
+          "perplexity": 86.98,
+          "largest_code_share": 0.0608
+        },
+        {
+          "level": 4,
+          "used_codes": 212,
+          "dead_codes": 44,
+          "usage": 0.8281,
+          "perplexity": 82.87,
+          "largest_code_share": 0.0635
+        }
+      ],
+      "collisions": {
+        "items": 18357,
+        "unique_ids": 16087,
+        "colliding_items": 3701,
+        "collision_rate": 0.2016,
+        "largest_group": 17
+      },
+      "residual_mse": [
+        0.1971,
+        0.17377,
+        0.15469,
+        0.13977
+      ]
+    },
+    "toys": {
+      "in_training_data": false,
+      "codebooks": [
+        {
+          "level": 1,
+          "used_codes": 96,
+          "dead_codes": 160,
+          "usage": 0.375,
+          "perplexity": 13.8,
+          "largest_code_share": 0.1964
+        },
+        {
+          "level": 2,
+          "used_codes": 195,
+          "dead_codes": 61,
+          "usage": 0.7617,
+          "perplexity": 44.17,
+          "largest_code_share": 0.1936
+        },
+        {
+          "level": 3,
+          "used_codes": 205,
+          "dead_codes": 51,
+          "usage": 0.8008,
+          "perplexity": 74.03,
+          "largest_code_share": 0.1092
+        },
+        {
+          "level": 4,
+          "used_codes": 191,
+          "dead_codes": 65,
+          "usage": 0.7461,
+          "perplexity": 74.06,
+          "largest_code_share": 0.0566
+        }
+      ],
+      "collisions": {
+        "items": 11924,
+        "unique_ids": 10454,
+        "colliding_items": 2360,
+        "collision_rate": 0.1979,
+        "largest_group": 31
+      },
+      "residual_mse": [
+        0.19622,
+        0.17244,
+        0.15281,
+        0.13781
+      ]
+    }
+  }
+}
