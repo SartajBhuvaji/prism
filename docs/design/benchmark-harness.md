@@ -65,8 +65,12 @@ will say plainly that this is a proxy.
 - **Requests:** the first 2,000 test users in a seeded shuffle, the same users for every engine
   and beam width. 200 warm-up requests are run and discarded before each setting.
 - **Timing:** `time.perf_counter` around each batch, with `torch.cuda.synchronize()` before
-  reading the clock. P99 from 2,000 requests rests on 20 tail samples; that is enough to compare
-  settings, and the count is in the results.
+  reading the clock. Each request is charged its batch's time, so percentiles over requests are
+  percentiles over batches. P99 from 2,000 requests at batch size 1 rests on 20 batches beyond
+  it, enough to compare settings. At batch size 32 the same requests make 63 batches and P99 is
+  set by one of them, so each setting records `batches` and `p99_tail_batches`, and P99 is left
+  out (`null`) below `p99_min_tail` (default 10). `min_batches` times more batches, cycling
+  through the requests, for a setting where P99 is wanted.
 - **Batching:** Phase 2 engines run in-process, so concurrency means batch size, and every
   engine is measured at the same batch sizes. Server engines in Phase 3 (vLLM, SGLang) get a
   load generator that sends the same requests at a fixed concurrency, and the README will keep
@@ -100,8 +104,10 @@ the checkpoint as `semantic_ids.npy`, and the harness prefers them, so later che
 benchmarked anywhere.
 
 Results go to `results/bench/<name>.json`, one entry per (model, engine, beam). A table script
-writes the README table and the paper table, and the figure is Recall@10 against P99 latency
-across beam widths, one line per model. That is the one chart Phase 2 adds.
+writes the README table and the paper table, and the figure is recall over every returned
+candidate against throughput across beam widths, one line per model. That is the one chart
+Phase 2 adds. Recall@10 did not change with the beam, and P99 is only reported at batch size 1,
+so the planned Recall@10 against P99 chart would have been flat.
 
 ## Code
 

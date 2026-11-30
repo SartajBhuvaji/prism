@@ -63,7 +63,8 @@ requests.
   candidates exact retrieval ranks highest. `overlap@100_exact` rises until it levels off, near
   0.998 in float16 (float16 scores rank a few items differently from exact retrieval, which
   scores in float32) and at 1.0 in float32.
-- P50 is at most P99, and latency at a fixed batch size grows with the beam width.
+- P50 is at most P99 where P99 is reported, and latency at a fixed batch size grows with the
+  beam width.
 
 ## What gets committed
 
@@ -96,4 +97,6 @@ but little at batch 1 (P50 34 to 38 ms). Recall@100 is flat from 256 beams on.
 Medians and throughput were within 10% of the first run at every setting. P99 was not: it moved
 more than 10% at 14 of 48 settings, in both directions, most at batch 32. At batch 32, 2000
 requests make about 62 batches and every request is charged its batch's time, so P99 is set by
-one slow batch. Tail latency at large batches needs more requests before it is quoted.
+one slow batch. Tail latency at large batches needs more batches before it is quoted; runs after
+this one report P99 only where at least 10 batches lie beyond it (`p99_min_tail`, and
+`min_batches` to time more).

@@ -219,11 +219,15 @@ def run(
                         top_k(beams),
                         int(size),
                         speed_cfg.get("warmup", 0),
+                        speed_cfg.get("min_batches", 0),
+                        speed_cfg.get("p99_min_tail", 10),
                     )
                     result["speed"].append(s)
+                    p99 = f"{s['p99_ms']}ms" if s["p99_ms"] is not None else "n/a"
                     log(
                         f"{name} {engine_name} beams {beams} batch {s['batch_size']}: "
-                        f"p50 {s['p50_ms']}ms p99 {s['p99_ms']}ms {s['requests_per_second']} req/s"
+                        f"p50 {s['p50_ms']}ms p99 {p99} ({s['batches']} batches) "
+                        f"{s['requests_per_second']} req/s"
                     )
             entry["results"].append(result)
         report["models"][name] = entry

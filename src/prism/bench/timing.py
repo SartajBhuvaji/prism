@@ -3,6 +3,12 @@
 A request is one user's history. The timed span runs from a padded batch of token IDs on the CPU
 to item indices on the CPU, with the device synchronised before each clock read. Each request in
 a batch is charged the batch's latency. Warm-up batches run first and are not timed.
+
+Because a batch's requests share one time, percentiles over requests are percentiles over
+batches: with 2,000 requests at batch size 32, P99 is set by the slowest one or two of 63
+batches. Each setting records how many batches lie beyond its P99, and P99 is left out (None)
+when fewer than ``min_tail`` do. ``min_batches`` times more batches, cycling through the
+requests, when P99 is wanted at a larger batch size.
 """
 
 from __future__ import annotations
@@ -46,10 +52,14 @@ def measure(
     top_k: int,
     batch_size: int,
     warmup: int,
+    min_batches: int = 0,
+    min_tail: int = 10,
 ) -> dict[str, Any]:
     import torch
 
-    batches = [collate(requests[i : i + batch_size]) for i in range(0, len(requests), batch_size)]
+    # At least one full batch, so a batch size above the request count times what it says.
+    timed = _cycle(requests, max(len(requests), batch_size, min_batches * batch_size))
+    batches = [collate(timed[i : i + batch_size]) for i in range(0, len(timed), batch_size)]
     for offset in range(0, warmup, batch_size):
         engine.retrieve(collate(_cycle(requests, min(batch_size, warmup - offset))), beams, top_k)
     _sync()
@@ -66,14 +76,17 @@ def measure(
         latencies += [time.perf_counter() - start] * len(batch)
     elapsed = time.perf_counter() - begin
     ms = np.array(latencies) * 1000
+    tail = len(batches) // 100
     return {
         "batch_size": batch_size,
-        "requests": len(requests),
+        "requests": len(timed),
+        "batches": len(batches),
         "warmup": warmup,
         "p50_ms": round(float(np.percentile(ms, 50)), 2),
-        "p99_ms": round(float(np.percentile(ms, 99)), 2),
+        "p99_ms": round(float(np.percentile(ms, 99)), 2) if tail >= min_tail else None,
+        "p99_tail_batches": tail,
         "mean_ms": round(float(ms.mean()), 2),
-        "requests_per_second": round(len(requests) / elapsed, 1),
+        "requests_per_second": round(len(timed) / elapsed, 1),
         "peak_memory_mb": round(torch.cuda.max_memory_allocated() / 2**20) if cuda else None,
     }
 

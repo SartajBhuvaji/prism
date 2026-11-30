@@ -5,6 +5,16 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `prism bench` records how many batches each speed setting timed and how many lie beyond its
+  P99, and leaves P99 out when fewer than `p99_min_tail` (default 10) do. A request is charged
+  its batch's time, so at batch size 32 the baseline's 2,000 requests make 63 batches and P99
+  came from one of them; between the two H100 runs it moved by more than 10% at 14 of 48
+  settings. `min_batches` times more batches where P99 is wanted at a larger batch size.
+- A speed setting whose batch size is above the number of requests now cycles the requests to
+  fill one batch, so it times the batch size it reports.
+
 ## [0.16.3] - 2026-11-30
 
 ### Added

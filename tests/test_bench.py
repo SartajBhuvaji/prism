@@ -96,9 +96,18 @@ def test_measure_reports_latency_and_throughput() -> None:
     engine = build_engine("hf-generate-fp32", tiny_model(), Catalog(SIDS, VOCAB))
     requests = [[2, 7, 12, 15, 1], [3, 9, 14, 15, 7, 12, 15, 1]]
     s = measure(engine, requests * 3, beams=4, top_k=3, batch_size=4, warmup=2)
-    assert s["requests"] == 6 and s["batch_size"] == 4
-    assert 0 < s["p50_ms"] <= s["p99_ms"]
+    assert s["requests"] == 6 and s["batch_size"] == 4 and s["batches"] == 2
+    # Two batches cannot support a P99: it is left out rather than reported from one batch.
+    assert s["p99_ms"] is None and s["p99_tail_batches"] == 0
+    assert s["p50_ms"] > 0
     assert s["requests_per_second"] > 0
+    s = measure(
+        engine, requests, beams=4, top_k=3, batch_size=1, warmup=0, min_batches=200, min_tail=2
+    )
+    assert s["batches"] == 200 and s["requests"] == 200 and s["p99_tail_batches"] == 2
+    assert 0 < s["p50_ms"] <= s["p99_ms"]
+    s = measure(engine, requests, beams=4, top_k=3, batch_size=4, warmup=0)
+    assert s["requests"] == 4 and s["batches"] == 1
     assert largest_batch(engine, requests, beams=4, top_k=3, cap=4) == 4
 
 
