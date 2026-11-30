@@ -5,7 +5,7 @@ models: [tiger-beauty]
 engines: [hf-generate-fp16]
 reference: hf-generate-fp32
 beams: [16, 64]
-ks: [5, 10]
+ks: [5, 10, all]
 quality:
   users: 300
   reference_users: 100

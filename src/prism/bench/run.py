@@ -71,8 +71,20 @@ def run(
     most.
     """
     beams_list: list[int] = config["beams"]
-    ks: list[int] = config.get("ks", [5, 10])
-    top_k = max(ks)
+    # ``all`` in ks scores every item the beam returns (K = beam width): retrieval hands a
+    # candidate set, not a top 10, to ranking, and that set is what a wider beam enlarges.
+    ks_cfg: list[Any] = config.get("ks", [5, 10])
+    ks: list[int] = [k for k in ks_cfg if k != "all"]
+    keep_all = "all" in ks_cfg
+    if not ks:
+        raise ValueError("ks needs at least one number")
+
+    def top_k(beams: int) -> int:
+        return beams if keep_all else max(ks)
+
+    def cutoffs(beams: int) -> list[tuple[int, str]]:
+        return [(k, str(k)) for k in ks] + ([(beams, "all")] if keep_all else [])
+
     quality_cfg = config.get("quality", {})
     speed_cfg = config.get("speed", {})
     bid_cfg = config.get("bids", {"sigma": 1.0, "seed": 0})
@@ -120,13 +132,16 @@ def run(
         exact: list[list[int]] = []
         if exact_n:
             start = time.time()
-            exact = exact_topk(model, [collate([s]) for s in sources[:exact_n]], sids, vocab, top_k)
+            exact_k = min(max(beams_list) if keep_all else max(ks), len(sids))
+            exact = exact_topk(
+                model, [collate([s]) for s in sources[:exact_n]], sids, vocab, exact_k
+            )
             entry["exact"] = {
                 "users": exact_n,
                 **{f"recall@{k}": recall_at_k(exact, targets[:exact_n], k) for k in ks},
                 "seconds": round(time.time() - start, 1),
             }
-            log(f"{name}: exact top-{top_k} on {exact_n} users in {entry['exact']['seconds']}s")
+            log(f"{name}: exact top-{exact_k} on {exact_n} users in {entry['exact']['seconds']}s")
 
         extra = [reference_name] if reference_name else []
         engine_names = list(dict.fromkeys([*config["engines"], *extra]))
@@ -144,26 +159,35 @@ def run(
                 ranked: list[list[int]] = []
                 valid = total = 0
                 for i in range(0, n, batch):
-                    got = engine.retrieve(collate(sources[i : min(i + batch, n)]), beams, top_k)
+                    got = engine.retrieve(
+                        collate(sources[i : min(i + batch, n)]), beams, top_k(beams)
+                    )
                     ranked += got.ranked
                     valid += got.valid
                     total += got.total
                 users_targets = targets[:n]
                 q: dict[str, Any] = {"users": n}
-                q |= {f"recall@{k}": recall_at_k(ranked, users_targets, k) for k in ks}
+                q |= {
+                    f"recall@{c}": recall_at_k(ranked, users_targets, k) for k, c in cutoffs(beams)
+                }
                 q |= {f"ndcg@{k}": ndcg_at_k(ranked, users_targets, k) for k in ks}
                 q["validity"] = valid / total
-                q[f"revenue_recall@{top_k}"] = revenue_weighted_recall(
-                    ranked, users_targets, bids, top_k
-                )
+                q |= {
+                    f"revenue_recall@{c}": revenue_weighted_recall(ranked, users_targets, bids, k)
+                    for k, c in cutoffs(beams)
+                }
                 if exact and n >= exact_n:
-                    q[f"overlap@{top_k}_exact"] = topk_overlap(ranked[:exact_n], exact, top_k)
+                    q |= {
+                        f"overlap@{c}_exact": topk_overlap(ranked[:exact_n], exact, k)
+                        for k, c in cutoffs(beams)
+                    }
                 q["seconds"] = round(time.time() - start, 1)
                 if engine_name == reference_name:
                     reference_ranked[beams] = ranked
                 quality[(engine_name, beams)] = {"ranked": ranked, "metrics": q}
+                shown = " ".join(f"recall@{c} {q[f'recall@{c}']:.4f}" for _, c in cutoffs(beams))
                 log(
-                    f"{name} {engine_name} beams {beams}: recall@{top_k} {q[f'recall@{top_k}']:.4f} "
+                    f"{name} {engine_name} beams {beams}: {shown} "
                     f"validity {q['validity']:.3f} ({q['seconds']}s)"
                 )
 
@@ -171,9 +195,8 @@ def run(
             q = value["metrics"]
             if beams in reference_ranked:
                 ref = reference_ranked[beams]
-                q[f"overlap@{top_k}_reference"] = topk_overlap(
-                    value["ranked"][: len(ref)], ref, top_k
-                )
+                for k, c in cutoffs(beams):
+                    q[f"overlap@{c}_reference"] = topk_overlap(value["ranked"][: len(ref)], ref, k)
             result: dict[str, Any] = {
                 "engine": engine_name,
                 "beams": beams,
@@ -187,10 +210,15 @@ def run(
                 for size in speed_cfg.get("batch_sizes", [1]):
                     if size == "max":
                         size = largest_batch(
-                            engine, requests, beams, top_k, speed_cfg.get("max_batch", 512)
+                            engine, requests, beams, top_k(beams), speed_cfg.get("max_batch", 512)
                         )
                     s = measure(
-                        engine, requests, beams, top_k, int(size), speed_cfg.get("warmup", 0)
+                        engine,
+                        requests,
+                        beams,
+                        top_k(beams),
+                        int(size),
+                        speed_cfg.get("warmup", 0),
                     )
                     result["speed"].append(s)
                     log(

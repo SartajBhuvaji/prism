@@ -164,6 +164,38 @@ def test_bench_command_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert "git_commit" in report["environment"]
 
 
+def test_bench_scores_every_returned_candidate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("torch")
+    from prism.cli import app
+
+    write_fixture(tmp_path)
+    config = {
+        "name": "a",
+        "models": ["tiny"],
+        "engines": ["hf-generate-fp32"],
+        "reference": "hf-generate-fp16",
+        "beams": [2, 4],
+        "ks": [1, "all"],
+        "quality": {"users": "all", "reference_users": 6, "exact_users": 5},
+    }
+    (tmp_path / "bench.yaml").write_text(yaml.safe_dump(config))
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(app, ["bench", "--config", "bench.yaml"])
+    assert result.exit_code == 0, result.output
+    assert "recall@all" in result.output
+
+    report = json.loads((tmp_path / "results/bench/a.json").read_text())
+    for r in report["models"]["tiny"]["results"]:
+        q = r["quality"]
+        # "all" is K = the beam width: every candidate the beam returns.
+        assert q["recall@all"] >= q["recall@1"]
+        assert "ndcg@all" not in q
+        for key in ("revenue_recall@all", "overlap@all_exact", "overlap@all_reference"):
+            assert 0 <= q[key] <= 1
+
+
 def test_bench_saves_each_model_and_resumes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
