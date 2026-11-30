@@ -26,7 +26,7 @@ import yaml
 from prism import env as env_module
 from prism.data import amazon
 from prism.decode.beam import Catalog
-from prism.models.decoder import build
+from prism.models.decoder import build, save
 from prism.models.tiger import count_parameters
 from prism.models.vocab import SIDVocab
 from prism.train.examples import evaluation_examples, training_examples
@@ -110,7 +110,7 @@ def main() -> int:
 
     family = "decoder" if model_cfg.get("arch") == "qwen3" else "tiger"
     out_dir = ROOT / "models" / family / cfg["name"]
-    model.save_pretrained(out_dir)
+    save(model, out_dir)
     (out_dir / "prism_config.yaml").write_text(args.config.read_text())
     # The IDs the model was trained on: rebuilding them on another GPU can move a few items.
     np.save(out_dir / "semantic_ids.npy", sids)

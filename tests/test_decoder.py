@@ -148,3 +148,22 @@ def test_training_lowers_the_loss() -> None:
     )
     assert curve[-1]["loss"] < curve[0]["loss"]
     assert history and 0.0 <= history[-1]["validity"] <= 1.0
+
+
+def test_saved_checkpoints_carry_rope_theta_at_the_top_level(tmp_path: Any) -> None:
+    torch = pytest.importorskip("torch")
+    import json
+
+    from transformers import AutoModelForCausalLM
+
+    from prism.models.decoder import save
+
+    model = tiny_decoder()
+    save(model, tmp_path)
+    config = json.loads((tmp_path / "config.json").read_text())
+    # Read by loaders that predate transformers 5's rope_parameters, such as sid-gr-inference.
+    assert config["rope_theta"] == config["rope_parameters"]["rope_theta"] == 10_000.0
+    loaded = AutoModelForCausalLM.from_pretrained(tmp_path).eval()
+    ids = torch.tensor([[2, 7, 12, 1]])
+    with torch.no_grad():
+        assert torch.equal(model(ids).logits, loaded(ids).logits)

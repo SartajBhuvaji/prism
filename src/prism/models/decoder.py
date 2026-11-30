@@ -12,7 +12,9 @@ extra (torch, transformers).
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from prism.models.vocab import EOS, PAD, SIDVocab
@@ -70,3 +72,25 @@ def build(vocab: SIDVocab, model_cfg: dict[str, Any]) -> PreTrainedModel:
 
 def is_decoder_only(model: PreTrainedModel) -> bool:
     return not getattr(model.config, "is_encoder_decoder", False)
+
+
+def save(model: PreTrainedModel, path: Path) -> None:
+    """``save_pretrained``, then :func:`add_rope_theta` for a decoder-only checkpoint."""
+    model.save_pretrained(path)
+    if is_decoder_only(model):
+        add_rope_theta(path)
+
+
+def add_rope_theta(path: Path) -> None:
+    """Copy ``rope_theta`` to the top level of a checkpoint's config.json.
+
+    transformers 5 writes it only under ``rope_parameters``. Loaders that read the older layout,
+    such as NVIDIA's sid-gr-inference, then fall back to Qwen's 1e6 without a warning, and every
+    position is encoded differently from training.
+    """
+    file = Path(path) / "config.json"
+    config = json.loads(file.read_text())
+    theta = config.get("rope_parameters", {}).get("rope_theta")
+    if theta is not None and "rope_theta" not in config:
+        config["rope_theta"] = theta
+        file.write_text(json.dumps(config, indent=2, sort_keys=True) + "\n")
