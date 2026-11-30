@@ -1,0 +1,1033 @@
+{
+  "name": "baseline",
+  "config": {
+    "name": "baseline",
+    "models": [
+      "tiger-beauty",
+      "tiger-sports-120k",
+      "tiger-toys"
+    ],
+    "engines": [
+      "hf-generate-fp16"
+    ],
+    "reference": "hf-generate-fp32",
+    "beams": [
+      128,
+      256,
+      512,
+      1024
+    ],
+    "ks": [
+      5,
+      10
+    ],
+    "quality": {
+      "users": "all",
+      "reference_users": 5000,
+      "exact_users": 1000,
+      "batch_sequences": 16384
+    },
+    "speed": {
+      "requests": 2000,
+      "warmup": 200,
+      "batch_sizes": [
+        1,
+        8,
+        32,
+        "max"
+      ],
+      "max_batch": 512
+    },
+    "bids": {
+      "distribution": "lognormal",
+      "sigma": 1.0,
+      "seed": 0
+    },
+    "seed": 0
+  },
+  "environment": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "cpu": "Intel(R) Xeon(R) Platinum 8468",
+    "cpu_count": 20,
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "cuda": "13.0",
+    "gpu_driver": "580.196.07",
+    "git_commit": "9a46df6cea70dde02365b2633e655f7c500653e6",
+    "git_dirty": false
+  },
+  "models": {
+    "tiger-beauty": {
+      "dataset": "beauty",
+      "tokenizer": "beauty-only",
+      "items": 12101,
+      "quality_users": 22363,
+      "ids_source": "checkpoint",
+      "results": [
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 22363,
+            "recall@5": 0.0342977239189733,
+            "recall@10": 0.05419666413271922,
+            "ndcg@5": 0.021739782252058,
+            "ndcg@10": 0.028114481424709493,
+            "validity": 0.9946846493091267,
+            "revenue_recall@10": 0.046224176923488694,
+            "overlap@10_exact": 0.9975999999999997,
+            "seconds": 33.9,
+            "overlap@10_reference": 0.9973999999999996
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 33.51,
+              "p99_ms": 44.16,
+              "mean_ms": 34.38,
+              "requests_per_second": 29.1,
+              "peak_memory_mb": 134
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 38.87,
+              "p99_ms": 119.16,
+              "mean_ms": 43.07,
+              "requests_per_second": 185.6,
+              "peak_memory_mb": 716
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 59.86,
+              "p99_ms": 227.21,
+              "mean_ms": 66.97,
+              "requests_per_second": 465.6,
+              "peak_memory_mb": 2716
+            },
+            {
+              "batch_size": 512,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 734.56,
+              "p99_ms": 818.69,
+              "mean_ms": 753.5,
+              "requests_per_second": 662.2,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 256,
+          "reference": false,
+          "quality": {
+            "users": 22363,
+            "recall@5": 0.0342977239189733,
+            "recall@10": 0.05419666413271922,
+            "ndcg@5": 0.021739782252058,
+            "ndcg@10": 0.028114481424709493,
+            "validity": 0.9889535728658946,
+            "revenue_recall@10": 0.046224176923488694,
+            "overlap@10_exact": 0.9975999999999997,
+            "seconds": 68.2,
+            "overlap@10_reference": 0.9973999999999996
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 34.08,
+              "p99_ms": 37.23,
+              "mean_ms": 34.5,
+              "requests_per_second": 29.0,
+              "peak_memory_mb": 217
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 43.43,
+              "p99_ms": 81.6,
+              "mean_ms": 45.27,
+              "requests_per_second": 176.6,
+              "peak_memory_mb": 1382
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 105.14,
+              "p99_ms": 272.89,
+              "mean_ms": 110.11,
+              "requests_per_second": 288.7,
+              "peak_memory_mb": 5376
+            },
+            {
+              "batch_size": 256,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 755.66,
+              "p99_ms": 790.17,
+              "mean_ms": 759.22,
+              "requests_per_second": 329.0,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 512,
+          "reference": false,
+          "quality": {
+            "users": 22363,
+            "recall@5": 0.0342977239189733,
+            "recall@10": 0.05419666413271922,
+            "ndcg@5": 0.021739782252058,
+            "ndcg@10": 0.028114481424709493,
+            "validity": 0.978567503381702,
+            "revenue_recall@10": 0.046224176923488694,
+            "overlap@10_exact": 0.9975999999999997,
+            "seconds": 142.6,
+            "overlap@10_reference": 0.9973999999999996
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 34.81,
+              "p99_ms": 47.7,
+              "mean_ms": 35.44,
+              "requests_per_second": 28.2,
+              "peak_memory_mb": 383
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 58.63,
+              "p99_ms": 88.78,
+              "mean_ms": 59.96,
+              "requests_per_second": 133.4,
+              "peak_memory_mb": 2714
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 204.36,
+              "p99_ms": 209.76,
+              "mean_ms": 201.0,
+              "requests_per_second": 158.4,
+              "peak_memory_mb": 10701
+            },
+            {
+              "batch_size": 128,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 812.35,
+              "p99_ms": 1009.23,
+              "mean_ms": 820.39,
+              "requests_per_second": 152.9,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 1024,
+          "reference": false,
+          "quality": {
+            "users": 22363,
+            "recall@5": 0.0342977239189733,
+            "recall@10": 0.05419666413271922,
+            "ndcg@5": 0.021739782252058,
+            "ndcg@10": 0.028114481424709493,
+            "validity": 0.9632480530759513,
+            "revenue_recall@10": 0.046224176923488694,
+            "overlap@10_exact": 0.9975999999999997,
+            "seconds": 309.9,
+            "overlap@10_reference": 0.9973999999999996
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 37.85,
+              "p99_ms": 41.84,
+              "mean_ms": 38.22,
+              "requests_per_second": 26.1,
+              "peak_memory_mb": 716
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 113.15,
+              "p99_ms": 133.78,
+              "mean_ms": 113.29,
+              "requests_per_second": 70.6,
+              "peak_memory_mb": 5377
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 445.2,
+              "p99_ms": 458.46,
+              "mean_ms": 439.64,
+              "requests_per_second": 72.5,
+              "peak_memory_mb": 21351
+            },
+            {
+              "batch_size": 64,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 922.14,
+              "p99_ms": 1112.05,
+              "mean_ms": 920.0,
+              "requests_per_second": 69.2,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 128,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0332,
+            "recall@10": 0.0526,
+            "ndcg@5": 0.021877613015465185,
+            "ndcg@10": 0.028172562662713927,
+            "validity": 0.9940828125,
+            "revenue_recall@10": 0.04725278041650096,
+            "overlap@10_exact": 1.0,
+            "seconds": 13.6,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 256,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0332,
+            "recall@10": 0.0526,
+            "ndcg@5": 0.021877613015465185,
+            "ndcg@10": 0.028172562662713927,
+            "validity": 0.9877546875,
+            "revenue_recall@10": 0.04725278041650096,
+            "overlap@10_exact": 1.0,
+            "seconds": 27.8,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 512,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0332,
+            "recall@10": 0.0526,
+            "ndcg@5": 0.021877613015465185,
+            "ndcg@10": 0.028172562662713927,
+            "validity": 0.976975390625,
+            "revenue_recall@10": 0.04725278041650096,
+            "overlap@10_exact": 1.0,
+            "seconds": 56.2,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 1024,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0332,
+            "recall@10": 0.0526,
+            "ndcg@5": 0.021877613015465185,
+            "ndcg@10": 0.028172562662713927,
+            "validity": 0.961523828125,
+            "revenue_recall@10": 0.04725278041650096,
+            "overlap@10_exact": 1.0,
+            "seconds": 114.7,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        }
+      ],
+      "exact": {
+        "users": 1000,
+        "recall@5": 0.042,
+        "recall@10": 0.064,
+        "seconds": 82.7
+      }
+    },
+    "tiger-sports-120k": {
+      "dataset": "sports",
+      "tokenizer": "sports-only",
+      "items": 18357,
+      "quality_users": 35598,
+      "ids_source": "checkpoint",
+      "results": [
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 35598,
+            "recall@5": 0.019664026068880274,
+            "recall@10": 0.03337266138547109,
+            "ndcg@5": 0.012024252897017623,
+            "ndcg@10": 0.016423698151573768,
+            "validity": 0.9995784085482331,
+            "revenue_recall@10": 0.0328360501114559,
+            "overlap@10_exact": 0.9970999999999994,
+            "seconds": 52.9,
+            "overlap@10_reference": 0.99654
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 33.25,
+              "p99_ms": 36.37,
+              "mean_ms": 33.49,
+              "requests_per_second": 29.8,
+              "peak_memory_mb": 134
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 38.15,
+              "p99_ms": 41.99,
+              "mean_ms": 38.29,
+              "requests_per_second": 208.8,
+              "peak_memory_mb": 716
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 60.34,
+              "p99_ms": 61.71,
+              "mean_ms": 59.18,
+              "requests_per_second": 537.6,
+              "peak_memory_mb": 2715
+            },
+            {
+              "batch_size": 512,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 740.14,
+              "p99_ms": 740.25,
+              "mean_ms": 714.65,
+              "requests_per_second": 701.5,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 256,
+          "reference": false,
+          "quality": {
+            "users": 35598,
+            "recall@5": 0.019664026068880274,
+            "recall@10": 0.03337266138547109,
+            "ndcg@5": 0.012024252897017623,
+            "ndcg@10": 0.016423698151573768,
+            "validity": 0.9988073197581325,
+            "revenue_recall@10": 0.0328360501114559,
+            "overlap@10_exact": 0.9971999999999995,
+            "seconds": 109.1,
+            "overlap@10_reference": 0.99654
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 33.45,
+              "p99_ms": 36.26,
+              "mean_ms": 33.6,
+              "requests_per_second": 29.7,
+              "peak_memory_mb": 217
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 43.8,
+              "p99_ms": 49.29,
+              "mean_ms": 43.84,
+              "requests_per_second": 182.4,
+              "peak_memory_mb": 1382
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 104.79,
+              "p99_ms": 297.92,
+              "mean_ms": 104.57,
+              "requests_per_second": 304.8,
+              "peak_memory_mb": 5376
+            },
+            {
+              "batch_size": 256,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 757.34,
+              "p99_ms": 759.72,
+              "mean_ms": 739.47,
+              "requests_per_second": 339.7,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 512,
+          "reference": false,
+          "quality": {
+            "users": 35598,
+            "recall@5": 0.019664026068880274,
+            "recall@10": 0.03337266138547109,
+            "ndcg@5": 0.012024252897017623,
+            "ndcg@10": 0.016423698151573768,
+            "validity": 0.9969305135646666,
+            "revenue_recall@10": 0.0328360501114559,
+            "overlap@10_exact": 0.9971999999999995,
+            "seconds": 229.8,
+            "overlap@10_reference": 0.99654
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 34.46,
+              "p99_ms": 36.24,
+              "mean_ms": 34.54,
+              "requests_per_second": 28.9,
+              "peak_memory_mb": 383
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 56.78,
+              "p99_ms": 67.82,
+              "mean_ms": 58.56,
+              "requests_per_second": 136.5,
+              "peak_memory_mb": 2715
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 206.31,
+              "p99_ms": 408.69,
+              "mean_ms": 205.4,
+              "requests_per_second": 155.3,
+              "peak_memory_mb": 10701
+            },
+            {
+              "batch_size": 128,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 820.67,
+              "p99_ms": 822.84,
+              "mean_ms": 806.7,
+              "requests_per_second": 156.4,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 1024,
+          "reference": false,
+          "quality": {
+            "users": 35598,
+            "recall@5": 0.019664026068880274,
+            "recall@10": 0.03337266138547109,
+            "ndcg@5": 0.012024252897017623,
+            "ndcg@10": 0.016423698151573768,
+            "validity": 0.9942132129087309,
+            "revenue_recall@10": 0.0328360501114559,
+            "overlap@10_exact": 0.9971999999999995,
+            "seconds": 494.8,
+            "overlap@10_reference": 0.99654
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 38.11,
+              "p99_ms": 43.53,
+              "mean_ms": 38.31,
+              "requests_per_second": 26.1,
+              "peak_memory_mb": 716
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 108.86,
+              "p99_ms": 132.99,
+              "mean_ms": 113.06,
+              "requests_per_second": 70.7,
+              "peak_memory_mb": 5376
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 454.47,
+              "p99_ms": 675.56,
+              "mean_ms": 447.0,
+              "requests_per_second": 71.3,
+              "peak_memory_mb": 21351
+            },
+            {
+              "batch_size": 64,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 933.74,
+              "p99_ms": 960.23,
+              "mean_ms": 922.94,
+              "requests_per_second": 69.0,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 128,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0192,
+            "recall@10": 0.0348,
+            "ndcg@5": 0.011706772428631686,
+            "ndcg@10": 0.016738988256513047,
+            "validity": 0.999696875,
+            "revenue_recall@10": 0.035230641508203514,
+            "overlap@10_exact": 0.9999,
+            "seconds": 13.6,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 256,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0192,
+            "recall@10": 0.0348,
+            "ndcg@5": 0.011706772428631686,
+            "ndcg@10": 0.016738988256513047,
+            "validity": 0.9990015625,
+            "revenue_recall@10": 0.035230641508203514,
+            "overlap@10_exact": 1.0,
+            "seconds": 27.9,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 512,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0192,
+            "recall@10": 0.0348,
+            "ndcg@5": 0.011706772428631686,
+            "ndcg@10": 0.016738988256513047,
+            "validity": 0.997240234375,
+            "revenue_recall@10": 0.035230641508203514,
+            "overlap@10_exact": 1.0,
+            "seconds": 56.4,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 1024,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0192,
+            "recall@10": 0.0348,
+            "ndcg@5": 0.011706772428631686,
+            "ndcg@10": 0.016738988256513047,
+            "validity": 0.9945259765625,
+            "revenue_recall@10": 0.035230641508203514,
+            "overlap@10_exact": 1.0,
+            "seconds": 113.8,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        }
+      ],
+      "exact": {
+        "users": 1000,
+        "recall@5": 0.02,
+        "recall@10": 0.03,
+        "seconds": 128.3
+      }
+    },
+    "tiger-toys": {
+      "dataset": "toys",
+      "tokenizer": "toys-only",
+      "items": 11924,
+      "quality_users": 19412,
+      "ids_source": "checkpoint",
+      "results": [
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 19412,
+            "recall@5": 0.027354213888316506,
+            "recall@10": 0.0483206264166495,
+            "ndcg@5": 0.017012618495462435,
+            "ndcg@10": 0.023775589867552065,
+            "validity": 0.992425352230579,
+            "revenue_recall@10": 0.04801361351799592,
+            "overlap@10_exact": 0.9972999999999996,
+            "seconds": 28.9,
+            "overlap@10_reference": 0.9962400000000001
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 33.57,
+              "p99_ms": 35.58,
+              "mean_ms": 33.69,
+              "requests_per_second": 29.7,
+              "peak_memory_mb": 134
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 38.64,
+              "p99_ms": 41.97,
+              "mean_ms": 38.91,
+              "requests_per_second": 205.5,
+              "peak_memory_mb": 716
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 59.95,
+              "p99_ms": 63.38,
+              "mean_ms": 59.47,
+              "requests_per_second": 534.6,
+              "peak_memory_mb": 2717
+            },
+            {
+              "batch_size": 512,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 747.48,
+              "p99_ms": 749.51,
+              "mean_ms": 723.28,
+              "requests_per_second": 693.1,
+              "peak_memory_mb": 42652
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 256,
+          "reference": false,
+          "quality": {
+            "users": 19412,
+            "recall@5": 0.027354213888316506,
+            "recall@10": 0.0483206264166495,
+            "ndcg@5": 0.017012618495462435,
+            "ndcg@10": 0.023775589867552065,
+            "validity": 0.9844154469529157,
+            "revenue_recall@10": 0.04801361351799592,
+            "overlap@10_exact": 0.9972999999999996,
+            "seconds": 59.3,
+            "overlap@10_reference": 0.9962400000000001
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 33.88,
+              "p99_ms": 39.28,
+              "mean_ms": 34.49,
+              "requests_per_second": 29.0,
+              "peak_memory_mb": 217
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 42.96,
+              "p99_ms": 47.62,
+              "mean_ms": 43.56,
+              "requests_per_second": 183.5,
+              "peak_memory_mb": 1382
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 105.69,
+              "p99_ms": 109.38,
+              "mean_ms": 104.18,
+              "requests_per_second": 305.6,
+              "peak_memory_mb": 5376
+            },
+            {
+              "batch_size": 256,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 772.42,
+              "p99_ms": 774.78,
+              "mean_ms": 753.39,
+              "requests_per_second": 333.4,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 512,
+          "reference": false,
+          "quality": {
+            "users": 19412,
+            "recall@5": 0.027354213888316506,
+            "recall@10": 0.0483206264166495,
+            "ndcg@5": 0.017012618495462435,
+            "ndcg@10": 0.023775589867552065,
+            "validity": 0.9738571824129405,
+            "revenue_recall@10": 0.04801361351799592,
+            "overlap@10_exact": 0.9972999999999996,
+            "seconds": 124.2,
+            "overlap@10_reference": 0.9962400000000001
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 34.81,
+              "p99_ms": 39.0,
+              "mean_ms": 35.02,
+              "requests_per_second": 28.5,
+              "peak_memory_mb": 383
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 56.79,
+              "p99_ms": 84.04,
+              "mean_ms": 58.76,
+              "requests_per_second": 136.1,
+              "peak_memory_mb": 2715
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 210.92,
+              "p99_ms": 398.28,
+              "mean_ms": 210.3,
+              "requests_per_second": 151.5,
+              "peak_memory_mb": 10701
+            },
+            {
+              "batch_size": 128,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 820.04,
+              "p99_ms": 826.4,
+              "mean_ms": 807.85,
+              "requests_per_second": 156.1,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp16",
+          "beams": 1024,
+          "reference": false,
+          "quality": {
+            "users": 19412,
+            "recall@5": 0.027354213888316506,
+            "recall@10": 0.0483206264166495,
+            "ndcg@5": 0.017012618495462435,
+            "ndcg@10": 0.023775589867552065,
+            "validity": 0.9616625267231609,
+            "revenue_recall@10": 0.04801361351799592,
+            "overlap@10_exact": 0.9972999999999996,
+            "seconds": 268.1,
+            "overlap@10_reference": 0.9962200000000001
+          },
+          "speed": [
+            {
+              "batch_size": 1,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 38.22,
+              "p99_ms": 45.72,
+              "mean_ms": 38.5,
+              "requests_per_second": 26.0,
+              "peak_memory_mb": 716
+            },
+            {
+              "batch_size": 8,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 108.19,
+              "p99_ms": 131.23,
+              "mean_ms": 112.54,
+              "requests_per_second": 71.1,
+              "peak_memory_mb": 5376
+            },
+            {
+              "batch_size": 32,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 451.6,
+              "p99_ms": 466.31,
+              "mean_ms": 443.85,
+              "requests_per_second": 71.8,
+              "peak_memory_mb": 21351
+            },
+            {
+              "batch_size": 64,
+              "requests": 2000,
+              "warmup": 200,
+              "p50_ms": 929.18,
+              "p99_ms": 940.99,
+              "mean_ms": 923.63,
+              "requests_per_second": 68.9,
+              "peak_memory_mb": 42651
+            }
+          ]
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 128,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0266,
+            "recall@10": 0.0492,
+            "ndcg@5": 0.016753899361106057,
+            "ndcg@10": 0.02402439813871555,
+            "validity": 0.991965625,
+            "revenue_recall@10": 0.050004246051669796,
+            "overlap@10_exact": 1.0,
+            "seconds": 14.0,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 256,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0266,
+            "recall@10": 0.0492,
+            "ndcg@5": 0.016753899361106057,
+            "ndcg@10": 0.02402439813871555,
+            "validity": 0.98375703125,
+            "revenue_recall@10": 0.050004246051669796,
+            "overlap@10_exact": 1.0,
+            "seconds": 27.7,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 512,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0266,
+            "recall@10": 0.0492,
+            "ndcg@5": 0.016753899361106057,
+            "ndcg@10": 0.02402439813871555,
+            "validity": 0.97325078125,
+            "revenue_recall@10": 0.050004246051669796,
+            "overlap@10_exact": 1.0,
+            "seconds": 56.5,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        },
+        {
+          "engine": "hf-generate-fp32",
+          "beams": 1024,
+          "reference": true,
+          "quality": {
+            "users": 5000,
+            "recall@5": 0.0266,
+            "recall@10": 0.0492,
+            "ndcg@5": 0.016753899361106057,
+            "ndcg@10": 0.02402439813871555,
+            "validity": 0.961150390625,
+            "revenue_recall@10": 0.050004246051669796,
+            "overlap@10_exact": 1.0,
+            "seconds": 114.1,
+            "overlap@10_reference": 1.0
+          },
+          "speed": []
+        }
+      ],
+      "exact": {
+        "users": 1000,
+        "recall@5": 0.032,
+        "recall@10": 0.061,
+        "seconds": 84.8
+      }
+    }
+  },
+  "complete": true
+}
