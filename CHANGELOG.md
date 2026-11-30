@@ -5,6 +5,12 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- README: what is done so far, and the baseline benchmark as a table and a figure of recall over
+  every returned candidate against throughput (`tools/make_figures.py`, light and dark PNGs in
+  `results/bench/`, and `docs/latex/figures/recall_throughput.pdf` for the paper).
+
 ## [0.16.1] - 2026-11-30
 
 ### Added

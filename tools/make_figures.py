@@ -2,7 +2,8 @@
 
     python tools/make_figures.py
 
-Writes PDFs to docs/latex/figures/. Never edit those by hand; rerun this script. A figure whose
+Writes PDFs to docs/latex/figures/, and light and dark PNGs of the benchmark figure to
+results/bench/ for the README. Never edit those by hand; rerun this script. A figure whose
 results files are missing is skipped with a message. Needs matplotlib (the notebook extra).
 """
 
@@ -17,12 +18,31 @@ ROOT = Path(__file__).resolve().parent.parent
 FIGURES = ROOT / "docs/latex/figures"
 RESULTS = ROOT / "results/baselines"
 CODES = ROOT / "results/tokenizer/a23-products-L4-codes.json"
+BENCH = ROOT / "results/bench/baseline.json"
 
 
 # Validated categorical palette, light surface, in slot order; text and grid tokens.
 PALETTE = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
 BLUE, ORANGE, AQUA = PALETTE[:3]
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e7e7e7"
+# The same roles stepped for a dark surface (validated separately; used for README images).
+THEMES = {
+    "light": {
+        "surface": "#ffffff",
+        "text": TEXT,
+        "text_2": TEXT_2,
+        "grid": GRID,
+        "series": PALETTE[:3],
+    },
+    "dark": {
+        "surface": "#191919",
+        "text": "#efefef",
+        "text_2": "#9c9c9c",
+        "grid": "#303030",
+        "series": ("#338ced", "#e76624", "#00a888"),
+    },
+}
+BENCH_MODELS = {"Beauty": "tiger-beauty", "Sports": "tiger-sports-120k", "Toys": "tiger-toys"}
 
 TOKENIZER_RUNS = {
     "Beauty": ("tiger-beauty", "tiger-beauty-universal", "tiger-beauty-products"),
@@ -210,10 +230,126 @@ def code_sunburst() -> bool:
     return True
 
 
+def _bench_points() -> dict[str, list[tuple[int, float, float]]] | None:
+    """(beams, requests per second at the largest batch, Recall@all) per dataset, float16."""
+    if not BENCH.exists():
+        return None
+    models = json.loads(BENCH.read_text())["models"]
+    points = {}
+    for dataset, name in BENCH_MODELS.items():
+        rows = []
+        for result in models[name]["results"]:
+            if not result["engine"].endswith("fp16"):
+                continue
+            largest = max(result["speed"], key=lambda s: s["batch_size"])
+            rows.append(
+                (result["beams"], largest["requests_per_second"], result["quality"]["recall@all"])
+            )
+        points[dataset] = sorted(rows)
+    return points
+
+
+def recall_throughput(theme: str = "light", out: Path | None = None) -> bool:
+    """Recall over every returned candidate against throughput, one line per dataset, one point
+    per beam width."""
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import FixedLocator, NullLocator
+
+    points = _bench_points()
+    if points is None:
+        print("skipping recall_throughput: results/bench/baseline.json missing")
+        return False
+    t = THEMES[theme]
+    with plt.rc_context(
+        {
+            "axes.edgecolor": t["text_2"],
+            "axes.labelcolor": t["text"],
+            "xtick.color": t["text_2"],
+            "ytick.color": t["text_2"],
+            "grid.color": t["grid"],
+            "figure.facecolor": t["surface"],
+            "axes.facecolor": t["surface"],
+            "savefig.facecolor": t["surface"],
+        }
+    ):
+        fig, ax = plt.subplots(figsize=(3.4, 2.4))
+        ax.set_xscale("log")
+        ax.set_xlim(45, 1400)
+        ax.set_ylim(0, 0.55)
+        ends = {}
+        for (dataset, rows), color in zip(points.items(), t["series"], strict=True):
+            _, rps, recall = zip(*rows, strict=True)
+            ax.plot(
+                rps,
+                recall,
+                color=color,
+                linewidth=1.5,
+                marker="o",
+                markersize=4,
+                markeredgecolor=t["surface"],
+                markeredgewidth=0.8,
+                label=dataset,
+            )
+            ends[dataset] = (rps[0], recall[0])
+        # Name each line at its 128-beam end, pushed apart so the names never overlap.
+        gap, last = 8.0, None
+        for dataset, (x, y) in sorted(ends.items(), key=lambda e: -e[1][1]):
+            y_pt = ax.transData.transform((x, y))[1] * 72 / fig.dpi
+            shift = 0.0 if last is None else min(0.0, last - gap - y_pt)
+            last = y_pt + shift
+            ax.annotate(
+                dataset,
+                (x, y),
+                xytext=(6, shift),
+                textcoords="offset points",
+                va="center",
+                color=t["text"],
+                fontsize=7,
+            )
+        # Beam widths under the bottom line only: every line has points at the same widths.
+        bottom = min(points.values(), key=lambda rows: rows[-1][2])
+        for beams, x, y in bottom:
+            ax.annotate(
+                f"{beams}",
+                (x, y),
+                xytext=(0, -11),
+                textcoords="offset points",
+                ha="center",
+                color=t["text_2"],
+                fontsize=6.5,
+            )
+        ticks = [50, 100, 200, 500, 1000]
+        ax.xaxis.set_major_locator(FixedLocator(ticks))
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.set_xticklabels([str(v) for v in ticks])
+        ax.set_xlabel("Requests per second at the largest batch (log scale)")
+        ax.set_ylabel("Recall over all returned candidates")
+        ax.text(
+            0.0,
+            1.02,
+            "Numbers under points: beam width",
+            transform=ax.transAxes,
+            color=t["text_2"],
+            fontsize=6.5,
+        )
+        ax.legend(loc="lower left", fontsize=7, labelcolor=t["text"])
+        fig.tight_layout()
+        if out is None:
+            FIGURES.mkdir(parents=True, exist_ok=True)
+            out = FIGURES / "recall_throughput.pdf"
+        fig.savefig(out, bbox_inches="tight", dpi=200)
+        plt.close(fig)
+    print(f"wrote {out}")
+    return True
+
+
 def main() -> int:
     _style()
     validation_curves()
     code_sunburst()
+    if recall_throughput():
+        for theme in ("light", "dark"):
+            recall_throughput(theme, BENCH.with_name(f"recall_throughput_{theme}.png"))
     return 0
 
 

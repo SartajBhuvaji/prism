@@ -20,8 +20,37 @@ public datasets it uses are not ad logs, so any revenue metric uses synthetic bi
 
 ## Status
 
-Early. The package layout, CLI entry point, paper outline and reading list are in place. No
-models or results yet.
+The tokenizer, a baseline generator and the benchmark harness are done:
+
+- Tokenizer v0.2, fit on all 26 Amazon 2023 product categories (27.4M items), is on Hugging
+  Face as [`sartajbhuvaji/prism-ads-semantic-id-tokenizer`](https://huggingface.co/sartajbhuvaji/prism-ads-semantic-id-tokenizer).
+- TIGER-style generators (a 4.85M-parameter T5) on the Amazon 2014 Beauty, Sports and Toys
+  benchmarks. On Beauty and Toys they match an independent reproduction of TIGER
+  (`results/baselines/`).
+- `prism bench` measures recall, overlap with exact retrieval, P50/P99 latency, throughput and
+  memory for any engine behind one interface. The first engine is Hugging Face `generate`.
+
+Next: a decoder-only generator, and serving techniques measured against this baseline.
+
+## Baseline benchmark
+
+Hugging Face `generate` in float16 on one H100 80GB, for the three per-dataset generators
+(`results/bench/baseline.json`; how to rerun it: `docs/experiments/baseline-benchmark.md`).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/bench/recall_throughput_dark.png">
+  <img alt="Recall over all returned candidates against requests per second at 128, 256, 512 and 1024 beams, for Beauty, Sports and Toys. Recall more than doubles from 128 to 1024 beams while throughput falls about tenfold." src="results/bench/recall_throughput_light.png" width="520">
+</picture>
+
+| Model | Recall@10 | Recall@all, 128 → 1024 beams | Requests/s at the largest batch, 128 → 1024 | P50 at batch 1, 128 → 1024 |
+| --- | --- | --- | --- | --- |
+| Beauty | 0.0542 | 0.22 → 0.48 | 658 → 69 | 33.7 → 38.3 ms |
+| Sports | 0.0334 | 0.16 → 0.43 | 707 → 69 | 33.9 → 38.5 ms |
+| Toys | 0.0483 | 0.20 → 0.45 | 707 → 69 | 34.0 → 38.1 ms |
+
+Recall@10 does not change with the beam: 128 beams already return the exact top 10. What a wider
+beam buys is a larger candidate set for ranking, at the cost of throughput. Latency at batch 1
+barely moves: for a model this small it is mostly work on the host, not on the GPU.
 
 ## Layout
 
