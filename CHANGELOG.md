@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.4] - 2026-11-30
+
 ### Changed
 
 - `prism bench` records how many batches each speed setting timed and how many lie beyond its
