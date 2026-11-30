@@ -5,6 +5,14 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Decoder-only generator (`prism.models.decoder`): Qwen3 blocks over the same semantic-ID
+  vocabulary, about 4.9M parameters by default (the TIGER baseline has 4.85M), so the serving
+  engines Phase 3 compares can load it. Training, beam search, exact retrieval and `prism bench`
+  handle both architectures; a config chooses with `model.arch: qwen3`
+  (`configs/decoder-beauty.yaml`, `configs/bench/decoder-smoke.yaml`).
+
 ## [0.16.5] - 2026-11-30
 
 ### Added

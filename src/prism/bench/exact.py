@@ -49,8 +49,10 @@ def item_scores(
             for start in range(0, n, chunk):
                 end = min(start + chunk, n)
                 rows = torch.cat([prompt.expand(end - start, -1), tokens[start:end]], dim=1)
-                # Position p - 1 (the prompt's last token) predicts the first code.
-                logits = model(input_ids=rows).logits[:, p - 1 :].float()
+                # Position p - 1 (the prompt's last token) predicts the first code; only the
+                # last levels + 1 positions are scored, so only their logits are computed.
+                keep = rows.shape[1] - (p - 1)
+                logits = model(input_ids=rows, logits_to_keep=keep).logits.float()
                 logp = torch.log_softmax(logits, dim=-1)
                 scores[start:end] = logp.gather(-1, targets[start:end, :, None]).squeeze(-1).sum(-1)
         return scores
