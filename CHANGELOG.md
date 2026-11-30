@@ -5,6 +5,17 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Paper, Phase 2 so far: the generator's configuration and training, the validation-test gap from
+  same-day ties, the reproduction table against TIGER, GRID and GenRec, the tokenizer-source
+  table (per-dataset IDs, tokenizer v0.1, broad, v0.2), validation curves with v0.2, the compute
+  table, and limitations.
+- `tools/code_purity.py`: how far tokenizer v0.2's leading codes follow product groups over all
+  27.4M items (79% at the first code against 29% by chance), written to
+  `results/tokenizer/a23-products-L4-codes.json`, and a sunburst figure of the first two levels.
+- `results/compute/gpu_hours.json`: machine time by GPU model, behind the paper's compute table.
+
 ## [0.13.0] - 2026-11-29
 
 ### Added
