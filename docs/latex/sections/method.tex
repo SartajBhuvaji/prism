@@ -32,7 +32,7 @@
 \end{tikzpicture}
 \caption{The universal tokenizer. Only the shaded steps are fit, once, on item text from many
 product categories; the encoder stays frozen. Any catalog is then tokenized with no further
-training. Below, two Beauty items that the tokenizer never saw during fitting: products of the
+training. Below, two Beauty items coded by tokenizer v0.1, which saw no Beauty products: items of the
 same brand and type share their first code.}
 \label{fig:tokenizer}
 \end{figure*}
@@ -82,11 +82,17 @@ second on average and between \TokEncodeRateMin{} and \TokEncodeRateMax{} across
 Fitting the projection and the codebooks took \TokFitSeconds{} seconds on the CPU, with the
 codebooks fit on \TokFitSample{} sampled items. Tokenizing a new catalog needs one encoder pass
 per item and a nearest-codeword search per level, so a catalog of one million items takes about
-\TokMillionHours{} hours on the same GPU.
+\TokMillionHours{} hours on the same GPU. At the scale of tokenizer v0.2, the \FullItems{} items took
+\FullEncodeMinutes{} minutes on one H100 with several encoder processes sharing the GPU.
 
 \subsection{Generators}
 \label{sec:method-generators}
-% TODO (phases 2-3): TIGER-style encoder-decoder and decoder-only model.
+
+The Phase 2 generator is a TIGER-style encoder-decoder (\cref{sec:setup-models}). The encoder
+reads a user's history as a sequence of semantic IDs, and the decoder writes the next item's ID
+one code at a time. Retrieval is therefore beam search over IDs: each beam is a partial ID, and
+each finished beam is a candidate item.
+% TODO (phase 3): decoder-only model.
 
 \subsection{Constrained beam search}
 \label{sec:method-constrained}

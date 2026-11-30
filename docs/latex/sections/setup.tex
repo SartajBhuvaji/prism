@@ -15,6 +15,15 @@ second to last the validation target, and the rest is training data, with histor
 and items and the median sequence length match TIGER's exactly; TIGER reports mean lengths to two
 decimals, and Beauty's 8.876 appears there as 8.87.
 
+The review files are sorted by item ID, so when a user's last two reviews fall on the same day,
+as for \TieShareMin--\TieShareMax\% of users, the item with the larger ID becomes the test
+target and the other the validation target. The two targets then differ: validation targets are
+more popular in the training data, and a most-popular baseline scores higher on validation than
+on test, almost entirely through the users with a same-day tie. Our generators score
+\ValTestGapMin--\ValTestGapMax\% higher Recall@10 on validation than on test. We keep the
+standard split so our numbers compare with published ones, select checkpoints on validation, and
+report test numbers.
+
 \begin{table}[t]
 \caption{Amazon 2014 benchmark datasets after preprocessing.}
 \label{tab:datasets}
@@ -23,20 +32,45 @@ decimals, and Beauty's 8.876 appears there as 8.87.
 \resizebox{\columnwidth}{!}{\input{tables/datasets}}
 \end{table}
 
-\paragraph{Tokenizer content.} The universal tokenizer is fit on item text from the Amazon
-Reviews 2023 release~\cite{hou2024blair}, not on the benchmark catalogs. We take eight product
-categories that do not overlap Beauty, Sports or Toys (Appliances, Video Games, Musical
+\paragraph{Tokenizer content.} The universal tokenizers are fit on item text from the Amazon
+Reviews 2023 release~\cite{hou2024blair}, not on the benchmark catalogs. Version 0.1 takes eight
+product categories that do not overlap Beauty, Sports or Toys (Appliances, Video Games, Musical
 Instruments, Baby Products, Industrial and Scientific, Grocery and Gourmet Food, Pet Supplies,
-and Office Products), keep items with a title, and sample at most 250{,}000 items per category
-with a fixed seed: 1{,}662{,}865 items in total. Only item text is used. The three benchmark
-catalogs are therefore unseen by the tokenizer.
+and Office Products), keeps items with a title, and samples at most 250{,}000 items per category
+with a fixed seed: \TokContentItems{} items, for which the three benchmarks are unseen domains.
+Version 0.2 takes every titled item of all \FullCategories{} product categories in the release,
+\FullItems{} items. It leaves out books, film, music, gift cards, magazine subscriptions and
+uncategorised items, whose listings describe a work or a service rather than a product. It
+includes the categories the benchmarks come from (All Beauty, Beauty and Personal Care, Sports and
+Outdoors, Toys and Games), and at least \OverlapMin--\OverlapMax\% of each benchmark's items
+appear in it, matched by item ID. The tokenizer sees their text, as a tokenizer fit on the
+benchmark itself does, but never their interactions. A third, broad set takes the 22 product
+categories outside those four, \BroadMillions{} million items, to separate how much content a
+tokenizer sees from whether that content covers the catalog's domain. Only item text is used.
 
 The data pages for these reviews state no licence and ask users to cite the data papers. We
 use the data for research and release no item text.
 
 \subsection{Models}
 \label{sec:setup-models}
-% TODO (phases 2-3): sizes, training settings, checkpoints.
+
+The Phase 2 generator follows TIGER's configuration~\cite{rajput2023tiger}, built on the T5
+encoder-decoder in Hugging Face Transformers: 4 encoder and 4 decoder layers, width 128, 6
+attention heads of width 64, a ReLU feed-forward layer of width 1024, and dropout 0.1. With
+three-level IDs it has \GeneratorParams{} million parameters, fewer than the 13 million TIGER
+reports for this configuration; TIGER does not give enough detail of its vocabulary and
+embeddings to locate the difference. The vocabulary holds a padding and an end token, 2{,}000
+user tokens assigned by hashing the user ID, and one block of codes per ID position. The input is
+the user token followed by the IDs of the user's last 20 items at most; the target is the next
+item's ID and the end token.
+
+We train with AdamW (learning rate $10^{-3}$, weight decay 0.01, 1{,}000 warm-up steps and then
+inverse square root decay), batch size 256 and mixed half precision, for 50{,}000 steps on Beauty
+and Toys and 120{,}000 on Sports. Every 5{,}000 steps we measure Recall@10 on a fixed set of
+2{,}000 validation users, keep the best checkpoint, and stop after five checks without
+improvement. Evaluation decodes with beam search over 20 beams, unconstrained, and drops
+generated IDs that match no item, as TIGER does; at least \ValidityMin\% of generated IDs are
+valid in every run. All runs use seed 0.
 
 \subsection{Benchmark}
 \label{sec:setup-benchmark}
@@ -49,5 +83,13 @@ use the data for research and release no item text.
 
 \subsection{Hardware and measurement}
 \label{sec:setup-hardware}
+
+Tokenizer v0.1's content was encoded on an RTX 2060. Generators were trained on A100 40GB and
+H100 80GB GPUs, and tokenizer v0.2's content was encoded on the H100. All runs use PyTorch 2.14.1
+and Transformers 5.24.1, and each results file records the GPU, CUDA and library versions and the
+git commit. Runs on different GPUs are not bit-identical: refitting tokenizer v0.1 and retraining
+the Beauty generator on the H100 moved test Recall@10 by \NoiseFloor\%, which we treat as the
+noise floor when comparing runs. \Cref{app:compute} lists the compute behind this paper.
+
 % TODO: GPU, driver, CUDA and library versions; warm-up, request counts, matched batch and
 % concurrency across engines.

@@ -6,23 +6,112 @@
 
 \Cref{tab:tokenizer} reports the collision rate: the share of items whose codes, before the
 uniqueness code, are shared with another item. With three levels of 256 codewords, the tokenizer
-fit on 1.66 million items leaves most of its training items in collision. A fourth level cuts it by about two thirds. On the three benchmark
-catalogs, which the 2023 tokenizer never saw, four levels give lower collision rates than a
-three-level tokenizer fit on those catalogs themselves. Collision rate is a proxy;
-\cref{sec:results-baseline} measures retrieval.
+fit on 1.66 million items leaves most of its training items in collision, and a fourth level cuts
+that by about two thirds. On the three benchmark catalogs, which tokenizer v0.1 never saw, four
+levels give lower collision rates than a three-level tokenizer fit on those catalogs themselves.
+Fit on all \FullItems{} products, \FullCollision{} of the items share their four codes with
+another, in groups of up to \FullLargestGroup{} items: a catalog of tens of millions of items
+leans heavily on the uniqueness code, or needs a fifth level. Collision rate is a proxy;
+\cref{sec:results-universal} measures retrieval.
 
 \begin{table}[t]
 \caption{Collision rate of residual k-means tokenizers (lower is better). The first row is fit on
-the three benchmark catalogs; the others on the 2023 content, which excludes them.}
+the three benchmark catalogs. The 8-category and broad tokenizers are fit on 2023 content without
+the benchmarks' categories; the all-products tokenizer (v0.2) includes them.}
 \label{tab:tokenizer}
 \centering
 \small
 \resizebox{\columnwidth}{!}{\input{tables/tokenizer}}
 \end{table}
 
+The codes also follow product type, although the tokenizer only ever sees item text. We map the
+\FullCategories{} categories to \PurityGroups{} product groups and count the items whose group is
+the largest among the items sharing their first code. For tokenizer v0.2 that holds for
+\PurityOne\% of items, against \PurityChance\% if the first code ignored the group, and for
+\PurityTwo\% and \PurityThree\% of items when the first two and three codes are shared
+(\cref{fig:sunburst}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figures/code_sunburst}
+\caption{The first two code levels of tokenizer v0.2 over its \FullItems{} training items.
+Inner ring: the 256 first-level codes, each sized by its items and coloured by the product group
+most of them belong to. Outer ring: the second-level codes inside each, in alternating tints;
+grey collects second-level codes holding under 1\% of their parent.}
+\label{fig:sunburst}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/validation_curves}
+\caption{Recall@10 on a fixed set of 2{,}000 validation users during training, with IDs fit on
+each benchmark and from tokenizers v0.1 and v0.2. One seed per run.}
+\label{fig:curves}
+\end{figure*}
+
 \subsection{Baseline reproduction}
 \label{sec:results-baseline}
-% TODO (phase 2): our numbers against the published ones, with any gap.
+
+\Cref{tab:reproduction} compares our generator with IDs fit on each benchmark (three levels and
+the uniqueness code, as in TIGER) against published numbers. On Beauty and Toys it matches
+GenRec's reproduction of TIGER~\cite{genrec2026}, which uses the same benchmarks and
+leave-one-out splits and averages three seeds: test Recall@10 \ReproBeauty{} against 0.0568 on
+Beauty and \ReproToys{} against 0.0477 on Toys. Sports needed longer training: \ReproSportsShort{}
+after 50{,}000 steps and \ReproSports{} after 120{,}000, against GenRec's 0.0342.
+
+All open reproductions we know of sit below the numbers in the TIGER paper. GenRec's main recipe
+gives 0.0568 on Beauty, close to ours. Its audit reaches TIGER's Beauty number (0.0655) with the
+same encoder and quantizer as its main recipe but a training setup closer to the paper's: a uniqueness code,
+TIGER's item text format, hashed user tokens, and Adafactor at a learning rate of 0.01 for
+200{,}000 steps. The gap to TIGER's figures therefore lies mostly in the training recipe, which we
+have not tuned; our baseline is sound but not tuned to the paper's numbers. GRID's residual k-means results
+are also higher than ours, on splits derived from the P5 data that we have not compared with
+ours~\cite{ju2025grid}.
+
+\begin{table}[t]
+\caption{Test results with IDs fit on each benchmark. R@K is Recall@K and N@K NDCG@K. GenRec
+averages three seeds and reports no NDCG@5; its paper-aligned recipe was run on Beauty only.
+$^\dagger$Splits from the P5 data, not checked against ours.}
+\label{tab:reproduction}
+\centering
+\small
+\resizebox{\columnwidth}{!}{\input{tables/reproduction}}
+\end{table}
+
+\subsection{A shared tokenizer in the generator}
+\label{sec:results-universal}
+
+\Cref{tab:source} trains the same generator with IDs from each tokenizer. Tokenizer v0.1, fit on
+eight categories that exclude the benchmarks, gives \VOneGapMin--\VOneGapMax\% lower test
+Recall@10 than IDs fit on each benchmark, although its collision rates on the benchmarks are
+lower (\cref{tab:tokenizer}). Two things differ between them: the content the tokenizer is fit on,
+and the number of levels. Crossing the two on Beauty and Toys separates them. With the depth
+fixed, fitting on other content costs \SourceCostMin--\SourceCostMax\%; with the content fixed,
+a fourth level costs \DepthCostMin--\DepthCostMax\%.
+
+More content helps only when it covers the catalog's domain. The broad tokenizer, fit on
+\BroadMillions{} million items from every product category except the benchmarks' own, does no
+better than v0.1 on Beauty, worse on Toys, and better only on Sports. Tokenizer v0.2, which adds
+those categories, raises Recall@10 over v0.1 by \ProductsGainMin--\ProductsGainMax\% on all
+three benchmarks and leaves a gap of \ProductsGapMin--\ProductsGapMax\% to per-benchmark IDs.
+On Beauty the gap is within the \NoiseFloor\% noise floor between runs.
+\Cref{fig:curves} shows the same order throughout training.
+
+These results come from one seed per configuration, and tokenizer v0.2 has seen the text of at
+least \OverlapMin\% of each benchmark's items. They show that one tokenizer can serve catalogs
+from the domains it was fit on, close to what a tokenizer per catalog achieves. Whether it serves
+a catalog from an unseen domain is open; Phase 6 tests that on data outside Amazon.
+
+\begin{table}[t]
+\caption{Test Recall@10 of the same generator with IDs from different tokenizers, and the change
+against IDs fit on each benchmark. ``3+1'' is three levels and the uniqueness code. Sports was
+trained for 120{,}000 steps, the others for 50{,}000.}
+\label{tab:source}
+\centering
+\small
+\resizebox{\columnwidth}{!}{\input{tables/tokenizer_source}}
+\end{table}
+
 
 \subsection{Serving techniques}
 \label{sec:results-serving}
