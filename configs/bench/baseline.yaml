@@ -17,6 +17,9 @@ speed:
   warmup: 200
   batch_sizes: [1, 8, 32, max]
   max_batch: 512
+  # P99 is reported where at least this many batches lie beyond it: at batch size 1 only, with
+  # 2000 requests. min_batches (not set) would time more batches to get it at larger sizes.
+  p99_min_tail: 10
 bids:
   distribution: lognormal
   sigma: 1.0
