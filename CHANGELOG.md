@@ -12,6 +12,9 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   at most.
 - Run environments record the CPU model, CPU count and GPU driver: small-batch latency depends
   on the host as much as on the GPU.
+- `prism bench` scores recall, revenue-weighted recall and overlap over every candidate the
+  beam returns (`all` in `ks`, K = beam width), and the baseline config adds K = 100. At top 10
+  the first H100 run gave identical recall from 128 to 1024 beams.
 - `docs/experiments/baseline-benchmark.md`: how to run the baseline benchmark on another machine,
   from inputs kept in the private artifacts repo, and the checks its results must pass.
 

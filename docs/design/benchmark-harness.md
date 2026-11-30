@@ -11,7 +11,9 @@ For each model, engine and beam width (128, 256, 512, 1024):
 
 **Quality**, on every test user (leave-one-out, as in training):
 
-- Recall@5/10 and NDCG@5/10.
+- Recall@5/10/100 and NDCG@5/10/100, and Recall over every candidate the beam returns
+  (`all`, K = beam width). At these catalog sizes 128 beams already find the exact top 10, so
+  top-10 metrics do not change with the beam; the candidate set handed to ranking does.
 - Validity: the share of generated sequences that map to a real item.
 - Top-K overlap with a reference: the share of the reference's top 10 that this engine also has
   in its top 10, averaged over users. When invalid IDs leave the reference with fewer than 10

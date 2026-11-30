@@ -6,7 +6,9 @@ What does the Phase 2 generator cost to serve, and what does that buy? For the t
 TIGER checkpoints, with Hugging Face `generate` in float16 (and float32 as the reference), at
 128-1024 beams: Recall and NDCG, validity, revenue-weighted recall, top-10 overlap with
 float32 and with exact retrieval, P50/P99 latency, requests per second and peak GPU memory.
-Every later engine (Phase 3 onward) is measured against this. What each number means is in
+Recall and overlap are scored at 5, 10 and 100 items and over every candidate the beam returns
+(`all`, K = beam width): retrieval hands a candidate set to ranking, and that set is what a wider
+beam buys. Every later engine (Phase 3 onward) is measured against this. What each number means is in
 `docs/design/benchmark-harness.md`.
 
 ## Inputs
@@ -41,8 +43,7 @@ nohup prism bench --config configs/bench/baseline.yaml --resume >> runs/bench-ba
 
 The results file is saved after each model, with `"complete": false` until the last one is done.
 
-On an H100 expect about 1-1.5 hours per model (Sports the longest), 3-5 hours in all. Most of it
-is the batch-1 latency runs: 2,200 single requests at each of four beam widths. Peak memory is set
+On an H100 the whole run takes about 75 minutes (22-28 minutes per model). Peak memory is set
 by the `max` batch at 1024 beams, about 0.65 MB per sequence, so that batch settles around 64
 requests.
 
@@ -58,6 +59,8 @@ requests.
   measured with 20 beams; more beams change the top 10 little.
 - Overlap with float32 (`overlap@10_reference`) is above 0.95 for float16.
 - Overlap with exact retrieval (`overlap@10_exact`) does not fall as beams grow.
+- `recall@all` and `overlap@100_exact` rise with the beam width: more beams return more of the
+  candidates exact retrieval ranks highest.
 - P50 is at most P99, and latency at a fixed batch size grows with the beam width.
 
 ## What gets committed
@@ -68,4 +71,9 @@ Nothing under `data/`, `models/` or `runs/`.
 
 ## Results
 
-Not run yet.
+First run on an H100 80GB SXM (2026-11-30, commit `f13b93b`, top-10 metrics only): every check
+passed, and Recall@10 was identical at every beam width, since 128 beams already return the
+exact top 10 (overlap 0.997-0.998, all of it from float16; float32 matches exact retrieval). The
+run was repeated with K = 100 and K = all so the benchmark shows what wider beams buy. A
+repeat must give the same Recall@10 to four decimals (decoding is unchanged; only more of each
+beam's output is kept).
