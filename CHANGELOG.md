@@ -17,6 +17,10 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   the first H100 run gave identical recall from 128 to 1024 beams.
 - `docs/experiments/baseline-benchmark.md`: how to run the baseline benchmark on another machine,
   from inputs kept in the private artifacts repo, and the checks its results must pass.
+- Baseline benchmark results on an H100 (`results/bench/baseline.json`): Hugging Face `generate`
+  for the three per-dataset TIGER checkpoints at 128-1024 beams. Recall@10 is the same at every
+  width; recall over all returned candidates rises from 0.16-0.22 at 128 beams to 0.43-0.48 at
+  1024, while throughput at the largest batch falls from about 700 to 70 requests per second.
 
 ## [0.15.0] - 2026-11-30
 

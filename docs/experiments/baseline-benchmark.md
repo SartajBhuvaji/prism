@@ -59,8 +59,10 @@ requests.
   measured with 20 beams; more beams change the top 10 little.
 - Overlap with float32 (`overlap@10_reference`) is above 0.95 for float16.
 - Overlap with exact retrieval (`overlap@10_exact`) does not fall as beams grow.
-- `recall@all` and `overlap@100_exact` rise with the beam width: more beams return more of the
-  candidates exact retrieval ranks highest.
+- `recall@all` and `overlap@all_exact` rise with the beam width: more beams return more of the
+  candidates exact retrieval ranks highest. `overlap@100_exact` rises until it levels off, near
+  0.998 in float16 (float16 scores rank a few items differently from exact retrieval, which
+  scores in float32) and at 1.0 in float32.
 - P50 is at most P99, and latency at a fixed batch size grows with the beam width.
 
 ## What gets committed
@@ -77,3 +79,21 @@ exact top 10 (overlap 0.997-0.998, all of it from float16; float32 matches exact
 run was repeated with K = 100 and K = all so the benchmark shows what wider beams buy. A
 repeat must give the same Recall@10 to four decimals (decoding is unchanged; only more of each
 beam's output is kept).
+
+The rerun (same machine, commit `19236f9`, `results/bench/baseline.json`) gave the same
+Recall@10 at every width, in float16 and float32, and passed every check. Float16 results:
+
+| Model | Recall@10 | Recall@all, 128 / 256 / 512 / 1024 beams | `overlap@all_exact` at 128 / 1024 |
+|---|---|---|---|
+| Beauty | 0.0542 | 0.220 / 0.297 / 0.386 / 0.479 | 0.927 / 0.956 |
+| Sports | 0.0334 | 0.162 / 0.233 / 0.319 / 0.429 | 0.874 / 0.986 |
+| Toys | 0.0483 | 0.202 / 0.274 / 0.359 / 0.453 | 0.914 / 0.959 |
+
+Going from 128 to 1024 beams more than doubles the share of test items in the candidate set,
+and costs about 10x in throughput at the largest batch (about 700 to 70 requests per second)
+but little at batch 1 (P50 34 to 38 ms). Recall@100 is flat from 256 beams on.
+
+Medians and throughput were within 10% of the first run at every setting. P99 was not: it moved
+more than 10% at 14 of 48 settings, in both directions, most at batch 32. At batch 32, 2000
+requests make about 62 batches and every request is charged its batch's time, so P99 is set by
+one slow batch. Tail latency at large batches needs more requests before it is quoted.
