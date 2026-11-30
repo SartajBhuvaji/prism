@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.5] - 2026-11-30
+
 ### Added
 
 - `docs/design/phase3-serving.md`: the Phase 3 plan. What the baseline showed (the top 10 is
