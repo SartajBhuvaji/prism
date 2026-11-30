@@ -81,6 +81,20 @@ $^\dagger$Splits from the P5 data, not checked against ours.}
 \subsection{A shared tokenizer in the generator}
 \label{sec:results-universal}
 
+% Defined here so the full-width table lands next to its section, not after the references.
+\begin{table*}[t]
+\caption{The Phase 2 engine (Hugging Face \texttt{generate}, float16) on an H100. Recall@all
+counts the test target anywhere in the returned candidates. Overlap@all exact is the share of
+exact retrieval's top $K$, $K$ the beam width, that the beam returns, over the three benchmarks.
+Largest batch is the largest power of two up to 512 that fits in memory; requests per second are
+at that batch. P50 and memory are at batch size 1. Speed columns are the mean over the three
+generators, which share one architecture and differ by at most \BenchSpeedSpread\%.}
+\label{tab:bench}
+\centering
+\small
+\input{tables/bench}
+\end{table*}
+
 \Cref{tab:source} trains the same generator with IDs from each tokenizer. Tokenizer v0.1, fit on
 eight categories that exclude the benchmarks, gives \VOneGapMin--\VOneGapMax\% lower test
 Recall@10 than IDs fit on each benchmark, although its collision rates on the benchmarks are
@@ -112,6 +126,43 @@ trained for 120{,}000 steps, the others for 50{,}000.}
 \resizebox{\columnwidth}{!}{\input{tables/tokenizer_source}}
 \end{table}
 
+
+\subsection{Baseline serving cost}
+\label{sec:results-bench}
+
+\Cref{tab:bench} and \cref{fig:recall-throughput} show the Phase 2 engine, Hugging Face
+\texttt{generate} in float16, on the three per-benchmark generators
+(\cref{sec:setup-benchmark}). Recall@10 is the same at every beam width, to four decimals, on all
+three benchmarks: 128 beams already return the top 10 that exact retrieval finds. What a wider
+beam buys is the candidate set. Recall over all returned candidates rises by a factor of
+\BenchGainMin--\BenchGainMax{} from \BenchBeamMin{} to \BenchBeamMax{} beams, and the share of
+exact retrieval's top $K$ that the beam returns, at $K$ equal to the beam width, rises with it.
+Within the candidate set the order is nearly settled: at \BenchBeamMin{} beams the beam returns
+\BenchHundredNarrowMin--\BenchHundredNarrowMax{} of exact retrieval's top 100, and at least
+\BenchHundredRestMin{} from 256 beams on.
+
+The cost is throughput. Each doubling of the beam halves the largest batch that fits in memory
+(beams times batch is \BenchSequences{} sequences at every width), and throughput at that batch
+falls about \BenchThroughputDrop-fold from \BenchBeamMin{} to \BenchBeamMax{} beams. Latency at
+batch size 1 barely moves, from \BenchPFiftyNarrow{} to \BenchPFiftyWide{}~ms at the median.
+Eight times the beams add only a few milliseconds, so most of that time does not grow with the
+work on the GPU: it is a fixed cost per request and decoding step, which is what capturing the
+decode loop and fusing the beam step aim to remove.
+
+Float16 costs little: its top 10 overlaps float32 beam search by at least \BenchRefOverlapMin.
+The overlap with exact retrieval's top 100 stops near \BenchHundredRestMin{} in float16 because
+float16 scores order a few items differently from the float32 scores exact retrieval uses; in
+float32 it reaches \BenchHundredFloatMin. A second run on the same machine reproduced every
+recall figure exactly and every median latency and throughput within 10\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/recall_throughput}
+\caption{Recall over all returned candidates against throughput at the largest batch that fits,
+for beam widths of \BenchBeams. The serving techniques of the next phases are measured against
+these lines.}
+\label{fig:recall-throughput}
+\end{figure}
 
 \subsection{Serving techniques}
 \label{sec:results-serving}
