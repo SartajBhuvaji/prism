@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-11-30
+
 ### Added
 
 - Paper: baseline serving cost (§5.4). A table of recall over the candidate set, overlap with
