@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = ROOT / "docs/latex/tables"
@@ -43,8 +44,10 @@ def datasets_table() -> str:
 
 TOKENIZERS = [
     ("all3", "2014 benchmark catalogs", "3 $\\times$ 256"),
-    ("a23-8-L3", "2023 content", "3 $\\times$ 256"),
-    ("a23-8-L4", "2023 content", "4 $\\times$ 256"),
+    ("a23-8-L3", "2023, 8 categories", "3 $\\times$ 256"),
+    ("a23-8-L4", "2023, 8 categories", "4 $\\times$ 256"),
+    ("a23-broad-L4", "2023, broad (22)", "4 $\\times$ 256"),
+    ("a23-products-L4", "2023, all products (26)", "4 $\\times$ 256"),
 ]
 
 
@@ -133,6 +136,143 @@ def capacity_ablation_table() -> str:
     )
 
 
+def _baseline(name: str) -> dict[str, Any]:
+    report: dict[str, Any] = json.loads((ROOT / "results/baselines" / f"{name}.json").read_text())
+    return report
+
+
+# Published numbers, test split, leave-one-out: Recall@5, Recall@10, NDCG@5, NDCG@10.
+# GRID (arXiv 2507.22224) Table 1, residual k-means; its splits come from the P5 data.
+GRID_RKMEANS = {
+    "beauty": (0.0422, 0.0639, 0.0277, 0.0347),
+    "sports": (0.0236, 0.0353, 0.0153, 0.0191),
+    "toys": (0.0376, 0.0577, 0.0243, 0.0308),
+}
+# GenRec (github.com/phonism/genrec, BENCHMARKS.md at 616ea3e), TIGER, mean of 3 seeds. It reports
+# no NDCG@5. "paper" is its separate paper-aligned recipe, run on Beauty only.
+GENREC = {
+    "beauty": (0.0361, 0.0568, None, 0.0301),
+    "sports": (0.0207, 0.0342, None, 0.0174),
+    "toys": (0.0288, 0.0477, None, 0.0242),
+}
+GENREC_PAPER_ALIGNED = {"beauty": (0.0413, 0.0655, None, 0.0354)}
+OURS = {"beauty": "tiger-beauty", "sports": "tiger-sports-120k", "toys": "tiger-toys"}
+
+
+def reproduction_table() -> str:
+    def cells(values: tuple[float | None, ...]) -> str:
+        return " & ".join("--" if v is None else f"{v:.4f}" for v in values)
+
+    rows = []
+    for key, name in NAMES.items():
+        ours = _baseline(OURS[key])
+        test, paper = ours["test_unconstrained"], ours["tiger_table1"]
+        keys = ("recall@5", "recall@10", "ndcg@5", "ndcg@10")
+        lines = [
+            ("TIGER, as published", tuple(paper[k] for k in keys)),
+            ("GRID, residual k-means$^\\dagger$", GRID_RKMEANS[key]),
+            ("GenRec TIGER", GENREC[key]),
+        ]
+        if key in GENREC_PAPER_ALIGNED:
+            lines.append(("GenRec TIGER, paper-aligned", GENREC_PAPER_ALIGNED[key]))
+        lines.append(("Ours", tuple(test[k] for k in keys)))
+        rows.append(f"\\multicolumn{{5}}{{l}}{{\\textit{{{name}}}}} \\\\")
+        rows += [f"\\quad {label} & {cells(values)} \\\\" for label, values in lines]
+    return _wrap(
+        "lrrrr",
+        "Model & R@5 & R@10 & N@5 & N@10",
+        rows,
+        "results/baselines/tiger-{beauty,sports-120k,toys}.json and published numbers",
+    )
+
+
+# Rows of the tokenizer-source table: per-dataset IDs, then the universal tokenizers.
+SOURCE_COLUMNS = [
+    (
+        "Per-dataset 3+1",
+        {"beauty": "tiger-beauty", "sports": "tiger-sports-120k", "toys": "tiger-toys"},
+    ),
+    ("Per-dataset 4+1", {"beauty": "tiger-beauty-L4", "toys": "tiger-toys-L4"}),
+    (
+        "8 categories 3+1",
+        {"beauty": "tiger-beauty-universal-L3", "toys": "tiger-toys-universal-L3"},
+    ),
+    (
+        "8 categories 4+1",
+        {
+            "beauty": "tiger-beauty-universal",
+            "sports": "tiger-sports-universal-120k",
+            "toys": "tiger-toys-universal",
+        },
+    ),
+    (
+        "Broad 4+1",
+        {
+            "beauty": "tiger-beauty-broad",
+            "sports": "tiger-sports-broad-120k",
+            "toys": "tiger-toys-broad",
+        },
+    ),
+    (
+        "All products 4+1",
+        {
+            "beauty": "tiger-beauty-products",
+            "sports": "tiger-sports-products-120k",
+            "toys": "tiger-toys-products",
+        },
+    ),
+]
+
+
+def _signed(change: float) -> str:
+    sign = "$-$" if change < 0 else "+"
+    return f"{sign}{abs(change) * 100:.0f}\\%"
+
+
+def source_table() -> str:
+    reference = SOURCE_COLUMNS[0][1]
+    rows = []
+    for label, runs in SOURCE_COLUMNS:
+        cells = []
+        for key in NAMES:
+            if key not in runs:
+                cells.append("--")
+                continue
+            recall = _baseline(runs[key])["test_unconstrained"]["recall@10"]
+            if runs is reference:
+                cells.append(f"{recall:.4f}")
+                continue
+            base = _baseline(reference[key])["test_unconstrained"]["recall@10"]
+            cells.append(f"{recall:.4f} ({_signed(recall / base - 1)})")
+        rows.append(f"{label} & " + " & ".join(cells) + " \\\\")
+    return _wrap("lrrr", "Semantic IDs & Beauty & Sports & Toys", rows, "results/baselines/*.json")
+
+
+def compute_table() -> str:
+    compute = json.loads((ROOT / "results/compute/gpu_hours.json").read_text())
+    content = json.loads((ROOT / "results/data/amazon2023.json").read_text())
+    local_gpu = json.loads((ROOT / "results/tokenizer/a23-8-L4.json").read_text())["environment"][
+        "gpu"
+    ]
+    rows = [
+        f"Encode 2023 content, 8 categories & {local_gpu.removeprefix('NVIDIA GeForce ')} & "
+        f"{sum(v['encode_seconds'] for v in content.values()) / 3600:.1f} \\\\"
+    ]
+    for machine in compute["machines"]:
+        gpu = machine["gpu"].removeprefix("NVIDIA ")
+        if "encode_wall_minutes" in machine:
+            rows.append(
+                f"Encode 2023 content, all products & {gpu} & {machine['encode_wall_minutes'] / 60:.1f} \\\\"
+            )
+        runs = machine["runs"]
+        seconds = sum(_baseline(r)["train_seconds"] for r in runs)
+        rows.append(
+            f"Train {len(runs)} generators (sum of runs) & {gpu} & {seconds / 3600:.1f} \\\\"
+        )
+        rows.append(f"Machine time, all of the above & {gpu} & {machine['wall_hours']:.1f} \\\\")
+    return _wrap("llr", "Step & GPU & Hours", rows, "results/compute/gpu_hours.json and results/")
+
+
 def numbers() -> str:
     """LaTeX macros for numbers quoted in the text, so prose and results cannot drift apart."""
     content = json.loads((ROOT / "results/data/amazon2023.json").read_text())
@@ -154,9 +294,97 @@ def numbers() -> str:
         "TokFitSample": f"{fit['fit_sample']:,}".replace(",", "{,}"),
         "TokAblationItems": f"{sweep['training_content']['items']:,}".replace(",", "{,}"),
     }
+    macros.update(_generator_numbers())
     lines = ["% Generated by tools/make_tables.py from results/. Do not edit."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()]
     return "\n".join(lines) + "\n"
+
+
+def _pct(value: float) -> str:
+    return f"{abs(value) * 100:.0f}"
+
+
+def _generator_numbers() -> dict[str, str]:
+    """Macros for the Phase 2 prose: ties, the tokenizer-source comparison, noise and compute."""
+    ties = json.loads((ROOT / "results/data/amazon2014_ties.json").read_text())
+    same_day = [ties[c]["share_last_two_same_day"] for c in NAMES]
+    gaps = [
+        _baseline(OURS[c])["valid_unconstrained"]["recall@10"]
+        / _baseline(OURS[c])["test_unconstrained"]["recall@10"]
+        - 1
+        for c in NAMES
+    ]
+
+    def change(run: str, reference: str) -> float:
+        a = _baseline(run)["test_unconstrained"]["recall@10"]
+        return float(a / _baseline(reference)["test_unconstrained"]["recall@10"] - 1)
+
+    per = SOURCE_COLUMNS[0][1]
+    v01, products = SOURCE_COLUMNS[3][1], SOURCE_COLUMNS[5][1]
+    v01_gap = [change(v01[c], per[c]) for c in NAMES]
+    products_gap = [change(products[c], per[c]) for c in NAMES]
+    gain = [change(products[c], v01[c]) for c in NAMES]
+    source = [
+        change("tiger-beauty-universal-L3", "tiger-beauty"),
+        change("tiger-toys-universal-L3", "tiger-toys"),
+        change("tiger-beauty-universal", "tiger-beauty-L4"),
+        change("tiger-toys-universal", "tiger-toys-L4"),
+    ]
+    depth = [
+        change("tiger-beauty-L4", "tiger-beauty"),
+        change("tiger-toys-L4", "tiger-toys"),
+        change("tiger-beauty-universal", "tiger-beauty-universal-L3"),
+        change("tiger-toys-universal", "tiger-toys-universal-L3"),
+    ]
+    noise = change("tiger-beauty-universal-check", "tiger-beauty-universal")
+    overlap = json.loads((ROOT / "results/data/amazon2014_in_2023.json").read_text())["benchmarks"]
+    shares = [overlap[c]["share"] for c in NAMES]
+    full = json.loads((ROOT / "results/data/amazon2023_full.json").read_text())
+    items = sum(v["items_with_title"] for v in full.values())
+    h100 = json.loads((ROOT / "results/compute/gpu_hours.json").read_text())["machines"][1]
+    products_report = json.loads((ROOT / "results/tokenizer/a23-products-L4.json").read_text())
+    codes = json.loads((ROOT / "results/tokenizer/a23-products-L4-codes.json").read_text())
+    broad = json.loads((ROOT / "results/tokenizer/a23-broad-L4.json").read_text())
+
+    def fmt(n: int) -> str:
+        return f"{n:,}".replace(",", "{,}")
+
+    return {
+        "TieShareMin": _pct(min(same_day)),
+        "TieShareMax": _pct(max(same_day)),
+        "ValTestGapMin": _pct(min(gaps)),
+        "ValTestGapMax": _pct(max(gaps)),
+        "VOneGapMin": _pct(max(v01_gap)),
+        "VOneGapMax": _pct(min(v01_gap)),
+        "ProductsGapMin": _pct(max(products_gap)),
+        "ProductsGapMax": _pct(min(products_gap)),
+        "ProductsGainMin": _pct(min(gain)),
+        "ProductsGainMax": _pct(max(gain)),
+        "SourceCostMin": _pct(max(source)),
+        "SourceCostMax": _pct(min(source)),
+        "DepthCostMin": _pct(max(depth)),
+        "DepthCostMax": _pct(min(depth)),
+        "NoiseFloor": f"{abs(noise) * 100:.1f}",
+        "OverlapMin": _pct(min(shares)),
+        "OverlapMax": _pct(max(shares)),
+        "FullItems": fmt(items),
+        "FullCategories": str(len(full)),
+        "FullEncodeMinutes": str(h100["encode_wall_minutes"]),
+        "FullCollision": f"{products_report['training_content']['collisions']['collision_rate']:.2f}",
+        "FullLargestGroup": fmt(products_report["training_content"]["collisions"]["largest_group"]),
+        "GeneratorParams": f"{_baseline('tiger-beauty')['parameters'] / 1e6:.2f}",
+        "PurityOne": _pct(codes["purity"]["1"]),
+        "PurityTwo": _pct(codes["purity"]["2"]),
+        "PurityThree": _pct(codes["purity"]["3"]),
+        "PurityChance": _pct(codes["chance"]),
+        "PurityGroups": str(len(codes["groups"])),
+        "ReproBeauty": f"{_baseline('tiger-beauty')['test_unconstrained']['recall@10']:.4f}",
+        "ReproSports": f"{_baseline('tiger-sports-120k')['test_unconstrained']['recall@10']:.4f}",
+        "ReproSportsShort": f"{_baseline('tiger-sports')['test_unconstrained']['recall@10']:.4f}",
+        "ReproToys": f"{_baseline('tiger-toys')['test_unconstrained']['recall@10']:.4f}",
+        "BroadMillions": f"{broad['training_content']['items'] / 1e6:.1f}",
+        "ValidityMin": f"{min(_baseline(p.stem)['test_unconstrained']['validity'] for p in (ROOT / 'results/baselines').glob('*.json')) * 100:.1f}",
+    }
 
 
 def main() -> int:
@@ -165,6 +393,9 @@ def main() -> int:
     (TABLES / "tokenizer.tex").write_text(tokenizer_table())
     (TABLES / "ablation_projection.tex").write_text(projection_ablation_table())
     (TABLES / "ablation_capacity.tex").write_text(capacity_ablation_table())
+    (TABLES / "reproduction.tex").write_text(reproduction_table())
+    (TABLES / "tokenizer_source.tex").write_text(source_table())
+    (TABLES / "compute.tex").write_text(compute_table())
     (TABLES / "numbers.tex").write_text(numbers())
     print(f"wrote tables to {TABLES}")
     return 0
