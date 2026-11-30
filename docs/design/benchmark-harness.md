@@ -13,8 +13,9 @@ For each model, engine and beam width (128, 256, 512, 1024):
 
 - Recall@5/10 and NDCG@5/10.
 - Validity: the share of generated sequences that map to a real item.
-- Top-K overlap with the reference: |top-10 of this engine ∩ top-10 of the reference| / 10,
-  averaged over users. The reference is defined below.
+- Top-K overlap with a reference: the share of the reference's top 10 that this engine also has
+  in its top 10, averaged over users. When invalid IDs leave the reference with fewer than 10
+  items, the share is taken over what it has. The references are defined below.
 - Revenue-weighted recall@10 with synthetic bids (below).
 
 **Speed**, on a fixed set of requests:
@@ -34,7 +35,8 @@ For each model, engine and beam width (128, 256, 512, 1024):
 2. **Reference beam search.** Hugging Face `generate` in float32 at the same beam width. Faster
    engines in later phases (shared KV, layer sharing, FP8) are compared with it, so overlap
    measures what each technique changes. In Phase 2 the baseline engine is the same `generate`
-   in float16, so its overlap with the reference is a first measure of what precision alone does.
+   in float16, so its overlap with the reference is a first measure of what precision alone does. It
+   runs on the first 5,000 quality users, since it only feeds the overlap numbers.
 
 Beam search here scores by sum of log-probabilities; every item has the same length, so length
 normalisation does not change the ranking, and both references rank the same way.
@@ -78,17 +80,22 @@ will say plainly that this is a proxy.
 ```yaml
 # configs/bench/baseline.yaml
 name: baseline
-models: [tiger-beauty, tiger-sports-120k, tiger-toys, tiger-beauty-products,
-         tiger-sports-products-120k, tiger-toys-products]
+models: [tiger-beauty, tiger-sports-120k, tiger-toys]
 engines: [hf-generate-fp16]
 reference: hf-generate-fp32
 beams: [128, 256, 512, 1024]
 ks: [5, 10]
-quality: {users: all, exact_users: 1000}
-speed: {requests: 2000, warmup: 200, batch_sizes: [1, 8, 32, max]}
+quality: {users: all, reference_users: 5000, exact_users: 1000, batch_sequences: 16384}
+speed: {requests: 2000, warmup: 200, batch_sizes: [1, 8, 32, max], max_batch: 512}
 bids: {distribution: lognormal, sigma: 1.0, seed: 0}
 seed: 0
 ```
+
+The baseline uses the per-dataset checkpoints. A model has to be benchmarked with exactly the
+semantic IDs it was trained on, and IDs rebuilt from embeddings computed on another GPU can move a
+few items (the v0.2 checkpoints lose about 1% validity that way). Training now saves the IDs in
+the checkpoint as `semantic_ids.npy`, and the harness prefers them, so later checkpoints can be
+benchmarked anywhere.
 
 Results go to `results/bench/<name>.json`, one entry per (model, engine, beam). A table script
 writes the README table and the paper table, and the figure is Recall@10 against P99 latency

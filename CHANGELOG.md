@@ -5,6 +5,22 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `prism bench --config configs/bench/baseline.yaml`: the benchmark harness. For each model,
+  engine and beam width it reports Recall and NDCG, validity, revenue-weighted recall with
+  synthetic log-normal bids, top-10 overlap with full-precision beam search and with exact
+  retrieval (every item scored), P50/P99 latency, requests per second and peak GPU memory.
+  Engines share one interface (`prism.bench.engines`); the first is Hugging Face `generate` in
+  float16 and float32. `configs/bench/smoke.yaml` runs the whole path in a few minutes.
+- Training saves the semantic IDs it used in the checkpoint (`semantic_ids.npy`), and the
+  harness prefers them, since IDs rebuilt on another GPU can move a few items.
+
+### Changed
+
+- The run environment helper moved to `prism.env`; `generate` takes `half` to choose float16
+  autocast or float32.
+
 ## [0.14.0] - 2026-11-30
 
 ### Added
