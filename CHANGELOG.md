@@ -5,6 +5,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `docs/design/phase3-serving.md`: the Phase 3 plan. What the baseline showed (the top 10 is
+  exact at 128 beams, large batches are bound by memory, single requests by fixed costs), the
+  engines to compare, with NVIDIA's `sid-gr-inference` as the strongest baseline, what Prism
+  builds itself, and the order of work.
+
 ## [0.16.4] - 2026-11-30
 
 ### Changed
