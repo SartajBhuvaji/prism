@@ -1,0 +1,23 @@
+# A few minutes on a small GPU: checks the whole harness end to end. Numbers are not published.
+name: smoke
+out: runs/bench/smoke.json
+models: [tiger-beauty]
+engines: [hf-generate-fp16]
+reference: hf-generate-fp32
+beams: [16, 64]
+ks: [5, 10]
+quality:
+  users: 300
+  reference_users: 100
+  exact_users: 30
+  batch_sequences: 4096
+speed:
+  requests: 40
+  warmup: 8
+  batch_sizes: [1, 8, max]
+  max_batch: 64
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0

@@ -1,0 +1,23 @@
+# The Phase 2 baseline: per-dataset TIGER checkpoints, Hugging Face generate in float16, against
+# the same in float32 as the reference. See docs/design/benchmark-harness.md.
+name: baseline
+models: [tiger-beauty, tiger-sports-120k, tiger-toys]
+engines: [hf-generate-fp16]
+reference: hf-generate-fp32
+beams: [128, 256, 512, 1024]
+ks: [5, 10]
+quality:
+  users: all
+  reference_users: 5000
+  exact_users: 1000
+  batch_sequences: 16384
+speed:
+  requests: 2000
+  warmup: 200
+  batch_sizes: [1, 8, 32, max]
+  max_batch: 512
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0
