@@ -7,11 +7,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Paper: the benchmark design (engines, quality metrics, top-10 overlap with exact retrieval and
-  with float32 beam search), the synthetic bids and revenue-weighted recall, and how speed is
-  measured. Settings come from `configs/bench/baseline.yaml` through `tools/make_tables.py`,
-  and the bid figures (the top tenth of items carry 38% of the bid) from the bid generator.
-  Limitations now cover public review data and synthetic bids.
+- Paper: the benchmark design (engines, recall at 5, 10 and 100 and over the whole candidate
+  set, top-K overlap with exact retrieval and with float32 beam search), the synthetic bids and
+  revenue-weighted recall, how speed is measured, and the benchmark machine. Settings come from
+  `configs/bench/baseline.yaml` and the machine from `results/bench/baseline.json` through
+  `tools/make_tables.py`, and the bid figures (the top tenth of items carry 38% of the bid) from
+  the bid generator. Limitations now cover public review data and synthetic bids.
+- The compute table adds the baseline benchmark's H100 time (`results/compute/gpu_hours.json`).
 
 ## [0.16.0] - 2026-11-30
 

@@ -269,11 +269,16 @@ def compute_table() -> str:
             rows.append(
                 f"Encode 2023 content, all products & {gpu} & {machine['encode_wall_minutes'] / 60:.1f} \\\\"
             )
-        runs = machine["runs"]
-        seconds = sum(_baseline(r)["train_seconds"] for r in runs)
-        rows.append(
-            f"Train {len(runs)} generators (sum of runs) & {gpu} & {seconds / 3600:.1f} \\\\"
-        )
+        if "benchmark_run_minutes" in machine:
+            minutes = machine["benchmark_run_minutes"]
+            rows.append(
+                f"Baseline benchmark, {len(minutes)} runs & {gpu} & {sum(minutes) / 60:.1f} \\\\"
+            )
+        if runs := machine["runs"]:
+            seconds = sum(_baseline(r)["train_seconds"] for r in runs)
+            rows.append(
+                f"Train {len(runs)} generators (sum of runs) & {gpu} & {seconds / 3600:.1f} \\\\"
+            )
         rows.append(f"Machine time, all of the above & {gpu} & {machine['wall_hours']:.1f} \\\\")
     return _wrap("llr", "Step & GPU & Hours", rows, "results/compute/gpu_hours.json and results/")
 
@@ -394,8 +399,9 @@ def _generator_numbers() -> dict[str, str]:
 
 
 def _bench_numbers() -> dict[str, str]:
-    """Macros for the benchmark design, from the config the baseline runs with, and the shape
-    of the synthetic bids on the largest benchmark catalog."""
+    """Macros for the benchmark design, from the config the baseline runs with, the machine the
+    baseline results were measured on, and the shape of the synthetic bids on the largest
+    benchmark catalog."""
     cfg = yaml.safe_load((ROOT / "configs/bench/baseline.yaml").read_text())
     quality, speed, bid = cfg["quality"], cfg["speed"], cfg["bids"]
 
@@ -413,11 +419,19 @@ def _bench_numbers() -> dict[str, str]:
         for v in json.loads((ROOT / "results/data/amazon2014.json").read_text()).values()
     )
     bids = np.sort(synthetic_bids(items, bid["sigma"], bid["seed"]))[::-1]
+    # "all" in ks means every candidate the beam returns; the paper names the numeric cut-offs.
+    ks = [k for k in cfg["ks"] if k != "all"]
+    env = json.loads((ROOT / "results/bench/baseline.json").read_text())["environment"]
     return {
         "BenchBeams": words(cfg["beams"]),
         "BenchBeamMin": str(min(cfg["beams"])),
         "BenchBeamMax": str(max(cfg["beams"])),
-        "BenchTopK": str(max(cfg["ks"])),
+        "BenchKs": words(ks),
+        "BenchGPU": env["gpu"].removeprefix("NVIDIA "),
+        "BenchCPU": env["cpu"].replace("(R)", ""),
+        "BenchCPUCount": str(env["cpu_count"]),
+        "BenchDriver": env["gpu_driver"],
+        "BenchCUDA": env["cuda"],
         "BenchExactUsers": fmt(quality["exact_users"]),
         "BenchReferenceUsers": fmt(quality["reference_users"]),
         "BenchRequests": fmt(speed["requests"]),
