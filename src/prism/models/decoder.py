@@ -32,6 +32,10 @@ class DecoderConfig:
     num_kv_heads: int = 2
     head_dim: int = 32
     attention_dropout: float = 0.1
+    # Dropout on the embeddings and on each attention and MLP block's output, in training only, as
+    # T5's dropout_rate. Qwen3 itself has attention dropout only. Added with forward hooks, so the
+    # saved checkpoint is a plain Qwen3.
+    dropout: float = 0.0
     # 1 user token + 20 items x up to 5 codes + EOS, then 5 codes + EOS, with room to spare.
     max_positions: int = 256
     rope_theta: float = 10_000.0
@@ -56,7 +60,24 @@ def build_decoder(vocab: SIDVocab, config: DecoderConfig) -> PreTrainedModel:
         eos_token_id=EOS,
         bos_token_id=EOS,
     )
-    return Qwen3ForCausalLM(qwen)
+    model = Qwen3ForCausalLM(qwen)
+    if config.dropout:
+        _add_dropout(model, config.dropout)
+    return model
+
+
+def _add_dropout(model: PreTrainedModel, p: float) -> None:
+    import torch
+
+    def hook(
+        module: torch.nn.Module, args: tuple[object, ...], output: torch.Tensor
+    ) -> torch.Tensor:
+        return torch.nn.functional.dropout(output, p, module.training)
+
+    model.model.embed_tokens.register_forward_hook(hook)
+    for layer in model.model.layers:
+        layer.self_attn.o_proj.register_forward_hook(hook)
+        layer.mlp.down_proj.register_forward_hook(hook)
 
 
 def build(vocab: SIDVocab, model_cfg: dict[str, Any]) -> PreTrainedModel:

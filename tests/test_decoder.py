@@ -167,3 +167,29 @@ def test_saved_checkpoints_carry_rope_theta_at_the_top_level(tmp_path: Any) -> N
     ids = torch.tensor([[2, 7, 12, 1]])
     with torch.no_grad():
         assert torch.equal(model(ids).logits, loaded(ids).logits)
+
+
+def test_dropout_is_active_in_training_only() -> None:
+    torch = pytest.importorskip("torch")
+    from prism.models.decoder import DecoderConfig, build_decoder
+
+    config = DecoderConfig(
+        hidden_size=16,
+        intermediate_size=32,
+        num_layers=2,
+        num_heads=2,
+        num_kv_heads=1,
+        head_dim=8,
+        attention_dropout=0.0,
+        dropout=0.5,
+    )
+    torch.manual_seed(0)
+    model = build_decoder(VOCAB, config)
+    plain = tiny_decoder()
+    plain.load_state_dict(model.state_dict())
+    ids = torch.tensor([[2, 7, 12, 1]])
+    model.train()
+    assert not torch.equal(model(ids).logits, model(ids).logits)
+    model.eval()
+    with torch.no_grad():
+        assert torch.equal(model(ids).logits, plain(ids).logits)
