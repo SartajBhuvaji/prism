@@ -7,6 +7,11 @@ differences between runs are not conclusive. Our generator recipe stays below th
 TIGER paper (\cref{sec:results-baseline}). Tokenizer v0.2 has seen the text of most benchmark
 items, so its results do not yet show how it handles a catalog from an unseen domain.
 
-% TODO: public datasets are not ad logs; revenue metrics use synthetic bids.
+The benchmarks are public product reviews, not ad logs: a review is a purchase signal, not a
+click on an ad, and the catalogs are thousands of items where ad systems serve millions.
+Revenue-weighted recall uses synthetic bids drawn independently of the items
+(\cref{sec:setup-bids}), so it can show that a method loses valuable items but says nothing
+about revenue. We study retrieval only; ranking, auctions and pricing come after it and are
+not modelled.
+
 % TODO: the pretrained generator is a starting point, not a production model.
-% TODO: retrieval stage only; no auction, bidding or final ranking.

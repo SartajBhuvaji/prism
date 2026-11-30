@@ -54,7 +54,7 @@ Revenue-weighted recall@10 is the bid-weighted share of users whose target is in
 Σ bid(target) · hit / Σ bid(target). Since no Phase 2 model sees bids, it should track plain
 recall; it is there so later methods that change which items survive (dynamic beam width,
 quantization, and value-aware ranking in OpenAdsOneRec) can be checked for losing high-value
-items. Bids are saved with the results so every run uses the same ones. The paper and README
+items. Bids are not stored: every run regenerates the same ones from the seed. The paper and README
 will say plainly that this is a proxy.
 
 ## How speed is measured
