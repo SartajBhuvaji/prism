@@ -5,6 +5,14 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Paper: the benchmark design (engines, quality metrics, top-10 overlap with exact retrieval and
+  with float32 beam search), the synthetic bids and revenue-weighted recall, and how speed is
+  measured. Settings come from `configs/bench/baseline.yaml` through `tools/make_tables.py`,
+  and the bid figures (the top tenth of items carry 38% of the bid) from the bid generator.
+  Limitations now cover public review data and synthetic bids.
+
 ## [0.16.0] - 2026-11-30
 
 ### Added

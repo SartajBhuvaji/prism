@@ -74,12 +74,64 @@ valid in every run. All runs use seed 0.
 
 \subsection{Benchmark}
 \label{sec:setup-benchmark}
-% TODO (phase 2): recall and NDCG at beam 128-1024, P50/P99 latency, throughput, memory,
-% validity rate, top-K overlap with exact beam search.
+
+The benchmark measures what a generator retrieves and what it costs to serve, at beam widths of
+\BenchBeams, the range production ad systems report (\cref{sec:bg-serving}). Every method in
+this paper is an \emph{engine} behind one interface: it takes a batch of tokenized user
+histories and returns each user's top \BenchTopK{} items. Engines are measured on the same
+requests by the same code, so a change in the numbers comes from the engine. The Phase 2 engine
+is beam search with Hugging Face \texttt{generate}, unconstrained, under float16 autocast. It
+returns as many sequences as there are beams; IDs that match no item are dropped, and the
+first \BenchTopK{} distinct items are the result.
+
+\paragraph{Quality.} On every test user of each dataset we report Recall@5 and @10 and NDCG@5 and
+@10, as in \cref{sec:setup-models}. Validity is the share of all returned sequences, not only the
+top \BenchTopK{}, whose codes match a real item. Wider beams return more low-scoring sequences,
+so validity falls as the beam grows even when the top of the list does not change.
+
+\paragraph{Two references.} Beam search is approximate, and its errors are separate from the
+model's. To measure them we compare each engine's top \BenchTopK{} with two references. Top-$K$
+overlap with a reference is the share of the reference's top \BenchTopK{} that the engine also
+returns in its top \BenchTopK, averaged over users; when dropped IDs leave the reference with
+fewer than \BenchTopK{} items, the share is taken over the items it has.
+
+The first reference is \emph{exact retrieval}. The catalogs hold 12--18 thousand items, so the
+model can score every item for a user: the sum of the log-probabilities of the item's codes and
+the end token, with the decoder fed the item's own codes, computed in float32. Beam search ranks
+finished sequences by the same sum, and every item has the same length, so length normalisation
+does not change the order. Ranking all items by this score gives the top \BenchTopK{} that beam
+search approximates. It costs one decoder pass per item per user, so it runs on a seeded sample
+of \BenchExactUsers{} test users. Overlap with exact retrieval shows how wide the beam must be
+before search stops losing items, independent of how good the model is.
+
+The second reference is beam search in float32 at the same width, on the first
+\BenchReferenceUsers{} users of the same seeded order. Later engines change how beam search is
+computed (shared caches, shared layers, lower precision), not what it computes, and overlap with
+this reference measures how much each change moves the result. For the Phase 2 engine it
+measures the effect of float16 alone.
 
 \subsection{Synthetic bids}
 \label{sec:setup-bids}
-% TODO (phase 2): distribution, seed, and why revenue-weighted recall is only a proxy.
+
+Ad retrieval is judged by the value of what it finds, not only by how many targets it finds
+(\cref{sec:bg-pipeline}), but no public dataset pairs recommendation logs with real bids. We
+therefore attach a synthetic bid to every item. Bids are drawn once from a log-normal
+distribution ($\mu = 0$, $\sigma = \BidSigma$, seed \BidSeed) and scaled to a mean of 1. The
+distribution is heavy-tailed, as ad prices are: on the largest catalog the top tenth of items
+carry \BidTopShare\% of the total bid, the median bid is \BidMedian{} of the mean, and the
+largest is \BidMax{} times the mean. Every run regenerates the same bids from the seed.
+
+Revenue-weighted Recall@\BenchTopK{} weights each user by the bid of their target item:
+\begin{equation}
+  \mathrm{RR@}K = \frac{\sum_u b(t_u)\,\mathbf{1}[t_u \in \mathrm{top}_K(u)]}{\sum_u b(t_u)},
+\end{equation}
+where $t_u$ is user $u$'s test target and $b$ its bid. Bids are independent of the items and
+no model here sees them, so for a model that serves every item equally well RR@$K$ matches
+Recall@$K$ up to sampling noise. The metric is there to catch methods that change which items
+survive, such as a beam that narrows under load or a quantized model that loses rare items,
+in a way plain recall would average away. It is a proxy. Real bids depend on the item, the
+advertiser, the user and the time, and an auction, not retrieval, sets the price paid; RR@$K$
+measures none of that, and we make no claim about revenue.
 
 \subsection{Hardware and measurement}
 \label{sec:setup-hardware}
@@ -91,5 +143,25 @@ git commit. Runs on different GPUs are not bit-identical: refitting tokenizer v0
 the Beauty generator on the H100 moved test Recall@10 by \NoiseFloor\%, which we treat as the
 noise floor when comparing runs. \Cref{app:compute} lists the compute behind this paper.
 
-% TODO: GPU, driver, CUDA and library versions; warm-up, request counts, matched batch and
-% concurrency across engines.
+\paragraph{Measuring speed.} The timed span runs from a padded batch of token IDs on the CPU to
+item indices on the CPU, so it includes the copy to the GPU, decoding, and the lookup from codes
+to items; loading the model and tokenizing the history are not timed. The requests are the first
+\BenchRequests{} test users in a seeded shuffle, the same users for every engine and beam width.
+Before each setting, \BenchWarmup{} warm-up requests are run and discarded. We read
+\texttt{time.perf\_counter} around each batch, synchronising the GPU before every read, and
+charge each request in a batch the batch's latency. Latency is reported at batch size 1 as P50,
+P99 and mean; P99 over \BenchRequests{} requests rests on \BenchTailSamples{} tail samples,
+enough to compare settings but not to estimate the far tail. Throughput is requests per second
+at batch sizes \BenchBatchSizes{} and the largest power of two up to \BenchMaxBatch{} that fits
+in memory. Peak memory is the most GPU memory allocated during a setting, weights included,
+with the counter reset before each one.
+
+Engines in this phase run in the benchmark's own process, so concurrency means batch size, and
+every engine is measured at the same batch sizes. Serving engines in later phases are driven
+over the network by a load generator that sends the same requests at a fixed concurrency, and we
+report the two modes separately. Techniques are compared at matched recall or matched latency,
+never on one number. Small-batch latency here is mostly work on the host, not on the GPU, so
+each benchmark result records the CPU model and core count as well as the GPU, driver, CUDA and
+library versions, the git commit and whether the checkout was clean, and no other job runs on
+the machine during a benchmark.
+% TODO (phase 2): the benchmark GPU and CPU, once the baseline results are in.
