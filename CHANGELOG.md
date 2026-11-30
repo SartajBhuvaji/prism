@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-30
+
 ### Added
 
 - `prism bench --config configs/bench/baseline.yaml`: the benchmark harness. For each model,
