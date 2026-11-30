@@ -3,6 +3,10 @@
 Unconstrained decoding is TIGER's setup: the model may generate code tuples that match no item,
 and those are dropped afterwards. Constrained decoding restricts every step to prefixes of real
 items through a trie, so every beam ends on a valid item.
+
+Works for the T5 encoder-decoder and the decoder-only generator. A decoder-only model continues
+its prompt, so prompts are moved to the right end of each row (left padding) and the generated
+codes are read after the prompt; T5 output starts with the decoder start token instead.
 """
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
+from prism.models.decoder import is_decoder_only
 from prism.models.vocab import EOS, PAD, SIDVocab
 
 if TYPE_CHECKING:
@@ -37,16 +42,28 @@ class Catalog:
     def lookup(self, tokens: Sequence[int]) -> int | None:
         return self.item_of.get(tuple(tokens))
 
-    def prefix_allowed_tokens(self) -> Callable[[int, torch.Tensor], list[int]]:
+    def prefix_allowed_tokens(self, skip: int = 1) -> Callable[[int, torch.Tensor], list[int]]:
+        """``skip`` is the number of tokens before the first code: the decoder start token for
+        T5, the prompt for a decoder-only model."""
         levels = self.vocab.levels
 
         def allowed(_batch_id: int, decoded: torch.Tensor) -> list[int]:
-            prefix = tuple(decoded.tolist()[1:])  # drop the decoder start token
+            prefix = tuple(decoded.tolist()[skip:])
             if len(prefix) >= levels:
                 return [EOS]
             return self.children.get(prefix, [EOS])
 
         return allowed
+
+
+def left_align(
+    input_ids: torch.Tensor, attention_mask: torch.Tensor
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Move each row's tokens to the right end, keeping their order: padding goes first."""
+    import torch
+
+    order = torch.sort(attention_mask, dim=1, stable=True).indices
+    return input_ids.gather(1, order), attention_mask.gather(1, order)
 
 
 def generate(
@@ -65,8 +82,14 @@ def generate(
     import torch
 
     kwargs: dict[str, Any] = {}
+    if is_decoder_only(model):
+        input_ids, attention_mask = left_align(input_ids, attention_mask)
+        skip = input_ids.shape[1]
+    else:
+        kwargs["decoder_start_token_id"] = PAD
+        skip = 1
     if constrained:
-        kwargs["prefix_allowed_tokens_fn"] = catalog.prefix_allowed_tokens()
+        kwargs["prefix_allowed_tokens_fn"] = catalog.prefix_allowed_tokens(skip)
     use_amp = half and input_ids.device.type == "cuda"
     with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
         out = model.generate(
@@ -78,7 +101,6 @@ def generate(
             early_stopping=True,
             pad_token_id=PAD,
             eos_token_id=EOS,
-            decoder_start_token_id=PAD,
             **kwargs,
         )
     sequences = out.view(input_ids.shape[0], beams, -1).tolist()
@@ -87,7 +109,7 @@ def generate(
     for row in sequences:
         items: list[int] = []
         for seq in row:
-            codes = seq[1 : 1 + catalog.vocab.levels]
+            codes = seq[skip : skip + catalog.vocab.levels]
             item = catalog.lookup(codes)
             if item is not None:
                 valid += 1

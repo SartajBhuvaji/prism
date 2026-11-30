@@ -4,6 +4,9 @@ The score of an item is the sum of the log-probabilities of its codes and the en
 the decoder fed the item's own codes. Beam search ranks finished beams by the same sum (every
 item has the same length, so length normalisation does not change the order), so this is the
 top-K that beam search approximates. It costs one decoder pass per item per user.
+
+For a decoder-only model the prompt and each item run as one sequence; the prompt is short
+(about 80 tokens), so recomputing it per item costs less than managing a shared cache here.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from numpy.typing import NDArray
 
+from prism.models.decoder import is_decoder_only
 from prism.models.vocab import EOS, PAD, SIDVocab
 
 if TYPE_CHECKING:
@@ -38,6 +42,18 @@ def item_scores(
     targets = torch.cat([tokens, torch.full((n, 1), EOS, device=device)], dim=1)
     decoder_in = torch.cat([torch.full((n, 1), PAD, device=device), tokens], dim=1)
     scores = torch.empty(n, device=device)
+    if is_decoder_only(model):
+        prompt = ids[:, mask[0].bool()]
+        p = prompt.shape[1]
+        with torch.inference_mode():
+            for start in range(0, n, chunk):
+                end = min(start + chunk, n)
+                rows = torch.cat([prompt.expand(end - start, -1), tokens[start:end]], dim=1)
+                # Position p - 1 (the prompt's last token) predicts the first code.
+                logits = model(input_ids=rows).logits[:, p - 1 :].float()
+                logp = torch.log_softmax(logits, dim=-1)
+                scores[start:end] = logp.gather(-1, targets[start:end, :, None]).squeeze(-1).sum(-1)
+        return scores
     with torch.inference_mode():
         hidden = model.get_encoder()(input_ids=ids, attention_mask=mask).last_hidden_state
         for start in range(0, n, chunk):
