@@ -6,9 +6,9 @@ models:
   - tiger/tiger-beauty
   - tiger/tiger-sports-120k
   - tiger/tiger-toys
-  - decoder/decoder-beauty
-  - decoder/decoder-sports-120k
-  - decoder/decoder-toys
+  - decoder/decoder-beauty-dropout
+  - decoder/decoder-sports-120k-dropout
+  - decoder/decoder-toys-dropout
 engines: [hf-generate-fp16]
 reference: hf-generate-fp32
 beams: [128, 256, 512, 1024]
