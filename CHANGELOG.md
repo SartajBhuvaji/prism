@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-11-30
+
 ### Added
 
 - Paper: the benchmark design (engines, recall at 5, 10 and 100 and over the whole candidate
