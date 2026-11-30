@@ -13,8 +13,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import platform
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -23,6 +21,7 @@ from typing import Any
 import numpy as np
 import yaml
 
+from prism import env as env_module
 from prism.data import amazon
 from prism.decode.beam import Catalog
 from prism.models.tiger import TigerConfig, build_model, count_parameters
@@ -41,30 +40,7 @@ TIGER_TABLE1: dict[str, dict[str, float]] = {
 
 
 def environment() -> dict[str, Any]:
-    import torch
-    import transformers
-
-    env: dict[str, Any] = {
-        "python": platform.python_version(),
-        "numpy": np.__version__,
-        "torch": torch.__version__,
-        "transformers": transformers.__version__,
-    }
-    if torch.cuda.is_available():
-        env["gpu"] = torch.cuda.get_device_name(0)
-        env["cuda"] = torch.version.cuda
-    git = ["git", "-C", str(ROOT)]
-    env["git_commit"] = subprocess.run(
-        [*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=False
-    ).stdout.strip()
-    # Tracked files only: result files of other runs in progress are untracked and do not change
-    # the code that ran.
-    env["git_dirty"] = bool(
-        subprocess.run(
-            [*git, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True
-        ).stdout.strip()
-    )
-    return env
+    return env_module.environment(ROOT)
 
 
 def main() -> int:
@@ -132,6 +108,8 @@ def main() -> int:
     out_dir = ROOT / "models/tiger" / cfg["name"]
     model.save_pretrained(out_dir)
     (out_dir / "prism_config.yaml").write_text(args.config.read_text())
+    # The IDs the model was trained on: rebuilding them on another GPU can move a few items.
+    np.save(out_dir / "semantic_ids.npy", sids)
 
     paper = TIGER_TABLE1[cfg["dataset"]]
     report = {

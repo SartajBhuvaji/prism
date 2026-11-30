@@ -57,14 +57,17 @@ def generate(
     beams: int,
     top_k: int,
     constrained: bool = False,
+    half: bool = True,
 ) -> tuple[list[list[int]], int, int]:
-    """Top items per row, best first, plus the counts of valid and total generated sequences."""
+    """Top items per row, best first, plus the counts of valid and total generated sequences.
+
+    On a GPU, ``half`` runs the model under float16 autocast; otherwise it runs in float32."""
     import torch
 
     kwargs: dict[str, Any] = {}
     if constrained:
         kwargs["prefix_allowed_tokens_fn"] = catalog.prefix_allowed_tokens()
-    use_amp = input_ids.device.type == "cuda"
+    use_amp = half and input_ids.device.type == "cuda"
     with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
         out = model.generate(
             input_ids=input_ids,
