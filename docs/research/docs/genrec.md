@@ -20,6 +20,19 @@ training-only SID resolution and item deduplication.
 - Its TIGER rows sit below the TIGER paper's own numbers, and `BENCHMARKS.md` keeps a separate
   paper-alignment audit. Read that before choosing which numbers to match.
 
+## Numbers used in the paper
+
+Read 2026-11-29 from `BENCHMARKS.md` at commit `616ea3e` (BibTeX key `genrec2026`).
+
+- TIGER, "matrix recipe", leave-one-out, 3 seeds (R@5 / R@10 / N@10): Beauty 0.0361 / 0.0568 /
+  0.0301, Sports 0.0207 / 0.0342 / 0.0174, Toys 0.0288 / 0.0477 / 0.0242. No NDCG@5 reported.
+- TIGER, "paper-aligned" recipe, Beauty only, 3 seeds: 0.0413 / 0.0655 / 0.0354. Kept apart from
+  the main matrix. Per `config/tiger/amazon/tiger_paper_aligned.gin`, it differs from the matrix
+  recipe in adding a uniqueness code (4 positions; both recipes use RQ-VAE IDs), TIGER's item text format,
+  2,000 hashed user tokens, Adafactor at learning rate 0.01 with inverse square root decay after
+  10,000 warm-up steps, 200,000 steps, and history length 20. Both recipes embed items with
+  Sentence-T5-XL.
+
 ## Open questions
 
 - Single maintainer, so treat it as a reference rather than a dependency.

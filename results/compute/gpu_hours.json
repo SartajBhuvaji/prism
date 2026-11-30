@@ -1,0 +1,21 @@
+{
+  "note": "Machine time for the Phase 1-2 experiments, by GPU model. wall_hours is from start to shutdown of each machine; runs on one machine ran side by side, so per-run times (train_seconds in results/baselines) add up to more than the wall time. The tokenizer v0.1 content was encoded on a local RTX 2060; see results/data/amazon2023.json.",
+  "machines": [
+    {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "sessions": 3,
+      "wall_hours": 5.98,
+      "runs": ["tiger-beauty", "tiger-sports", "tiger-toys", "tiger-sports-120k", "tiger-beauty-universal", "tiger-toys-universal", "tiger-sports-universal-120k", "tiger-beauty-universal-L3", "tiger-toys-universal-L3", "tiger-beauty-L4", "tiger-toys-L4"]
+    },
+    {
+      "gpu": "NVIDIA H100 80GB HBM3",
+      "sessions": 1,
+      "wall_hours": 4.85,
+      "gpu_busy_hours": 3.9,
+      "encode_items": 27436639,
+      "encode_wall_minutes": 89,
+      "encode_note": "27.4M items of 2023 content in about 89 minutes with three to five encoder processes sharing the GPU",
+      "runs": ["tiger-beauty-broad", "tiger-toys-broad", "tiger-sports-broad-120k", "tiger-beauty-products", "tiger-toys-products", "tiger-sports-products-120k", "tiger-beauty-universal-check"]
+    }
+  ]
+}
