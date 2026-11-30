@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import platform
 import subprocess
 from pathlib import Path
@@ -11,8 +12,11 @@ import numpy as np
 
 
 def environment(root: Path) -> dict[str, Any]:
-    """Python, library and GPU versions, and the git commit of ``root``."""
+    """Python, library and GPU versions, the CPU, and the git commit of ``root``."""
     env: dict[str, Any] = {"python": platform.python_version(), "numpy": np.__version__}
+    # Small-batch latency is mostly host-side work, so the CPU matters as much as the GPU.
+    env["cpu"] = _cpu_model()
+    env["cpu_count"] = os.cpu_count()
     try:
         import torch
         import transformers
@@ -22,6 +26,7 @@ def environment(root: Path) -> dict[str, Any]:
         if torch.cuda.is_available():
             env["gpu"] = torch.cuda.get_device_name(0)
             env["cuda"] = torch.version.cuda
+            env["gpu_driver"] = _gpu_driver()
     except ImportError:
         pass
     git = ["git", "-C", str(root)]
@@ -39,3 +44,26 @@ def environment(root: Path) -> dict[str, Any]:
         ).stdout.strip()
     )
     return env
+
+
+def _cpu_model() -> str:
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
+def _gpu_driver() -> str | None:
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+    except OSError:
+        return None
+    return out.splitlines()[0].strip() if out.strip() else None

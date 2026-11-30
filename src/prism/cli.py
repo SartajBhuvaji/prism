@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -80,6 +80,10 @@ def bench(
         Path | None,
         typer.Option(help="Results file. Default: the config's out, or results/bench/<name>.json."),
     ] = None,
+    resume: Annotated[
+        bool,
+        typer.Option(help="Keep the models already in the results file and run only the rest."),
+    ] = False,
 ) -> None:
     """Run the recall and latency benchmark: quality and speed per model, engine and beam width."""
     import json
@@ -87,11 +91,31 @@ def bench(
     import yaml
 
     from prism.bench.run import run
+    from prism.env import environment
 
     cfg = yaml.safe_load(config.read_text())
     root = Path.cwd()
-    report = run(cfg, root, log=typer.echo)
     path = out or root / cfg.get("out", f"results/bench/{cfg['name']}.json")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(report, indent=2) + "\n")
+    done = None
+    if resume and path.exists():
+        previous = json.loads(path.read_text())
+        if previous["config"] != cfg:
+            raise typer.BadParameter(
+                f"{path} was written with a different config", param_hint="--resume"
+            )
+        # One results file records one commit, so it may not hold models measured by two.
+        if previous["environment"].get("git_commit") != environment(root).get("git_commit"):
+            raise typer.BadParameter(
+                f"{path} was written at another commit; rerun from scratch", param_hint="--resume"
+            )
+        done = previous["models"]
+
+    def save(report: dict[str, Any]) -> None:
+        # A file saved mid-run says so, so a partial result is never read as the whole benchmark.
+        report["complete"] = all(name in report["models"] for name in cfg["models"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, indent=2) + "\n")
+
+    report = run(cfg, root, log=typer.echo, done=done, save=save)
+    save(report)
     typer.echo(f"wrote {path}")

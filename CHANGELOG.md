@@ -5,6 +5,23 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `prism bench` saves the results file after each model, marked `"complete": false` until the
+  last one, and `--resume` keeps the models already in it, so an interrupted run loses one model
+  at most.
+- Run environments record the CPU model, CPU count and GPU driver: small-batch latency depends
+  on the host as much as on the GPU.
+- `prism bench` scores recall, revenue-weighted recall and overlap over every candidate the
+  beam returns (`all` in `ks`, K = beam width), and the baseline config adds K = 100. At top 10
+  the first H100 run gave identical recall from 128 to 1024 beams.
+- `docs/experiments/baseline-benchmark.md`: how to run the baseline benchmark on another machine,
+  from inputs kept in the private artifacts repo, and the checks its results must pass.
+- Baseline benchmark results on an H100 (`results/bench/baseline.json`): Hugging Face `generate`
+  for the three per-dataset TIGER checkpoints at 128-1024 beams. Recall@10 is the same at every
+  width; recall over all returned candidates rises from 0.16-0.22 at 128 beams to 0.43-0.48 at
+  1024, while throughput at the largest batch falls from about 700 to 70 requests per second.
+
 ## [0.15.0] - 2026-11-30
 
 ### Added
