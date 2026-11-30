@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-11-30
+
 ### Added
 
 - README: what is done so far, and the baseline benchmark as a table and a figure of recall over
