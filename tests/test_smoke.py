@@ -26,7 +26,7 @@ def test_cli_lists_commands() -> None:
         assert command in result.output
 
 
-@pytest.mark.parametrize("command", ["finetune", "serve", "bench"])
+@pytest.mark.parametrize("command", ["finetune", "serve"])
 def test_unbuilt_commands_exit_nonzero(command: str) -> None:
     result = CliRunner().invoke(app, [command])
     assert result.exit_code == 1

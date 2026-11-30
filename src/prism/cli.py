@@ -72,6 +72,26 @@ def serve() -> None:
 
 
 @app.command()
-def bench() -> None:
-    """Run the recall and latency benchmark."""
-    _not_ready("bench", 2)
+def bench(
+    config: Annotated[
+        Path, typer.Option(help="Benchmark config, e.g. configs/bench/baseline.yaml.")
+    ],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Results file. Default: the config's out, or results/bench/<name>.json."),
+    ] = None,
+) -> None:
+    """Run the recall and latency benchmark: quality and speed per model, engine and beam width."""
+    import json
+
+    import yaml
+
+    from prism.bench.run import run
+
+    cfg = yaml.safe_load(config.read_text())
+    root = Path.cwd()
+    report = run(cfg, root, log=typer.echo)
+    path = out or root / cfg.get("out", f"results/bench/{cfg['name']}.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, indent=2) + "\n")
+    typer.echo(f"wrote {path}")
