@@ -1,0 +1,32 @@
+# The decoder-only generators against the TIGER T5 baselines, in one run on one machine, so their
+# speed is comparable. Same settings as baseline.yaml. Model names are paths under models/.
+name: decoder
+models_dir: models
+models:
+  - tiger/tiger-beauty
+  - tiger/tiger-sports-120k
+  - tiger/tiger-toys
+  - decoder/decoder-beauty
+  - decoder/decoder-sports-120k
+  - decoder/decoder-toys
+engines: [hf-generate-fp16]
+reference: hf-generate-fp32
+beams: [128, 256, 512, 1024]
+# all: every candidate the beam returns (K = beam width), the set retrieval hands to ranking.
+ks: [5, 10, 100, all]
+quality:
+  users: all
+  reference_users: 5000
+  exact_users: 1000
+  batch_sequences: 16384
+speed:
+  requests: 2000
+  warmup: 200
+  batch_sizes: [1, 8, 32, max]
+  max_batch: 512
+  p99_min_tail: 10
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0
