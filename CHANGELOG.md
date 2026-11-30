@@ -5,6 +5,16 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `prism bench` saves the results file after each model, marked `"complete": false` until the
+  last one, and `--resume` keeps the models already in it, so an interrupted run loses one model
+  at most.
+- Run environments record the CPU model, CPU count and GPU driver: small-batch latency depends
+  on the host as much as on the GPU.
+- `docs/experiments/baseline-benchmark.md`: how to run the baseline benchmark on another machine,
+  from inputs kept in the private artifacts repo, and the checks its results must pass.
+
 ## [0.15.0] - 2026-11-30
 
 ### Added
