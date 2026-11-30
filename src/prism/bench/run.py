@@ -57,7 +57,19 @@ def _load(name: str, models_dir: Path, data_dir: Path) -> dict[str, Any]:
     }
 
 
-def run(config: dict[str, Any], root: Path, log: Callable[[str], None] = print) -> dict[str, Any]:
+def run(
+    config: dict[str, Any],
+    root: Path,
+    log: Callable[[str], None] = print,
+    done: dict[str, Any] | None = None,
+    save: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    """Benchmark every model in ``config``.
+
+    ``done`` holds models already measured (from an earlier, interrupted run); they are kept and
+    skipped. ``save`` is called with the report after each model, so a crash loses one model at
+    most.
+    """
     beams_list: list[int] = config["beams"]
     ks: list[int] = config.get("ks", [5, 10])
     top_k = max(ks)
@@ -74,9 +86,12 @@ def run(config: dict[str, Any], root: Path, log: Callable[[str], None] = print) 
         "name": config["name"],
         "config": config,
         "environment": environment(root),
-        "models": {},
+        "models": dict(done or {}),
     }
     for name in config["models"]:
+        if name in report["models"]:
+            log(f"{name}: already measured, skipped")
+            continue
         loaded = _load(name, models_dir, data_dir)
         sids, vocab, catalog, model = (
             loaded["sids"],
@@ -184,4 +199,6 @@ def run(config: dict[str, Any], root: Path, log: Callable[[str], None] = print) 
                     )
             entry["results"].append(result)
         report["models"][name] = entry
+        if save:
+            save(report)
     return report

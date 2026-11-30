@@ -162,3 +162,44 @@ def test_bench_command_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     reference = [r for r in model["results"] if r["reference"]]
     assert all(r["quality"]["overlap@3_reference"] == 1.0 for r in reference)
     assert "git_commit" in report["environment"]
+
+
+def test_bench_saves_each_model_and_resumes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("torch")
+    from prism.cli import app
+
+    write_fixture(tmp_path)
+    config = {
+        "name": "r",
+        "models": ["tiny"],
+        "engines": ["hf-generate-fp32"],
+        "beams": [4],
+        "ks": [1],
+        "quality": {"users": 4, "exact_users": 0},
+    }
+    (tmp_path / "bench.yaml").write_text(yaml.safe_dump(config))
+    monkeypatch.chdir(tmp_path)
+    runner = CliRunner()
+    assert runner.invoke(app, ["bench", "--config", "bench.yaml"]).exit_code == 0
+    path = tmp_path / "results/bench/r.json"
+    first = json.loads(path.read_text())
+    assert first["complete"] is True
+
+    # A finished model is kept as it is, not measured again.
+    result = runner.invoke(app, ["bench", "--config", "bench.yaml", "--resume"])
+    assert result.exit_code == 0, result.output
+    assert "already measured" in result.output
+    assert json.loads(path.read_text())["models"] == first["models"]
+
+    # So would resuming a file written at another commit.
+    report = json.loads(path.read_text())
+    report["environment"]["git_commit"] = "0" * 40
+    path.write_text(json.dumps(report))
+    assert runner.invoke(app, ["bench", "--config", "bench.yaml", "--resume"]).exit_code != 0
+    path.write_text(json.dumps(first))
+
+    # Resuming with a different config would mix two benchmarks in one file.
+    (tmp_path / "bench.yaml").write_text(yaml.safe_dump({**config, "beams": [8]}))
+    assert runner.invoke(app, ["bench", "--config", "bench.yaml", "--resume"]).exit_code != 0
