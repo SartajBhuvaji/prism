@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
 ### Added
 
 - Decoder-only generator (`prism.models.decoder`): Qwen3 blocks over the same semantic-ID
