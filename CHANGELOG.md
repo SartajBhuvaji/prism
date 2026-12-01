@@ -5,6 +5,16 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Constrained decoding on the GPU (`prism.decode.constrain`): the catalog's trie as per-depth
+  tensors, applied with one `searchsorted` and a mask per step, with no host round trip.
+  `generate(constrained=True)` now uses it as a logits processor instead of
+  `prefix_allowed_tokens_fn`, and new engines run it alone on `generate`
+  (`hf-generate-constrained-fp16/fp32`) and with the shared history cache and CUDA graphs
+  (`prism-shared-constrained-fp16`, `prism-graph-constrained-fp16`). Every beam ends on a real
+  item. Design in `docs/design/constrained-decoding.md`.
+
 ## [0.20.0] - 2026-12-02
 
 ### Added
