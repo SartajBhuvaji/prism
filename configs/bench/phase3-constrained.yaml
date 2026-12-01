@@ -1,0 +1,38 @@
+# Phase 3, technique 1: constrained decoding (only real items), alone on Hugging Face generate and
+# with the shared history KV cache and CUDA graphs, against the constrained float32 reference.
+# Settings and models as phase3.yaml, so the two files together give each technique with and
+# without the constraint. Model names are paths under models/.
+name: phase3-constrained
+models_dir: models
+models:
+  - tiger/tiger-beauty
+  - tiger/tiger-sports-120k
+  - tiger/tiger-toys
+  - decoder/decoder-beauty-dropout
+  - decoder/decoder-sports-120k-dropout
+  - decoder/decoder-toys-dropout
+engines: [hf-generate-constrained-fp16, prism-shared-constrained-fp16, prism-graph-constrained-fp16]
+reference: hf-generate-constrained-fp32
+beams: [128, 256, 512, 1024]
+# all: every candidate the beam returns (K = beam width), the set retrieval hands to ranking.
+ks: [5, 10, 100, all]
+quality:
+  users: all
+  reference_users: 5000
+  exact_users: 1000
+  batch_sequences: 16384
+speed:
+  requests: 2000
+  warmup: 200
+  batch_sizes: [1, 8, 32, max]
+  # The shared-history engines need a fraction of generate's memory, so their largest batch is
+  # searched up to 4096 requests. generate keeps the baseline's limit of 65,536 sequences (512
+  # requests at 128 beams), so its numbers stay comparable with baseline.json.
+  max_batch: 4096
+  max_sequences: {hf-generate-constrained-fp16: 65536}
+  p99_min_tail: 10
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0
