@@ -1,0 +1,174 @@
+"""Beam search for the decoder-only generator with the history's KV cache stored once per request.
+
+Hugging Face ``generate`` copies the prompt (the user's history) to every beam before the first
+forward pass. Here the history is run once per request; its keys and values are shared by all of
+the request's beams and never copied or reordered. Each beam keeps only the keys and values of
+the few codes it has decoded, and those are gathered by parent beam after each pruning step.
+
+Beams are ranked by the summed log-probability of the item's codes and the end token, the score
+exact retrieval ranks every item by. Every beam has the same length, so no length penalty applies.
+See docs/design/shared-history-kv.md.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from prism.decode.beam import left_align
+from prism.models.vocab import EOS
+
+if TYPE_CHECKING:
+    import torch
+    from transformers import PreTrainedModel
+
+
+def _rotate_half(x: torch.Tensor) -> torch.Tensor:
+    import torch
+
+    half = x.shape[-1] // 2
+    return torch.cat((-x[..., half:], x[..., :half]), dim=-1)
+
+
+def shared_beam_search(
+    model: PreTrainedModel,
+    input_ids: torch.Tensor,
+    attention_mask: torch.Tensor,
+    levels: int,
+    beams: int,
+    half: bool = True,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Beam search over ``levels`` codes, then the end token.
+
+    Returns the codes of every beam, ``[B, beams, levels]``, and their scores, ``[B, beams]``,
+    best first.
+    """
+    import torch
+
+    with (
+        torch.inference_mode(),
+        torch.autocast("cuda", dtype=torch.float16, enabled=half and input_ids.is_cuda),
+    ):
+        return _search(model, input_ids, attention_mask, levels, beams)
+
+
+def _search(
+    model: PreTrainedModel,
+    input_ids: torch.Tensor,
+    attention_mask: torch.Tensor,
+    levels: int,
+    beams: int,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    import torch
+
+    core = model.model
+    # Attention runs in this dtype; projections and MLPs follow autocast as in ``generate``.
+    dtype = torch.get_autocast_dtype("cuda") if torch.is_autocast_enabled("cuda") else torch.float32
+    ids, mask = left_align(input_ids, attention_mask)
+    batch = ids.shape[0]
+    # Positions count from each row's first real token, as in ``generate``.
+    out = core(
+        input_ids=ids,
+        attention_mask=mask,
+        position_ids=(mask.cumsum(-1) - 1).clamp(min=0),
+        use_cache=True,
+    )
+    # [B, kv, P, d] per layer. Under autocast the cache comes out in float32: cast it once here,
+    # not in every layer at every step.
+    history = [(layer.keys.to(dtype), layer.values.to(dtype)) for layer in out.cache.layers]
+    # Padding of the history as an additive bias, [B, 1, 1, P]: broadcasts over kv heads and rows.
+    bias = torch.zeros(mask.shape, dtype=dtype, device=mask.device)
+    bias = bias.masked_fill(mask == 0, float("-inf"))[:, None, None, :]
+    lengths = mask.sum(-1)
+
+    logp = torch.log_softmax(model.lm_head(out.last_hidden_state[:, -1]), -1, dtype=torch.float32)
+    vocab_size = logp.shape[-1]
+    scores, first = logp.topk(min(beams, vocab_size), dim=-1)  # [B, W]
+    codes = first[:, :, None]
+    own: list[tuple[torch.Tensor, torch.Tensor]] = []  # each beam's decoded keys and values
+
+    head_dim = core.layers[0].self_attn.head_dim
+    kv_heads = model.config.num_key_value_heads
+    groups = model.config.num_attention_heads // kv_heads
+    for step in range(1, levels + 1):
+        width = codes.shape[1]
+        hidden = core.embed_tokens(codes[:, :, -1])  # [B, W, hidden]
+        position = (lengths + step - 1)[:, None]  # [B, 1], the same for every beam of a row
+        cos, sin = core.rotary_emb(hidden, position)
+        cos, sin = cos.to(dtype)[:, :, None, :], sin.to(dtype)[:, :, None, :]  # [B, 1, 1, d]
+        for i, layer in enumerate(core.layers):
+            attn = layer.self_attn
+            x = layer.input_layernorm(hidden)
+            q = attn.q_norm(attn.q_proj(x).view(batch, width, -1, head_dim)).to(dtype)
+            k = attn.k_norm(attn.k_proj(x).view(batch, width, kv_heads, head_dim)).to(dtype)
+            v = attn.v_proj(x).view(batch, width, kv_heads, head_dim).to(dtype)
+            q = (q * cos + _rotate_half(q) * sin) * attn.scaling
+            k = k * cos + _rotate_half(k) * sin
+            if len(own) <= i:
+                own.append((k[:, :, None], v[:, :, None]))  # [B, W, t, kv, d]
+            else:
+                own[i] = (
+                    torch.cat([own[i][0], k[:, :, None]], 2),
+                    torch.cat([own[i][1], v[:, :, None]], 2),
+                )
+            o = _attend(q, history[i], own[i], bias, kv_heads, groups)
+            hidden = hidden + attn.o_proj(o.reshape(batch, width, -1))
+            hidden = hidden + layer.mlp(layer.post_attention_layernorm(hidden))
+        logits = model.lm_head(core.norm(hidden))  # [B, W, V]
+        # One kernel from half-precision logits to float32 log-probabilities.
+        logp = torch.log_softmax(logits, -1, dtype=torch.float32)
+        if step == levels:
+            scores = scores + logp[..., EOS]
+            break
+        logp += scores[:, :, None]
+        top = logp.view(batch, -1).topk(min(beams, width * vocab_size))
+        parent, token = top.indices // vocab_size, top.indices % vocab_size
+        scores = top.values
+        codes = torch.cat([_take(codes, parent), token[:, :, None]], 2)
+        own = [(_take(k, parent), _take(v, parent)) for k, v in own]
+
+    order = scores.argsort(dim=-1, descending=True)
+    return _take(codes, order), scores.gather(1, order)
+
+
+def _attend(
+    q: torch.Tensor,
+    history: tuple[torch.Tensor, torch.Tensor],
+    own: tuple[torch.Tensor, torch.Tensor],
+    bias: torch.Tensor,
+    kv_heads: int,
+    groups: int,
+) -> torch.Tensor:
+    """Attention of every beam's new query over the shared history and its own decoded tokens,
+    with one softmax over both. ``q`` is ``[B, W, heads, d]``, scaled; returns the same shape.
+
+    The history part is one batched product per request and kv head: the ``W x groups`` query
+    rows of a request read the history's keys once, with no copy per beam.
+    """
+    import torch
+
+    keys, values = history  # [B, kv, P, d]
+    own_k, own_v = own  # [B, W, t, kv, d]
+    batch, width, _, dim = q.shape
+    steps = own_k.shape[2]
+    with torch.autocast("cuda", enabled=False):
+        rows = q.view(batch, width, kv_heads, groups, dim).transpose(1, 2)  # [B, kv, W, g, d]
+        shared = torch.matmul(rows.reshape(batch, kv_heads, width * groups, dim), keys.mT)
+        shared += bias  # [B, kv, W*g, P]
+        mine = torch.einsum("bhwgd,bwthd->bhwgt", rows, own_k)
+        mine = mine.reshape(batch, kv_heads, width * groups, steps)
+        # Half-precision softmax accumulates in float32, as attention kernels do.
+        probs = torch.softmax(torch.cat([mine, shared], -1), -1)
+        out = torch.matmul(probs[..., steps:], values)  # [B, kv, W*g, d]
+        out = out.view(batch, kv_heads, width, groups, dim)
+        out = out + torch.einsum(
+            "bhwgt,bwthd->bhwgd",
+            probs[..., :steps].view(batch, kv_heads, width, groups, steps),
+            own_v,
+        )
+    return out.permute(0, 2, 1, 3, 4).reshape(batch, width, kv_heads * groups, dim)
+
+
+def _take(x: torch.Tensor, index: torch.Tensor) -> torch.Tensor:
+    """Rows of ``x`` along dim 1 (beams) picked by ``index`` ``[B, W]``."""
+    shape = (*index.shape, *x.shape[2:])
+    return x.gather(1, index.view(*index.shape, *[1] * (x.dim() - 2)).expand(shape))
