@@ -1,0 +1,38 @@
+# Phase 3 baseline and first techniques on one machine: the TIGER T5 and the decoder-only
+# generators with Hugging Face generate, and the decoders with the shared history KV cache
+# (technique 2) and CUDA graphs on top (technique 3). Settings as baseline.yaml. Engines a model
+# cannot run (the shared-history engines on a T5) are skipped. Model names are paths under models/.
+name: phase3
+models_dir: models
+models:
+  - tiger/tiger-beauty
+  - tiger/tiger-sports-120k
+  - tiger/tiger-toys
+  - decoder/decoder-beauty-dropout
+  - decoder/decoder-sports-120k-dropout
+  - decoder/decoder-toys-dropout
+engines: [hf-generate-fp16, prism-shared-fp16, prism-graph-fp16]
+reference: hf-generate-fp32
+beams: [128, 256, 512, 1024]
+# all: every candidate the beam returns (K = beam width), the set retrieval hands to ranking.
+ks: [5, 10, 100, all]
+quality:
+  users: all
+  reference_users: 5000
+  exact_users: 1000
+  batch_sequences: 16384
+speed:
+  requests: 2000
+  warmup: 200
+  batch_sizes: [1, 8, 32, max]
+  # The shared-history engines need a fraction of generate's memory, so their largest batch is
+  # searched up to 4096 requests. generate keeps the baseline's limit of 65,536 sequences (512
+  # requests at 128 beams), so its numbers stay comparable with baseline.json.
+  max_batch: 4096
+  max_sequences: {hf-generate-fp16: 65536}
+  p99_min_tail: 10
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0
