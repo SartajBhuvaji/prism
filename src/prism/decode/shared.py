@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 from prism.decode.beam import left_align
 from prism.models.vocab import EOS, PAD
+from prism.train.examples import MAX_HISTORY
 
 if TYPE_CHECKING:
     import torch
@@ -222,21 +223,30 @@ def _take(x: torch.Tensor, index: torch.Tensor) -> torch.Tensor:
 
 class GraphedSearch:
     """The whole search (prefill, every decode step and pruning) captured as one CUDA graph per
-    batch size, padded prompt length and beam width, and replayed.
+    batch size and beam width, and replayed.
 
     Without graphs, a search launches about a thousand small kernels from Python, and at small
-    batches that launch time, not the GPU, sets the latency. Prompts are padded on the right to a
-    multiple of ``bucket`` tokens so that a few graphs cover every batch; ``left_align`` moves the
-    padding to the left as before. On a CPU the same search runs without a graph.
+    batches that launch time, not the GPU, sets the latency. Every prompt is padded on the right
+    to one length, ``prompt`` (by default the longest history rounded up to a multiple of 16), so
+    a request's length never selects a graph and no capture happens while serving; ``left_align``
+    moves the padding to the left as before. The padding costs little: a request's decode steps
+    process ``beams`` tokens each, far more than its prompt. A longer prompt is rounded up to a
+    multiple of 16 and gets its own graph. On a CPU the same search runs without a graph.
     """
 
     def __init__(
-        self, model: PreTrainedModel, levels: int, half: bool = True, bucket: int = 16
+        self,
+        model: PreTrainedModel,
+        levels: int,
+        half: bool = True,
+        prompt: int | None = None,
     ) -> None:
         self.model = model
         self.levels = levels
         self.half = half
-        self.bucket = bucket
+        # The user token, MAX_HISTORY items of ``levels`` codes, and the end token.
+        longest = 2 + MAX_HISTORY * levels
+        self.prompt = prompt if prompt is not None else -(-longest // 16) * 16
         self.graphs: dict[tuple[int, int, int], _Graph] = {}
         self.pool: _POOL_HANDLE | None = None  # one memory pool shared by all graphs
 
@@ -246,7 +256,7 @@ class GraphedSearch:
         import torch
 
         batch, length = input_ids.shape
-        padded = -(-length // self.bucket) * self.bucket
+        padded = self.prompt if length <= self.prompt else -(-length // 16) * 16
         ids = torch.nn.functional.pad(input_ids, (0, padded - length), value=PAD)
         mask = torch.nn.functional.pad(attention_mask, (0, padded - length), value=0)
         if not ids.is_cuda:

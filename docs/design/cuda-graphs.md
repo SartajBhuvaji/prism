@@ -16,11 +16,14 @@ change this: at batch 1 it was as slow as `generate`.
 `prism-graph-fp16` (and `prism-graph-fp32`) records the whole search as one CUDA graph and
 replays it: one launch per search instead of about a thousand.
 
-- **One graph per shape.** A graph is fixed to its tensor shapes, so there is one per batch size,
-  prompt length and beam width. Prompts are padded on the right to a multiple of 16 tokens, so at
-  most 6 lengths cover a history of 20 items (82 tokens), and `left_align` moves the padding to the
-  left inside the graph as before. The harness times each batch size after a warm-up, so capture
-  (about a second per shape) is never timed. All graphs share one memory pool.
+- **One graph per batch size and beam width.** A graph is fixed to its tensor shapes. Every
+  prompt is padded on the right to one length, 96 tokens (a 20-item history is at most 82), and
+  `left_align` moves the padding to the left inside the graph as before. A request's length
+  therefore never selects a graph, so nothing is captured while timing; an earlier version padded
+  to multiples of 16 and, at batch size 1, captured new graphs inside the timed run. The padding
+  costs little: a request's decode steps process as many tokens per step as there are beams. The
+  harness times each batch size after a warm-up, so capture (about a second) is never timed. All
+  graphs share one memory pool.
 - **Own prefill.** Hugging Face's forward pass builds its attention mask with checks that can
   synchronise with the host, which a capture does not allow. The prefill is therefore written
   from the model's own weights, like the decode steps: causal attention over real tokens through

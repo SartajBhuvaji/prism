@@ -168,9 +168,15 @@ def test_graphed_search_pads_prompts_without_changing_beams() -> None:
     want = shared_beam_search(model, ids, mask, 3, 8, half=False)
     devices = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
     for device in devices:
-        search = GraphedSearch(model.to(device), 3, half=False, bucket=16)
+        search = GraphedSearch(model.to(device), 3, half=False, prompt=16)
         for _ in range(2):  # the second call on CUDA replays the captured graph
             codes, scores = search(ids.to(device), mask.to(device), 8)
             assert codes.tolist() == want[0].tolist()
             torch.testing.assert_close(scores.cpu(), want[1], rtol=1e-4, atol=1e-4)
+        # A batch of another width pads to the same length and replays the same graph.
+        wide = torch.nn.functional.pad(ids, (0, 3), value=PAD)
+        got = search(wide.to(device), (wide != PAD).long().to(device), 8)
+        assert got[0].tolist() == want[0].tolist()
+        if device == "cuda":
+            assert len(search.graphs) == 1
     model.cpu()
