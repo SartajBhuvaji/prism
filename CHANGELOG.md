@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
 ### Added
 
 - `prism-graph-fp16` and `prism-graph-fp32` engines: the shared-history search captured as one
