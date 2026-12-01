@@ -282,6 +282,9 @@ class GraphedSearch:
                 for _ in range(2):
                     run()
             torch.cuda.current_stream(device).wait_stream(stream)
+            # The graph's pool cannot reuse blocks the eager warm-up left in the cache: free them,
+            # so a batch that ran eagerly also fits in the capture.
+            torch.cuda.empty_cache()
             if self.pool is None:
                 self.pool = torch.cuda.graph_pool_handle()
             graph = torch.cuda.CUDAGraph()

@@ -14,7 +14,7 @@ import numpy as np
 import yaml
 
 from prism.bench.bids import synthetic_bids
-from prism.bench.engines import build_engine
+from prism.bench.engines import UnsupportedModel, build_engine
 from prism.bench.exact import exact_topk
 from prism.bench.metrics import ndcg_at_k, recall_at_k, revenue_weighted_recall, topk_overlap
 from prism.bench.timing import collate, largest_batch, measure
@@ -150,7 +150,12 @@ def run(
         reference_ranked: dict[int, list[list[int]]] = {}
         quality: dict[tuple[str, int], dict[str, Any]] = {}
         for engine_name in engine_names:
-            engine = build_engine(engine_name, model, catalog)
+            # One config can list engines for both architectures; each model gets those it can run.
+            try:
+                engine = build_engine(engine_name, model, catalog)
+            except UnsupportedModel as err:
+                log(f"{name} {engine_name}: skipped ({err})")
+                continue
             # A reference that is only there for overlap runs on the first reference_users users.
             n = len(sources)
             if engine_name == reference_name and engine_name not in config["engines"]:

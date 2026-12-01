@@ -22,6 +22,10 @@ if TYPE_CHECKING:
     from transformers import PreTrainedModel
 
 
+class UnsupportedModel(ValueError):
+    """The engine cannot run this kind of model (for example a decoder-only engine and a T5)."""
+
+
 @dataclass
 class Retrieval:
     ranked: list[list[int]]
@@ -62,7 +66,7 @@ class SharedHistory:
         self, model: PreTrainedModel, catalog: Catalog, half: bool, name: str, graphs: bool = False
     ) -> None:
         if not is_decoder_only(model):
-            raise ValueError(f"{name} needs a decoder-only model")
+            raise UnsupportedModel(f"{name} needs a decoder-only model")
         self.model = model.eval()
         self.catalog = catalog
         self.half = half

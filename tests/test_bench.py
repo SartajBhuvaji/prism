@@ -253,3 +253,28 @@ def test_bench_saves_each_model_and_resumes(
     # Resuming with a different config would mix two benchmarks in one file.
     (tmp_path / "bench.yaml").write_text(yaml.safe_dump({**config, "beams": [8]}))
     assert runner.invoke(app, ["bench", "--config", "bench.yaml", "--resume"]).exit_code != 0
+
+
+def test_bench_skips_engines_a_model_cannot_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("torch")
+    from prism.cli import app
+
+    write_fixture(tmp_path)  # a T5 checkpoint
+    config = {
+        "name": "s",
+        "models": ["tiny"],
+        "engines": ["hf-generate-fp32", "prism-shared-fp32"],
+        "beams": [4],
+        "ks": [1],
+        "quality": {"users": 4, "exact_users": 0},
+        "speed": {"requests": 4, "warmup": 0, "batch_sizes": [1]},
+    }
+    (tmp_path / "bench.yaml").write_text(yaml.safe_dump(config))
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(app, ["bench", "--config", "bench.yaml"])
+    assert result.exit_code == 0, result.output
+    assert "prism-shared-fp32: skipped" in result.output
+    report = json.loads((tmp_path / "results/bench/s.json").read_text())
+    assert [r["engine"] for r in report["models"]["tiny"]["results"]] == ["hf-generate-fp32"]
