@@ -46,14 +46,11 @@ GPU.
 - Trained Beauty decoder, 300 test users: the same Recall@10 and Recall@all as `generate` at 128
   and 1024 beams; in float32 the top 10 equals `generate`'s float32 top 10 for every user.
 
-## Effect on the development GPU
+## Results
 
 ![Throughput and batch-1 latency per engine](figures/engine_speed_light.png)
 
-From `results/dev/rtx2060-engines.json` (`configs/bench/dev-rtx2060.yaml`). The laptop's RTX
-2060 runs under WSL, where kernel launches are slow and timings of launch-bound engines vary up
-to 3x between runs, so batch-1 savings here are larger than they will be on a server. Timed
-results come from the H100.
+From `results/bench/phase3.json` (`configs/bench/phase3.yaml`), on the H100.
 
 ## What to measure on the H100
 

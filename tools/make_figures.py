@@ -3,7 +3,7 @@
     python tools/make_figures.py
 
 Writes PDFs to docs/latex/figures/, light and dark PNGs of the benchmark figure to
-results/bench/ for the README, and light and dark PNGs of the development engine comparison to
+results/bench/ for the README, and light and dark PNGs of the Phase 3 engine comparison to
 docs/design/figures/. Never edit those by hand; rerun this script. A figure whose
 results files are missing is skipped with a message. Needs matplotlib (the notebook extra).
 """
@@ -20,7 +20,7 @@ FIGURES = ROOT / "docs/latex/figures"
 RESULTS = ROOT / "results/baselines"
 CODES = ROOT / "results/tokenizer/a23-products-L4-codes.json"
 BENCH = ROOT / "results/bench/baseline.json"
-DEV_ENGINES = ROOT / "results/dev/rtx2060-engines.json"
+PHASE3 = ROOT / "results/bench/phase3.json"
 DESIGN_FIGURES = ROOT / "docs/design/figures"
 
 
@@ -346,29 +346,39 @@ def recall_throughput(theme: str = "light", out: Path | None = None) -> bool:
     return True
 
 
-# Engines in the development comparison, in a fixed colour order: a filter never repaints them.
-DEV_ENGINE_NAMES = {
-    "hf-generate-fp16": "generate",
-    "prism-shared-fp16": "Shared history",
-    "prism-graph-fp16": "Shared history + CUDA graphs",
+# Decoder engines in the Phase 3 comparison, in a fixed colour order: a filter never repaints them.
+ENGINE_NAMES = {
+    "hf-generate-fp16": "Decoder, generate",
+    "prism-shared-fp16": "Decoder, shared history",
+    "prism-graph-fp16": "Decoder, shared history + CUDA graphs",
 }
+PHASE3_DECODER = "decoder/decoder-beauty-dropout"
+PHASE3_T5 = "tiger/tiger-beauty"
 
 
 def engine_speed(theme: str = "light", out: Path | None = None) -> bool:
-    """Throughput against batch size at 128 and 1024 beams, and batch-1 latency, per engine,
-    from the development run on the RTX 2060."""
+    """Throughput against batch size at 128 and 1024 beams, and batch-1 latency, per decoder
+    engine on Beauty, with the T5 under generate as a reference, from the Phase 3 run."""
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FixedLocator, NullLocator
 
-    if not DEV_ENGINES.exists():
-        print(f"skipping engine_speed: {DEV_ENGINES.relative_to(ROOT)} missing")
+    if not PHASE3.exists():
+        print(f"skipping engine_speed: {PHASE3.relative_to(ROOT)} missing")
         return False
-    report = json.loads(DEV_ENGINES.read_text())
-    (model,) = report["models"].values()
-    runs = {(r["engine"], r["beams"]): r for r in model["results"] if not r["reference"]}
-    widths = sorted({b for _, b in runs})
+    report = json.loads(PHASE3.read_text())
+    runs = {
+        (r["engine"], r["beams"]): r
+        for r in report["models"][PHASE3_DECODER]["results"]
+        if not r["reference"]
+    }
+    t5 = {
+        r["beams"]: r
+        for r in report["models"][PHASE3_T5]["results"]
+        if r["engine"] == "hf-generate-fp16"
+    }
+    widths = [b for b in (128, 1024) if any(k[1] == b for k in runs)]
     t = THEMES[theme]
-    colors = dict(zip(DEV_ENGINE_NAMES, t["series"], strict=True))
+    colors = dict(zip(ENGINE_NAMES, t["series"], strict=True))
     with plt.rc_context(
         {
             "axes.edgecolor": t["text_2"],
@@ -386,7 +396,7 @@ def engine_speed(theme: str = "light", out: Path | None = None) -> bool:
             ax.set_xscale("log", base=2)
             ax.set_yscale("log")
             sizes: set[int] = set()
-            for engine, label in DEV_ENGINE_NAMES.items():
+            for engine, label in ENGINE_NAMES.items():
                 run = runs.get((engine, beams))
                 if run is None:
                     continue
@@ -405,6 +415,20 @@ def engine_speed(theme: str = "light", out: Path | None = None) -> bool:
                     markeredgewidth=0.8,
                     label=label,
                 )
+            if beams in t5:
+                speed = sorted(t5[beams]["speed"], key=lambda s: s["batch_size"])
+                x = [s["batch_size"] for s in speed]
+                ax.plot(
+                    x,
+                    [s["requests_per_second"] for s in speed],
+                    color=t["text_2"],
+                    linewidth=1.0,
+                    linestyle="--",
+                    marker="o",
+                    markersize=2.5,
+                    label="T5, generate",
+                )
+                sizes.update(x)
             ticks = sorted(sizes)
             ax.xaxis.set_major_locator(FixedLocator(ticks))
             ax.xaxis.set_minor_locator(NullLocator())
@@ -415,14 +439,14 @@ def engine_speed(theme: str = "light", out: Path | None = None) -> bool:
         axes[0].set_ylabel("Requests per second")
         # Batch-1 latency: one group per beam width, one bar per engine.
         ax = axes[-1]
-        bar = 0.8 / len(DEV_ENGINE_NAMES)
-        for j, engine in enumerate(DEV_ENGINE_NAMES):
+        bar = 0.8 / len(ENGINE_NAMES)
+        for j, engine in enumerate(ENGINE_NAMES):
             for i, beams in enumerate(widths):
                 run = runs.get((engine, beams))
                 one = [s for s in run["speed"] if s["batch_size"] == 1] if run else []
                 if not one:
                     continue
-                pos = i + (j - (len(DEV_ENGINE_NAMES) - 1) / 2) * bar
+                pos = i + (j - (len(ENGINE_NAMES) - 1) / 2) * bar
                 ax.bar(pos, one[0]["p50_ms"], width=bar * 0.9, color=colors[engine])
                 ax.annotate(
                     f"{one[0]['p50_ms']:.0f}",
@@ -454,7 +478,7 @@ def engine_speed(theme: str = "light", out: Path | None = None) -> bool:
         fig.text(
             0.0,
             -0.04,
-            f"{gpu}, float16, Beauty decoder. Development hardware: not comparable with the H100 results.",
+            f"{gpu}, float16, Amazon Beauty. Batch sizes: 1, 8, 32 and the largest that fits.",
             color=t["text_2"],
             fontsize=6,
         )
