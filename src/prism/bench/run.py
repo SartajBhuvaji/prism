@@ -209,11 +209,20 @@ def run(
             if engine_name in config["engines"] and speed_cfg:
                 engine = build_engine(engine_name, model, catalog)
                 requests = [encode(test[i], sids, vocab)[0] for i in order[: speed_cfg["requests"]]]
+                # Sequences (requests x beams) an engine may run at once: engines differ in memory,
+                # and on some systems running out of it kills the process instead of raising.
+                cap = speed_cfg.get("max_sequences", {}).get(engine_name)
                 for size in speed_cfg.get("batch_sizes", [1]):
-                    if size == "max":
-                        size = largest_batch(
-                            engine, requests, beams, top_k(beams), speed_cfg.get("max_batch", 512)
+                    if cap is not None and size != "max" and int(size) * beams > cap:
+                        log(
+                            f"{name} {engine_name} beams {beams} batch {size}: skipped (max_sequences)"
                         )
+                        continue
+                    if size == "max":
+                        most = speed_cfg.get("max_batch", 512)
+                        if cap is not None:
+                            most = min(most, max(1, cap // beams))
+                        size = largest_batch(engine, requests, beams, top_k(beams), most)
                     s = measure(
                         engine,
                         requests,

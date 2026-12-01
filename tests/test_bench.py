@@ -139,7 +139,14 @@ def test_bench_command_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         "beams": [4, 8],
         "ks": [1, 3],
         "quality": {"users": "all", "reference_users": 6, "exact_users": 5, "batch_sequences": 64},
-        "speed": {"requests": 6, "warmup": 2, "batch_sizes": [1, "max"], "max_batch": 4},
+        "speed": {
+            "requests": 6,
+            "warmup": 2,
+            "batch_sizes": [1, 2, "max"],
+            "max_batch": 4,
+            # At 8 beams a batch of 2 is 16 sequences: skipped.
+            "max_sequences": {"hf-generate-fp32": 8},
+        },
         "bids": {"sigma": 1.0, "seed": 0},
         "seed": 0,
     }
@@ -167,7 +174,9 @@ def test_bench_command_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         assert 0 <= q["overlap@3_reference"] <= 1
         assert 0 <= q["overlap@3_exact"] <= 1
         assert "revenue_recall@3" in q
-        assert [s["batch_size"] for s in r["speed"]] == ([] if r["reference"] else [1, 4])
+        # The cap also bounds the largest batch: 2 at 4 beams, 1 at 8.
+        sizes = [1, 2, 2] if r["beams"] == 4 else [1, 1]
+        assert [s["batch_size"] for s in r["speed"]] == ([] if r["reference"] else sizes)
     reference = [r for r in model["results"] if r["reference"]]
     assert all(r["quality"]["overlap@3_reference"] == 1.0 for r in reference)
     assert "git_commit" in report["environment"]
