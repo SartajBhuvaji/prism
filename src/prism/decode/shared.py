@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from torch.cuda import _POOL_HANDLE
     from transformers import PreTrainedModel
 
+    from prism.decode.constrain import PrefixMask
+
 
 def _rotate_half(x: torch.Tensor) -> torch.Tensor:
     import torch
@@ -38,8 +40,10 @@ def shared_beam_search(
     levels: int,
     beams: int,
     half: bool = True,
+    constraint: PrefixMask | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Beam search over ``levels`` codes, then the end token.
+    """Beam search over ``levels`` codes, then the end token. With ``constraint``, every step
+    only extends prefixes of real items; beams that found no valid continuation score -inf.
 
     Returns the codes of every beam, ``[B, beams, levels]``, and their scores, ``[B, beams]``,
     best first.
@@ -50,7 +54,7 @@ def shared_beam_search(
         torch.inference_mode(),
         torch.autocast("cuda", dtype=torch.float16, enabled=half and input_ids.is_cuda),
     ):
-        return _search(model, input_ids, attention_mask, levels, beams)
+        return _search(model, input_ids, attention_mask, levels, beams, constraint=constraint)
 
 
 def _search(
@@ -60,6 +64,7 @@ def _search(
     levels: int,
     beams: int,
     own_prefill: bool = False,
+    constraint: PrefixMask | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     import torch
 
@@ -89,6 +94,8 @@ def _search(
 
     logp = torch.log_softmax(model.lm_head(last), -1, dtype=torch.float32)
     vocab_size = logp.shape[-1]
+    if constraint is not None:
+        logp = constraint.apply(logp, ids[:, :0])  # the first code of any item
     scores, first = logp.topk(min(beams, vocab_size), dim=-1)  # [B, W]
     codes = first[:, :, None]
     own: list[tuple[torch.Tensor, torch.Tensor]] = []  # each beam's decoded keys and values
@@ -126,6 +133,8 @@ def _search(
         if step == levels:
             scores = scores + logp[..., EOS]
             break
+        if constraint is not None:
+            logp = constraint.apply(logp, codes)
         logp += scores[:, :, None]
         top = logp.view(batch, -1).topk(min(beams, width * vocab_size))
         parent, token = top.indices // vocab_size, top.indices % vocab_size
@@ -240,10 +249,12 @@ class GraphedSearch:
         levels: int,
         half: bool = True,
         prompt: int | None = None,
+        constraint: PrefixMask | None = None,
     ) -> None:
         self.model = model
         self.levels = levels
         self.half = half
+        self.constraint = constraint  # its tables must already be on the model's device
         # The user token, MAX_HISTORY items of ``levels`` codes, and the end token.
         longest = 2 + MAX_HISTORY * levels
         self.prompt = prompt if prompt is not None else -(-longest // 16) * 16
@@ -261,7 +272,7 @@ class GraphedSearch:
         mask = torch.nn.functional.pad(attention_mask, (0, padded - length), value=0)
         if not ids.is_cuda:
             with torch.inference_mode():
-                return _search(self.model, ids, mask, self.levels, beams, own_prefill=True)
+                return _search(self.model, ids, mask, self.levels, beams, True, self.constraint)
         key = (batch, padded, beams)
         graph = self.graphs.get(key) or self._capture(key, ids.device)
         with torch.inference_mode():
@@ -283,7 +294,7 @@ class GraphedSearch:
                 with torch.autocast(
                     "cuda", dtype=torch.float16, enabled=self.half, cache_enabled=False
                 ):
-                    return _search(self.model, ids, mask, self.levels, beams, own_prefill=True)
+                    return _search(self.model, ids, mask, self.levels, beams, True, self.constraint)
 
             # Warm up on a side stream (library handles and workspaces), then capture.
             stream = torch.cuda.Stream(device)  # type: ignore[no-untyped-call, unused-ignore]

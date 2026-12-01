@@ -2,7 +2,8 @@
 
 Unconstrained decoding is TIGER's setup: the model may generate code tuples that match no item,
 and those are dropped afterwards. Constrained decoding restricts every step to prefixes of real
-items through a trie, so every beam ends on a valid item.
+items through the catalog's trie, held as tensors on the GPU (``prism.decode.constrain``), so every
+beam ends on a valid item.
 
 Works for the T5 encoder-decoder and the decoder-only generator. A decoder-only model continues
 its prompt, so prompts are moved to the right end of each row (left padding) and the generated
@@ -24,6 +25,8 @@ if TYPE_CHECKING:
     import torch
     from transformers import PreTrainedModel
 
+    from prism.decode.constrain import PrefixMask
+
 
 class Catalog:
     """Maps generated token tuples back to items, and holds the trie of valid prefixes."""
@@ -39,9 +42,18 @@ class Catalog:
                 self.children.setdefault(tokens[:depth], []).append(tokens[depth])
         self.children = {k: sorted(set(v)) for k, v in self.children.items()}
         self._tables: dict[Any, tuple[torch.Tensor, torch.Tensor]] = {}
+        self._masks: dict[torch.device | str, PrefixMask] = {}
 
     def lookup(self, tokens: Sequence[int]) -> int | None:
         return self.item_of.get(tuple(tokens))
+
+    def prefix_mask(self, device: torch.device | str) -> PrefixMask:
+        """The trie as tensors on ``device`` for constrained decoding, built once per device."""
+        from prism.decode.constrain import PrefixMask
+
+        if device not in self._masks:
+            self._masks[device] = PrefixMask(self, device)
+        return self._masks[device]
 
     def lookup_tensor(self, tokens: torch.Tensor) -> torch.Tensor:
         """Items for generated token tuples ``[..., levels]`` on any device, -1 where none
@@ -124,7 +136,12 @@ def generate(
         kwargs["decoder_start_token_id"] = PAD
         skip = 1
     if constrained:
-        kwargs["prefix_allowed_tokens_fn"] = catalog.prefix_allowed_tokens(skip)
+        from transformers import LogitsProcessorList
+
+        from prism.decode.constrain import ConstrainedLogitsProcessor
+
+        processor = ConstrainedLogitsProcessor(catalog.prefix_mask(input_ids.device), skip)
+        kwargs["logits_processor"] = LogitsProcessorList([processor])
     use_amp = half and input_ids.device.type == "cuda"
     with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
         out = model.generate(
