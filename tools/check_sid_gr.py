@@ -99,11 +99,23 @@ def main() -> int:
     args = parser.parse_args()
 
     import torch
-    from gr_inference import PrefillAttention, Qwen3GRModel, TorchSDPAPrefillBackend  # type: ignore[import-not-found]
-    from gr_inference.gr_kernels.attention import GRDecodeAttention  # type: ignore[import-not-found]
+    from gr_inference import (  # type: ignore[import-not-found]
+        PrefillAttention,
+        Qwen3GRModel,
+        TorchSDPAPrefillBackend,
+    )
+    from gr_inference.gr_kernels.attention import (  # type: ignore[import-not-found]
+        GRDecodeAttention,
+    )
     from gr_inference.gr_models import HFCheckpointLoader  # type: ignore[import-not-found]
-    from gr_inference.gr_models.qwen3 import Qwen3GRConfig, materialize_qwen3_checkpoint  # type: ignore[import-not-found]
-    from gr_inference.gr_runtime import GRDecodeEngine, GRGenerationState  # type: ignore[import-not-found]
+    from gr_inference.gr_models.qwen3 import (  # type: ignore[import-not-found]
+        Qwen3GRConfig,
+        materialize_qwen3_checkpoint,
+    )
+    from gr_inference.gr_runtime import (  # type: ignore[import-not-found]
+        GRDecodeEngine,
+        GRGenerationState,
+    )
     from transformers import AutoModelForCausalLM
 
     from prism.bench.metrics import recall_at_k, topk_overlap
