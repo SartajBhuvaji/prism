@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-01
+
 ### Added
 
 - Paper: the decoder-only generator in the method section (architecture, input sequence, why it
