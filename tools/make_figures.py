@@ -360,7 +360,7 @@ def engine_speed(theme: str = "light", out: Path | None = None) -> bool:
     """Throughput against batch size at 128 and 1024 beams, and batch-1 latency, per decoder
     engine on Beauty, with the T5 under generate as a reference, from the Phase 3 run."""
     import matplotlib.pyplot as plt
-    from matplotlib.ticker import FixedLocator, NullLocator
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 
     if not PHASE3.exists():
         print(f"skipping engine_speed: {PHASE3.relative_to(ROOT)} missing")
@@ -429,10 +429,15 @@ def engine_speed(theme: str = "light", out: Path | None = None) -> bool:
                     label="T5, generate",
                 )
                 sizes.update(x)
-            ticks = sorted(sizes)
+            # Powers of 8 rather than the measured sizes, whose labels collide at the top end.
+            ticks = [8**i for i in range(5) if 8**i <= 2 * max(sizes)]
             ax.xaxis.set_major_locator(FixedLocator(ticks))
             ax.xaxis.set_minor_locator(NullLocator())
-            ax.set_xticklabels([str(v) for v in ticks], fontsize=6.5)
+            ax.set_xticklabels([f"{v:,}" for v in ticks], fontsize=6.5)
+            ax.yaxis.set_major_locator(FixedLocator([10, 30, 100, 300, 1000, 3000, 10000]))
+            ax.yaxis.set_minor_locator(NullLocator())
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+            ax.tick_params(axis="y", labelsize=6.5)
             ax.set_xlabel("Batch size (requests)")
             ax.set_title(f"{beams} beams", fontsize=8, color=t["text"])
             ax.grid(True, which="major", linewidth=0.5)
