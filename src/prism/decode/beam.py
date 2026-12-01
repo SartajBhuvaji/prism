@@ -38,9 +38,44 @@ class Catalog:
             for depth in range(len(tokens)):
                 self.children.setdefault(tokens[:depth], []).append(tokens[depth])
         self.children = {k: sorted(set(v)) for k, v in self.children.items()}
+        self._tables: dict[Any, tuple[torch.Tensor, torch.Tensor]] = {}
 
     def lookup(self, tokens: Sequence[int]) -> int | None:
         return self.item_of.get(tuple(tokens))
+
+    def lookup_tensor(self, tokens: torch.Tensor) -> torch.Tensor:
+        """Items for generated token tuples ``[..., levels]`` on any device, -1 where none
+        matches. One ``searchsorted`` over the catalog's packed codes, no Python loop."""
+        import torch
+
+        levels, size = self.vocab.levels, self.vocab.codebook_size
+        table = self._tables.get(tokens.device)
+        if table is None:
+            keys = torch.tensor(list(self.item_of), dtype=torch.long, device=tokens.device)
+            items = torch.tensor(
+                list(self.item_of.values()), dtype=torch.long, device=tokens.device
+            )
+            packed = self._pack(keys)
+            order = packed.argsort()
+            table = self._tables[tokens.device] = (packed[order], items[order])
+        packed_keys, items = table
+        offsets = self.vocab.code_offset + size * torch.arange(levels, device=tokens.device)
+        codes = tokens.long() - offsets
+        known = ((codes >= 0) & (codes < size)).all(-1)
+        packed = self._pack(tokens.long())
+        at = torch.searchsorted(packed_keys, packed).clamp(max=len(packed_keys) - 1)
+        found = known & (packed_keys[at] == packed)
+        return torch.where(found, items[at], -1)
+
+    def _pack(self, tokens: torch.Tensor) -> torch.Tensor:
+        """One integer per token tuple: the codes as digits in base ``codebook_size``."""
+        import torch
+
+        levels, size = self.vocab.levels, self.vocab.codebook_size
+        offsets = self.vocab.code_offset + size * torch.arange(levels, device=tokens.device)
+        codes = (tokens - offsets).clamp(0, size - 1)
+        weights = size ** torch.arange(levels - 1, -1, -1, device=tokens.device)
+        return (codes * weights).sum(-1)
 
     def prefix_allowed_tokens(self, skip: int = 1) -> Callable[[int, torch.Tensor], list[int]]:
         """``skip`` is the number of tokens before the first code: the decoder start token for
