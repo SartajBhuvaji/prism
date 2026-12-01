@@ -12,6 +12,23 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   engines Phase 3 compares can load it. Training, beam search, exact retrieval and `prism bench`
   handle both architectures; a config chooses with `model.arch: qwen3`
   (`configs/decoder-beauty.yaml`, `configs/bench/decoder-smoke.yaml`).
+- `DecoderConfig.dropout`: dropout on the embeddings and each attention and MLP block's output, in
+  training only, as the T5's `dropout_rate`. Qwen3 has attention dropout only, and without more
+  the decoder fits the training set within 10k steps. Configs for all three datasets, with and
+  without it.
+- Decoder checkpoints carry `rope_theta` at the top level of `config.json` as well as under
+  `rope_parameters`: loaders that read the older layout, such as sid-gr-inference, otherwise
+  fall back to a RoPE base of 1e6 without a warning.
+- `tools/check_sid_gr.py` runs a decoder checkpoint in NVIDIA's sid-gr-inference, with decode
+  attention in PyTorch (its kernel is not public), and compares its beams with ours.
+- `docs/experiments/decoder-generator.md` and results on an A100: training
+  (`results/baselines/decoder-*.json`), the sid-gr-inference check
+  (`results/serving/sid_gr_check.json`) and the T5 and decoder benchmarked in one run
+  (`results/bench/decoder.json`, `configs/bench/decoder.yaml`). With dropout, test Recall@10 is
+  0.0541 on Beauty (T5 0.0541), 0.0311 on Sports (0.0321) and 0.0440 on Toys (0.0482).
+  sid-gr-inference returns the same beams as Hugging Face in float32. With `generate`, the
+  decoder serves 2.3-2.9x fewer requests per second than the T5 at the largest batch, because
+  every beam re-reads the user's history.
 
 ## [0.16.5] - 2026-11-30
 

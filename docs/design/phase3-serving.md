@@ -59,6 +59,22 @@ faster than the SGLang beam search branch offline (context 1,000 and 5,000) and 
 requests per second online (context 5,000). Its kernels need SM80 or newer (A100, H100, B200), so
 it does not run on the local RTX 2060.
 
+**Checked on 2026-11-30** (recsys-examples at `bb2569c`, on an A100; `tools/check_sid_gr.py`,
+`results/serving/sid_gr_check.json`):
+
+- The decode attention kernel is not in the public repository. `gr-decode-attention` is a git
+  submodule whose repository is not public, and the only decode backend in the public code is a
+  placeholder. The runtime's speed cannot be measured from the public code.
+- Everything else runs on our checkpoint: loading, prefill, the beam loop and the beam path.
+  With decode attention written in PyTorch to the kernel's contract, it returns the same beam
+  paths as Hugging Face beam search on `decoder-beauty-dropout` in float32 at 128 and 1024 beams
+  (500 Beauty test users), and the same Recall@10 and Recall@all. In bfloat16, its default,
+  98.5-98.9% of paths are shared and recall is unchanged.
+- It reads `rope_theta` from the top level of `config.json` and falls back to Qwen's 1e6 when it
+  is missing. transformers 5 writes it only under `rope_parameters`, so our checkpoints were
+  read with the wrong RoPE base without a warning. Prism's decoder checkpoints now carry it at
+  both places (`prism.models.decoder.save`).
+
 Its `examples/sid_gr` training example is a Megatron-Core decoder, so neither part can load the
 Phase 2 T5 checkpoints. Both can load the Phase 3 decoder-only model if its architecture is
 Qwen3; that is the main reason to choose Qwen3 blocks.
@@ -102,9 +118,11 @@ implementation gets to a dedicated runtime.
   comparable with the T5 baseline.
 - Start with the smallest size that matches the T5 baseline's Recall@10 on Beauty; a larger
   model is only worth its serving cost if it raises recall.
-- Open question: whether `sid-gr-inference` accepts a vocabulary this small and a custom
-  tokenizer without changes. Check this before training at scale, with a randomly initialised
-  Qwen3 of the target shape.
+- `sid-gr-inference` accepts a vocabulary this small (3,026 tokens) and head dimension 32
+  without changes, once `rope_theta` is at the top level of the config (see above).
+- Qwen3 has no dropout outside attention, and without it the decoder fits the training set
+  within 10k steps. Dropout on the embeddings and each block's output, as in the T5, is added in
+  training only; see `docs/experiments/decoder-generator.md`.
 
 ## Order of work
 
