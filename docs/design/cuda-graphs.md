@@ -50,13 +50,53 @@ GPU.
 
 ![Throughput and batch-1 latency per engine](figures/engine_speed_light.png)
 
-From `results/bench/phase3.json` (`configs/bench/phase3.yaml`), on the H100.
+From `results/bench/phase3.json` (`configs/bench/phase3.yaml`): NVIDIA H100 80GB, float16, the
+three dropout decoders and the three T5s, every test user for quality and 2,000 timed requests per
+batch size. The chart shows Beauty. Sports and Toys time within 3% of it for the shared history
+and graph engines, except one point noted below; `generate` varies more between models (up to 19%,
+at 128 beams and batch 512).
 
-## What to measure on the H100
+Batch-1 P50 latency, Beauty:
 
-Batch-1 latency and throughput for `generate`, shared history, and shared history with graphs, at
-128-1024 beams, with the Phase 3 baseline. At large batches the GPU is busy, so graphs are expected
-to add little there; at small batches they should remove most of the host time.
+| Engine | 128 beams | 1024 beams |
+|---|---|---|
+| T5, `generate` | 28.0 ms | 31.8 ms |
+| Decoder, `generate` | 32.8 ms | 39.2 ms |
+| Decoder, shared history | 31.9 ms | 32.5 ms |
+| Decoder, shared history + CUDA graphs | 8.5 ms | 9.9 ms |
+
+Best throughput over batch sizes 1, 8, 32 and the largest that fits, Beauty:
+
+| Engine | 128 beams | 1024 beams |
+|---|---|---|
+| T5, `generate` | 704 req/s (batch 512) | 73 req/s (batch 64) |
+| Decoder, `generate` | 284 req/s (batch 512) | 39 req/s (batch 8) |
+| Decoder, shared history | 4,373 req/s (batch 4,096) | 606 req/s (batch 1,024) |
+| Decoder, shared history + CUDA graphs | 4,405 req/s (batch 4,096) | 538 req/s (batch 32) |
+
+- **Graphs fix batch-size-1 latency.** One request takes 3.9x less time than under `generate` at
+  128 beams and 4.0x less at 1024, and 3.2-3.3x less than the T5 under `generate`. The shared history
+  cache alone does not help at batch 1 (31.9 vs 32.8 ms), as expected: there the host launches
+  set the time.
+- **At small batches graphs also raise throughput:** at batch 32 and 128 beams, 2,013 req/s
+  against 928 for the shared history search without graphs.
+- **At the largest batches graphs add nothing**, as expected: the GPU is busy. At 1024 beams the
+  graph engine fits 512 requests per batch where the eager engine fits 1,024, so its best
+  throughput is lower (538 vs 606 req/s). The graphs captured for the smaller batch sizes keep
+  their memory in the shared pool, which most likely accounts for the difference.
+- **The decoder now out-serves the T5.** Its best engine serves 6.3x the T5's best throughput at
+  128 beams and 8.3x at 1024, at the same Recall@10 on Beauty (0.0541 vs 0.0542).
+- **Quality is unchanged.** On all three decoders, the shared and graph engines give the same
+  Recall@10 as `generate` at every beam width (Beauty 0.0541, Sports 0.0315, Toys 0.0439), and
+  their top 10 overlaps the float32 `generate` top 10 by 0.997, as `generate` in float16 does.
+
+Two caveats on the file:
+
+- The graph engine's `peak_memory_mb` under-reports: the graph's memory pool is allocated during
+  capture, before the harness resets the peak counter. Use the shared history engine's figures for
+  the search's memory.
+- Toys, 256 beams, graph engine at batch 2,048: 1,089 req/s, against 2,289 and 2,318 for Beauty
+  and Sports. It is a single timed batch; not rerun.
 
 ## Not in scope
 
