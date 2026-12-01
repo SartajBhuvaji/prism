@@ -97,6 +97,11 @@ bids: {distribution: lognormal, sigma: 1.0, seed: 0}
 seed: 0
 ```
 
+`speed.max_sequences` optionally caps, per engine, the sequences (requests x beams) one batch may
+hold: listed batch sizes above it are skipped and `max` searches no higher. Engines differ in
+memory, and under WSL running out of GPU memory can kill the process instead of raising an error
+the largest-batch search could catch (`configs/bench/dev-rtx2060.yaml` uses it).
+
 The baseline uses the per-dataset checkpoints. A model has to be benchmarked with exactly the
 semantic IDs it was trained on, and IDs rebuilt from embeddings computed on another GPU can move a
 few items (the v0.2 checkpoints lose about 1% validity that way). Training now saves the IDs in

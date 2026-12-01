@@ -5,6 +5,18 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `prism-graph-fp16` and `prism-graph-fp32` engines: the shared-history search captured as one
+  CUDA graph per batch size, padded prompt length and beam width, with a prefill written from the
+  model's own weights so the whole search can be captured. On the laptop's RTX 2060, batch-1
+  latency at 128 beams falls from about 220 ms to 19 ms with the same beams. Design in
+  `docs/design/cuda-graphs.md`.
+- `speed.max_sequences` in benchmark configs: a per-engine cap on requests x beams per batch.
+- A development benchmark on the RTX 2060 (`configs/bench/dev-rtx2060.yaml`,
+  `results/dev/rtx2060-engines.json`) and its chart, `docs/design/figures/engine_speed_*.png`
+  (`tools/make_figures.py`). Development hardware: the published timings come from the H100.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added
