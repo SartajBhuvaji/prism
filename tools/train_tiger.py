@@ -1,10 +1,12 @@
-"""Train and evaluate a TIGER-style generator from a config file.
+"""Train and evaluate a generator from a config file: TIGER-style T5, or the decoder-only
+model when the config's model section says ``arch: qwen3``.
 
     python tools/train_tiger.py --config configs/tiger-beauty.yaml
+    python tools/train_tiger.py --config configs/decoder-beauty.yaml
 
 Needs the embed extra, the processed Amazon data (tools/prepare_amazon.py) and the semantic IDs
 of the configured tokenizer (tools/train_tokenizer.py). Saves the best checkpoint to
-models/tiger/<name>/ and writes results/baselines/<name>.json: training history, then validation
+models/tiger/<name>/ (models/decoder/<name>/ for the decoder) and writes results/baselines/<name>.json: training history, then validation
 and test metrics on all users with the best checkpoint, both unconstrained (TIGER's setup, invalid
 IDs dropped) and constrained to real items.
 """
@@ -24,7 +26,8 @@ import yaml
 from prism import env as env_module
 from prism.data import amazon
 from prism.decode.beam import Catalog
-from prism.models.tiger import TigerConfig, build_model, count_parameters
+from prism.models.decoder import build, save
+from prism.models.tiger import count_parameters
 from prism.models.vocab import SIDVocab
 from prism.train.examples import evaluation_examples, training_examples
 from prism.train.tiger import TrainConfig, evaluate, train
@@ -63,7 +66,7 @@ def main() -> int:
     vocab = SIDVocab(
         levels=sids.shape[1],
         codebook_size=max(256, int(sids.max()) + 1),
-        user_buckets=model_cfg.pop("user_buckets"),
+        user_buckets=model_cfg["user_buckets"],
     )
     catalog = Catalog(sids, vocab)
     train_cfg = TrainConfig(**cfg["train"], seed=cfg["seed"])
@@ -72,7 +75,7 @@ def main() -> int:
 
     torch.manual_seed(cfg["seed"])
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = build_model(vocab, TigerConfig(**model_cfg)).to(device)
+    model = build(vocab, model_cfg).to(device)
     print(
         f"{cfg['name']}: {count_parameters(model):,} parameters, vocab {vocab.size}, device {device}"
     )
@@ -105,8 +108,9 @@ def main() -> int:
                 f"{key}: recall@5 {m['recall@5']:.4f} recall@10 {m['recall@10']:.4f} ndcg@10 {m['ndcg@10']:.4f} validity {m['validity']:.3f}"
             )
 
-    out_dir = ROOT / "models/tiger" / cfg["name"]
-    model.save_pretrained(out_dir)
+    family = "decoder" if model_cfg.get("arch") == "qwen3" else "tiger"
+    out_dir = ROOT / "models" / family / cfg["name"]
+    save(model, out_dir)
     (out_dir / "prism_config.yaml").write_text(args.config.read_text())
     # The IDs the model was trained on: rebuilding them on another GPU can move a few items.
     np.save(out_dir / "semantic_ids.npy", sids)

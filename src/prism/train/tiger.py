@@ -1,4 +1,4 @@
-"""Training and evaluation loop for the TIGER-style generator.
+"""Training and evaluation loop for the generators: the TIGER-style T5 and the decoder-only model.
 
 Needs the ``embed`` extra (torch, transformers). The learning rate warms up linearly and then
 decays with the inverse square root of the step, the shape of TIGER's schedule. Validation
@@ -20,6 +20,7 @@ from numpy.typing import NDArray
 
 from prism.bench.metrics import ndcg_at_k, recall_at_k
 from prism.decode.beam import Catalog, generate
+from prism.models.decoder import is_decoder_only
 from prism.models.vocab import PAD, SIDVocab
 from prism.train.examples import Example, encode
 
@@ -50,10 +51,19 @@ def _pad(rows: Sequence[Sequence[int]], value: int) -> list[list[int]]:
 
 
 def _batch(
-    pairs: Sequence[tuple[list[int], list[int]]], device: torch.device
+    pairs: Sequence[tuple[list[int], list[int]]], device: torch.device, decoder_only: bool = False
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Input IDs, attention mask and labels. For T5 the input is the source and the labels the
+    target. For a decoder-only model the input is the source followed by the target, and only
+    the target is labelled; the model shifts the labels by one itself."""
     import torch
 
+    if decoder_only:
+        rows = [s + t for s, t in pairs]
+        ids = torch.tensor(_pad(rows, PAD), device=device)
+        mask = torch.tensor(_pad([[1] * len(r) for r in rows], 0), device=device)
+        labels = torch.tensor(_pad([[-100] * len(s) + t for s, t in pairs], -100), device=device)
+        return ids, mask, labels
     sources = torch.tensor(_pad([s for s, _ in pairs], PAD), device=device)
     labels = torch.tensor(_pad([t for _, t in pairs], -100), device=device)
     return sources, (sources != PAD).long(), labels
@@ -114,6 +124,7 @@ def train(
     torch.manual_seed(config.seed)
     rng = np.random.default_rng(config.seed)
     pairs = [encode(e, sids, vocab) for e in train_examples]
+    decoder_only = is_decoder_only(model)
     sample = rng.choice(
         len(valid_examples), min(config.eval_users, len(valid_examples)), replace=False
     )
@@ -142,7 +153,7 @@ def train(
             model.train()
             step_start = time.time()
             sources, mask, labels = _batch(
-                [pairs[j] for j in order[i : i + config.batch_size]], device
+                [pairs[j] for j in order[i : i + config.batch_size]], device, decoder_only
             )
             with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
                 loss = model(input_ids=sources, attention_mask=mask, labels=labels).loss

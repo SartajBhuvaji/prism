@@ -1,0 +1,81 @@
+{
+  "model": "decoder-beauty-dropout",
+  "users": 500,
+  "sid_gr_inference_commit": "bb2569c986250da6b0d63d84ac3dc4c7faf499fa",
+  "decode_attention": "PyTorch implementation of the gr-decode-attention contract",
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "cpu": "AMD EPYC 7J13 64-Core Processor",
+    "cpu_count": 30,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.1",
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "cuda": "12.6",
+    "gpu_driver": "570.148.08",
+    "git_commit": "6b9719fa1b2af3e13e5be9816d94ce6e30de05b5",
+    "git_dirty": false
+  },
+  "runs": [
+    {
+      "beams": 128,
+      "sid_gr_dtype": "float32",
+      "paths_shared": 1.0,
+      "paths_shared_min": 1.0,
+      "top_path_equal": 1.0,
+      "items_overlap@10": 1.0,
+      "items_overlap@all": 0.9971,
+      "recall@10_sid_gr": 0.062,
+      "recall@10_hf": 0.062,
+      "recall@all_sid_gr": 0.212,
+      "recall@all_hf": 0.212,
+      "validity_sid_gr": 0.9858,
+      "validity_hf": 0.9882
+    },
+    {
+      "beams": 128,
+      "sid_gr_dtype": "bfloat16",
+      "paths_shared": 0.9848,
+      "paths_shared_min": 0.9453,
+      "top_path_equal": 0.97,
+      "items_overlap@10": 0.9774,
+      "items_overlap@all": 0.9828,
+      "recall@10_sid_gr": 0.062,
+      "recall@10_hf": 0.062,
+      "recall@all_sid_gr": 0.214,
+      "recall@all_hf": 0.212,
+      "validity_sid_gr": 0.9857,
+      "validity_hf": 0.9882
+    },
+    {
+      "beams": 1024,
+      "sid_gr_dtype": "float32",
+      "paths_shared": 1.0,
+      "paths_shared_min": 1.0,
+      "top_path_equal": 1.0,
+      "items_overlap@10": 1.0,
+      "items_overlap@all": 0.9911,
+      "recall@10_sid_gr": 0.062,
+      "recall@10_hf": 0.062,
+      "recall@all_sid_gr": 0.43,
+      "recall@all_hf": 0.43,
+      "validity_sid_gr": 0.9394,
+      "validity_hf": 0.9468
+    },
+    {
+      "beams": 1024,
+      "sid_gr_dtype": "bfloat16",
+      "paths_shared": 0.9889,
+      "paths_shared_min": 0.9814,
+      "top_path_equal": 0.97,
+      "items_overlap@10": 0.9774,
+      "items_overlap@all": 0.9827,
+      "recall@10_sid_gr": 0.062,
+      "recall@10_hf": 0.062,
+      "recall@all_sid_gr": 0.43,
+      "recall@all_hf": 0.43,
+      "validity_sid_gr": 0.9392,
+      "validity_hf": 0.9468
+    }
+  ]
+}

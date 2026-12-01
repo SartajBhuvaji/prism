@@ -27,7 +27,7 @@ from prism.train.examples import encode, evaluation_examples
 
 def _load(name: str, models_dir: Path, data_dir: Path) -> dict[str, Any]:
     import torch
-    from transformers import T5ForConditionalGeneration
+    from transformers import AutoConfig, AutoModelForCausalLM, AutoModelForSeq2SeqLM
 
     checkpoint = models_dir / name
     cfg = yaml.safe_load((checkpoint / "prism_config.yaml").read_text())
@@ -37,7 +37,9 @@ def _load(name: str, models_dir: Path, data_dir: Path) -> dict[str, Any]:
     else:
         sids, source = np.load(dataset / "semantic_ids" / f"{cfg['tokenizer']}.npy"), "data"
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = T5ForConditionalGeneration.from_pretrained(checkpoint).to(device).eval()
+    seq2seq = AutoConfig.from_pretrained(checkpoint).is_encoder_decoder
+    auto = AutoModelForSeq2SeqLM if seq2seq else AutoModelForCausalLM
+    model = auto.from_pretrained(checkpoint).to(device).eval()
     # The vocabulary is 2 special tokens, the user tokens, then one block of codes per level; read
     # the block size back from the checkpoint rather than guessing it.
     users = cfg["model"]["user_buckets"]
