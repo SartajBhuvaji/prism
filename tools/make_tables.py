@@ -386,6 +386,7 @@ def _generator_numbers() -> dict[str, str]:
         "FullCollision": f"{products_report['training_content']['collisions']['collision_rate']:.2f}",
         "FullLargestGroup": fmt(products_report["training_content"]["collisions"]["largest_group"]),
         "GeneratorParams": f"{_baseline('tiger-beauty')['parameters'] / 1e6:.2f}",
+        "DecoderParams": f"{_baseline('decoder-beauty-dropout')['parameters'] / 1e6:.2f}",
         "PurityOne": _pct(codes["purity"]["1"]),
         "PurityTwo": _pct(codes["purity"]["2"]),
         "PurityThree": _pct(codes["purity"]["3"]),
@@ -396,7 +397,7 @@ def _generator_numbers() -> dict[str, str]:
         "ReproSportsShort": f"{_baseline('tiger-sports')['test_unconstrained']['recall@10']:.4f}",
         "ReproToys": f"{_baseline('tiger-toys')['test_unconstrained']['recall@10']:.4f}",
         "BroadMillions": f"{broad['training_content']['items'] / 1e6:.1f}",
-        "ValidityMin": f"{min(_baseline(p.stem)['test_unconstrained']['validity'] for p in (ROOT / 'results/baselines').glob('*.json')) * 100:.1f}",
+        "ValidityMin": f"{min(_baseline(p.stem)['test_unconstrained']['validity'] for p in (ROOT / 'results/baselines').glob('tiger-*.json')) * 100:.1f}",
     }
 
 
