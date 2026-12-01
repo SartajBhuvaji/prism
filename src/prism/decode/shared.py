@@ -15,10 +15,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from prism.decode.beam import left_align
-from prism.models.vocab import EOS
+from prism.models.vocab import EOS, PAD
 
 if TYPE_CHECKING:
     import torch
+    from torch.cuda import _POOL_HANDLE
     from transformers import PreTrainedModel
 
 
@@ -57,6 +58,7 @@ def _search(
     attention_mask: torch.Tensor,
     levels: int,
     beams: int,
+    own_prefill: bool = False,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     import torch
 
@@ -65,22 +67,26 @@ def _search(
     dtype = torch.get_autocast_dtype("cuda") if torch.is_autocast_enabled("cuda") else torch.float32
     ids, mask = left_align(input_ids, attention_mask)
     batch = ids.shape[0]
-    # Positions count from each row's first real token, as in ``generate``.
-    out = core(
-        input_ids=ids,
-        attention_mask=mask,
-        position_ids=(mask.cumsum(-1) - 1).clamp(min=0),
-        use_cache=True,
-    )
-    # [B, kv, P, d] per layer. Under autocast the cache comes out in float32: cast it once here,
-    # not in every layer at every step.
-    history = [(layer.keys.to(dtype), layer.values.to(dtype)) for layer in out.cache.layers]
+    if own_prefill:
+        history, last = _prefill(model, ids, mask, dtype)
+    else:
+        # Positions count from each row's first real token, as in ``generate``.
+        out = core(
+            input_ids=ids,
+            attention_mask=mask,
+            position_ids=(mask.cumsum(-1) - 1).clamp(min=0),
+            use_cache=True,
+        )
+        # [B, kv, P, d] per layer. Under autocast the cache comes out in float32: cast it once
+        # here, not in every layer at every step.
+        history = [(layer.keys.to(dtype), layer.values.to(dtype)) for layer in out.cache.layers]
+        last = out.last_hidden_state[:, -1]
     # Padding of the history as an additive bias, [B, 1, 1, P]: broadcasts over kv heads and rows.
     bias = torch.zeros(mask.shape, dtype=dtype, device=mask.device)
     bias = bias.masked_fill(mask == 0, float("-inf"))[:, None, None, :]
     lengths = mask.sum(-1)
 
-    logp = torch.log_softmax(model.lm_head(out.last_hidden_state[:, -1]), -1, dtype=torch.float32)
+    logp = torch.log_softmax(model.lm_head(last), -1, dtype=torch.float32)
     vocab_size = logp.shape[-1]
     scores, first = logp.topk(min(beams, vocab_size), dim=-1)  # [B, W]
     codes = first[:, :, None]
@@ -130,6 +136,46 @@ def _search(
     return _take(codes, order), scores.gather(1, order)
 
 
+def _prefill(
+    model: PreTrainedModel, ids: torch.Tensor, mask: torch.Tensor, dtype: torch.dtype
+) -> tuple[list[tuple[torch.Tensor, torch.Tensor]], torch.Tensor]:
+    """The history's forward pass from the model's own weights, the same computation as
+    Hugging Face's but without its mask building, which can synchronise with the host and so
+    cannot be captured in a CUDA graph. Returns each layer's keys and values ``[B, kv, P, d]``
+    and the last position's final hidden state."""
+    import torch
+
+    core = model.model
+    batch, length = ids.shape
+    head_dim = core.layers[0].self_attn.head_dim
+    kv_heads = model.config.num_key_value_heads
+    hidden = core.embed_tokens(ids)
+    cos, sin = core.rotary_emb(hidden, (mask.cumsum(-1) - 1).clamp(min=0))
+    cos, sin = cos.to(dtype)[:, :, None, :], sin.to(dtype)[:, :, None, :]  # [B, P, 1, d]
+    # Causal attention over real tokens. A padding position attends to itself only, so no row
+    # is empty; padding is masked out of every later use of the cache.
+    eye = torch.eye(length, dtype=torch.bool, device=ids.device)
+    allowed = (eye.cumsum(0).bool() & mask.bool()[:, None, :]) | eye  # [B, P, P]
+    history = []
+    for layer in core.layers:
+        attn = layer.self_attn
+        x = layer.input_layernorm(hidden)
+        q = attn.q_norm(attn.q_proj(x).view(batch, length, -1, head_dim)).to(dtype)
+        k = attn.k_norm(attn.k_proj(x).view(batch, length, kv_heads, head_dim)).to(dtype)
+        v = attn.v_proj(x).view(batch, length, kv_heads, head_dim).to(dtype)
+        q = (q * cos + _rotate_half(q) * sin).transpose(1, 2)  # [B, heads, P, d]
+        k = (k * cos + _rotate_half(k) * sin).transpose(1, 2).contiguous()
+        v = v.transpose(1, 2).contiguous()
+        history.append((k, v))
+        with torch.autocast("cuda", enabled=False):
+            o = torch.nn.functional.scaled_dot_product_attention(
+                q, k, v, attn_mask=allowed[:, None], scale=attn.scaling, enable_gqa=True
+            )
+        hidden = hidden + attn.o_proj(o.transpose(1, 2).reshape(batch, length, -1))
+        hidden = hidden + layer.mlp(layer.post_attention_layernorm(hidden))
+    return history, core.norm(hidden[:, -1])
+
+
 def _attend(
     q: torch.Tensor,
     history: tuple[torch.Tensor, torch.Tensor],
@@ -172,3 +218,86 @@ def _take(x: torch.Tensor, index: torch.Tensor) -> torch.Tensor:
     """Rows of ``x`` along dim 1 (beams) picked by ``index`` ``[B, W]``."""
     shape = (*index.shape, *x.shape[2:])
     return x.gather(1, index.view(*index.shape, *[1] * (x.dim() - 2)).expand(shape))
+
+
+class GraphedSearch:
+    """The whole search (prefill, every decode step and pruning) captured as one CUDA graph per
+    batch size, padded prompt length and beam width, and replayed.
+
+    Without graphs, a search launches about a thousand small kernels from Python, and at small
+    batches that launch time, not the GPU, sets the latency. Prompts are padded on the right to a
+    multiple of ``bucket`` tokens so that a few graphs cover every batch; ``left_align`` moves the
+    padding to the left as before. On a CPU the same search runs without a graph.
+    """
+
+    def __init__(
+        self, model: PreTrainedModel, levels: int, half: bool = True, bucket: int = 16
+    ) -> None:
+        self.model = model
+        self.levels = levels
+        self.half = half
+        self.bucket = bucket
+        self.graphs: dict[tuple[int, int, int], _Graph] = {}
+        self.pool: _POOL_HANDLE | None = None  # one memory pool shared by all graphs
+
+    def __call__(
+        self, input_ids: torch.Tensor, attention_mask: torch.Tensor, beams: int
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        import torch
+
+        batch, length = input_ids.shape
+        padded = -(-length // self.bucket) * self.bucket
+        ids = torch.nn.functional.pad(input_ids, (0, padded - length), value=PAD)
+        mask = torch.nn.functional.pad(attention_mask, (0, padded - length), value=0)
+        if not ids.is_cuda:
+            with torch.inference_mode():
+                return _search(self.model, ids, mask, self.levels, beams, own_prefill=True)
+        key = (batch, padded, beams)
+        graph = self.graphs.get(key) or self._capture(key, ids.device)
+        with torch.inference_mode():
+            graph.ids.copy_(ids)
+            graph.mask.copy_(mask)
+            graph.graph.replay()
+            return graph.codes.clone(), graph.scores.clone()
+
+    def _capture(self, key: tuple[int, int, int], device: torch.device) -> _Graph:
+        import torch
+
+        batch, length, beams = key
+        with torch.inference_mode():
+            ids = torch.full((batch, length), EOS, dtype=torch.long, device=device)
+            mask = torch.ones((batch, length), dtype=torch.long, device=device)
+
+            def run() -> tuple[torch.Tensor, torch.Tensor]:
+                # The autocast weight cache must be off while capturing.
+                with torch.autocast(
+                    "cuda", dtype=torch.float16, enabled=self.half, cache_enabled=False
+                ):
+                    return _search(self.model, ids, mask, self.levels, beams, own_prefill=True)
+
+            # Warm up on a side stream (library handles and workspaces), then capture.
+            stream = torch.cuda.Stream(device)  # type: ignore[no-untyped-call]
+            stream.wait_stream(torch.cuda.current_stream(device))
+            with torch.cuda.stream(stream):
+                for _ in range(2):
+                    run()
+            torch.cuda.current_stream(device).wait_stream(stream)
+            if self.pool is None:
+                self.pool = torch.cuda.graph_pool_handle()
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph, pool=self.pool):
+                codes, scores = run()
+        self.graphs[key] = _Graph(graph, ids, mask, codes, scores)
+        return self.graphs[key]
+
+
+class _Graph:
+    def __init__(
+        self,
+        graph: torch.cuda.CUDAGraph,
+        ids: torch.Tensor,
+        mask: torch.Tensor,
+        codes: torch.Tensor,
+        scores: torch.Tensor,
+    ) -> None:
+        self.graph, self.ids, self.mask, self.codes, self.scores = graph, ids, mask, codes, scores
