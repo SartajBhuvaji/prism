@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
 ### Added
 
 - `prism-shared-fp16` and `prism-shared-fp32` engines (`prism.decode.shared`): beam search for the
