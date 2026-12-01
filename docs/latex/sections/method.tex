@@ -92,7 +92,26 @@ The Phase 2 generator is a TIGER-style encoder-decoder (\cref{sec:setup-models})
 reads a user's history as a sequence of semantic IDs, and the decoder writes the next item's ID
 one code at a time. Retrieval is therefore beam search over IDs: each beam is a partial ID, and
 each finished beam is a candidate item.
-% TODO (phase 3): decoder-only model.
+
+The Phase 3 generator is decoder-only, because the serving engines Phase 3 compares load
+decoder-only language models and do not run beam search over an encoder-decoder. It is built
+from Qwen3 blocks: 8 layers of width 192, 6 query heads and 2 key-value heads of width 32, and a
+feed-forward layer of width 768, which gives \DecoderParams{} million parameters, about the size
+of the encoder-decoder. It uses the same vocabulary. Its sequence is the encoder's input (the
+user token, the history's IDs and the end token) followed by the next item's ID and the end
+token, and the loss covers only that target.
+% TODO: cite the Qwen3 technical report once it has a notes file.
+
+Qwen3 applies dropout only to attention weights. Trained that way, the model fits the training
+set early, and its validation recall falls long before training ends. We add dropout 0.1, the
+encoder-decoder's rate, to the token embeddings and to the output of each attention and
+feed-forward block. It is applied in training only, so the saved checkpoint is a standard Qwen3
+model that the engines load unchanged.
+
+Beam search is the same as for the encoder-decoder, with one difference that matters for
+serving. The history is now part of the sequence each beam extends, so an engine that copies the
+sequence to every beam processes the history, and stores its key-value cache, once per beam
+instead of once per request (\cref{sec:method-serving}).
 
 \subsection{Constrained beam search}
 \label{sec:method-constrained}

@@ -5,6 +5,17 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Paper: the decoder-only generator in the method section (architecture, input sequence, why it
+  needs training-only dropout, and why the history costs once per beam when an engine copies the
+  sequence). Numbers and timings follow with the Phase 3 baseline on an H100.
+
+### Fixed
+
+- `tools/make_tables.py`: the paper's minimum validity counts the Phase 2 T5 runs only. It read
+  every file in `results/baselines/`, so the decoder runs would have moved it from 99.9% to 98.4%.
+
 ## [0.17.0] - 2026-12-01
 
 ### Added
