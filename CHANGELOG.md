@@ -5,6 +5,17 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `prism-shared-fp16` and `prism-shared-fp32` engines (`prism.decode.shared`): beam search for the
+  decoder-only generator that runs each request's history once and shares its KV cache across
+  beams, instead of copying the history to every beam as `generate` does. Beams are ranked by the
+  summed log-probability of the codes and the end token, the exact retrieval score. Design and
+  checks in `docs/design/shared-history-kv.md`. On the laptop's RTX 2060 with the Beauty decoder
+  it serves 13-16x the requests per second of `hf-generate-fp16` at 128 and at 1024 beams, and
+  needs about 17x less memory at the same batch size; timed results come from the H100.
+- `Catalog.lookup_tensor`: maps generated codes to items on the GPU in one `searchsorted`.
+
 ## [0.17.1] - 2026-12-01
 
 ### Added
