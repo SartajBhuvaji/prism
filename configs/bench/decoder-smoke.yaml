@@ -4,7 +4,7 @@ name: decoder-smoke
 out: runs/bench/decoder-smoke.json
 models_dir: models/decoder
 models: [decoder-beauty-dropout]
-engines: [hf-generate-fp16, prism-shared-fp16]
+engines: [hf-generate-fp16, prism-shared-fp16, prism-graph-fp16]
 reference: hf-generate-fp32
 beams: [16, 64]
 ks: [5, 10, all]

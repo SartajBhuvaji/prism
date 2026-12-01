@@ -140,3 +140,43 @@ def test_tensor_lookup_matches_the_dictionary() -> None:
     rows += [[EOS, 1, 2], [PAD, PAD, PAD], [VOCAB.size - 1] * 3, [VOCAB.code_offset] * 3]
     got = catalog.lookup_tensor(torch.tensor(rows).view(2, -1, 3)).view(-1).tolist()
     assert got == [-1 if catalog.lookup(r) is None else catalog.lookup(r) for r in rows]
+
+
+def test_own_prefill_matches_the_hugging_face_prefill() -> None:
+    torch = pytest.importorskip("torch")
+    from prism.decode.shared import _search
+
+    model = tiny_decoder(4)
+    short = [4, 9, 14, 17, EOS]
+    long = [2, 7, 12, 15, 8, 13, 16, 9, 14, 17, EOS]
+    batch = torch.tensor([short + [PAD] * (len(long) - len(short)), long])
+    mask = (batch != PAD).long()
+    with torch.inference_mode():
+        want = _search(model, batch, mask, 3, 6)
+        got = _search(model, batch, mask, 3, 6, own_prefill=True)
+    assert got[0].tolist() == want[0].tolist()
+    torch.testing.assert_close(got[1], want[1], rtol=1e-5, atol=1e-5)
+
+
+def test_graphed_search_pads_prompts_without_changing_beams() -> None:
+    torch = pytest.importorskip("torch")
+    from prism.decode.shared import GraphedSearch, shared_beam_search
+
+    model = tiny_decoder(5)
+    ids = torch.tensor([[3, 7, 12, 15, 9, 13, 16, EOS], [PAD, PAD, 4, 9, 14, 17, 2, EOS]])
+    mask = (ids != PAD).long()
+    want = shared_beam_search(model, ids, mask, 3, 8, half=False)
+    devices = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
+    for device in devices:
+        search = GraphedSearch(model.to(device), 3, half=False, prompt=16)
+        for _ in range(2):  # the second call on CUDA replays the captured graph
+            codes, scores = search(ids.to(device), mask.to(device), 8)
+            assert codes.tolist() == want[0].tolist()
+            torch.testing.assert_close(scores.cpu(), want[1], rtol=1e-4, atol=1e-4)
+        # A batch of another width pads to the same length and replays the same graph.
+        wide = torch.nn.functional.pad(ids, (0, 3), value=PAD)
+        got = search(wide.to(device), (wide != PAD).long().to(device), 8)
+        assert got[0].tolist() == want[0].tolist()
+        if device == "cuda":
+            assert len(search.graphs) == 1
+    model.cpu()

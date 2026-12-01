@@ -5,6 +5,25 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `prism-graph-fp16` and `prism-graph-fp32` engines: the shared-history search captured as one
+  CUDA graph per batch size and beam width, with a prefill written from the
+  model's own weights so the whole search can be captured. Every prompt is padded to one
+  length, so serving never captures. Design in `docs/design/cuda-graphs.md`. On an H100 with the
+  Beauty decoder, one request takes 8.5 ms at 128 beams and 9.9 ms at 1024, against 32.8 and
+  39.2 ms under `hf-generate-fp16`, at the same Recall@10.
+- Phase 3 benchmark on an H100 (`configs/bench/phase3.yaml`, `results/bench/phase3.json`): the
+  three T5s under `generate` and the three dropout decoders under `generate`, shared history and
+  CUDA graphs, at 128-1024 beams, every test user. The decoder's best engine serves 6.3x the
+  T5's best throughput at 128 beams and 8.3x at 1024. Chart in
+  `docs/design/figures/engine_speed_{light,dark}.png`, drawn by `tools/make_figures.py`.
+- `speed.max_sequences` in benchmark configs: a per-engine cap on requests x beams per batch.
+- `configs/bench/dev-rtx2060.yaml`: the decoder engines side by side on the laptop's RTX 2060, for
+  development only (its timings vary up to 3x between runs under WSL).
+- Engines that cannot run a model (the decoder-only engines on a T5) are skipped, so one benchmark
+  config can cover both architectures.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

@@ -13,13 +13,17 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from prism.decode.beam import Catalog, generate
-from prism.decode.shared import shared_beam_search
+from prism.decode.shared import GraphedSearch, shared_beam_search
 from prism.models.decoder import is_decoder_only
 from prism.models.vocab import PAD
 
 if TYPE_CHECKING:
     import torch
     from transformers import PreTrainedModel
+
+
+class UnsupportedModel(ValueError):
+    """The engine cannot run this kind of model (for example a decoder-only engine and a T5)."""
 
 
 @dataclass
@@ -55,22 +59,31 @@ class HFGenerate:
 
 class SharedHistory:
     """Beam search with the history's KV cache stored once per request, not once per beam
-    (``prism.decode.shared``). Decoder-only models; unconstrained, invalid IDs dropped."""
+    (``prism.decode.shared``), optionally captured as CUDA graphs. Decoder-only models;
+    unconstrained, invalid IDs dropped."""
 
-    def __init__(self, model: PreTrainedModel, catalog: Catalog, half: bool, name: str) -> None:
+    def __init__(
+        self, model: PreTrainedModel, catalog: Catalog, half: bool, name: str, graphs: bool = False
+    ) -> None:
         if not is_decoder_only(model):
-            raise ValueError(f"{name} needs a decoder-only model")
+            raise UnsupportedModel(f"{name} needs a decoder-only model")
         self.model = model.eval()
         self.catalog = catalog
         self.half = half
         self.name = name
+        # With ``graphs``, the whole search is one CUDA graph per batch shape (technique 3).
+        self.graphed = GraphedSearch(model, catalog.vocab.levels, half) if graphs else None
 
     def retrieve(self, input_ids: torch.Tensor, beams: int, top_k: int) -> Retrieval:
         device = next(self.model.parameters()).device
         ids = input_ids.to(device)
-        codes, _ = shared_beam_search(
-            self.model, ids, (ids != PAD).long(), self.catalog.vocab.levels, beams, self.half
-        )
+        mask = (ids != PAD).long()
+        if self.graphed is not None:
+            codes, _ = self.graphed(ids, mask, beams)
+        else:
+            codes, _ = shared_beam_search(
+                self.model, ids, mask, self.catalog.vocab.levels, beams, self.half
+            )
         # Items on the GPU in one lookup; only the per-row de-duplication runs in Python.
         items = self.catalog.lookup_tensor(codes)  # [B, W], -1 where no item matches
         valid = int((items >= 0).sum())
@@ -88,6 +101,12 @@ ENGINES: dict[str, Callable[[PreTrainedModel, Catalog], Engine]] = {
     ),
     "prism-shared-fp32": lambda model, catalog: SharedHistory(
         model, catalog, False, "prism-shared-fp32"
+    ),
+    "prism-graph-fp16": lambda model, catalog: SharedHistory(
+        model, catalog, True, "prism-graph-fp16", graphs=True
+    ),
+    "prism-graph-fp32": lambda model, catalog: SharedHistory(
+        model, catalog, False, "prism-graph-fp32", graphs=True
     ),
 }
 

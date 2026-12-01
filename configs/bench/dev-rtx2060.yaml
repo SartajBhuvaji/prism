@@ -1,0 +1,29 @@
+# Development run on the laptop's RTX 2060 (6 GB, under WSL): the decoder engines side by side,
+# to see each technique's effect while it is built. Not comparable with the H100 results, which
+# are the published timings. Kernel launches are slow under WSL, so batch-1 latency here
+# overstates what CUDA graphs save on a server.
+name: dev-rtx2060
+out: results/dev/rtx2060-engines.json
+models_dir: models/decoder
+models: [decoder-beauty-dropout]
+engines: [hf-generate-fp16, prism-shared-fp16, prism-graph-fp16]
+reference: hf-generate-fp32
+beams: [128, 1024]
+ks: [10, all]
+quality:
+  users: 1000
+  reference_users: 300
+  exact_users: 0
+  batch_sequences: 4096
+speed:
+  requests: 300
+  warmup: 20
+  batch_sizes: [1, 2, 4, 8, 32, 64, 256]
+  # generate needs 3.5 GB for 4096 sequences; more does not fit in 6 GB.
+  max_sequences: {hf-generate-fp16: 4096, prism-shared-fp16: 32768, prism-graph-fp16: 32768}
+  p99_min_tail: 10
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0
