@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-02
+
 ### Added
 
 - `tools/hf_upload_tiger.py` and `model_cards/tiger.md`: stage a baseline generator for Hugging
