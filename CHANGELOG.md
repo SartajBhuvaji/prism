@@ -14,6 +14,10 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   (`hf-generate-constrained-fp16/fp32`) and with the shared history cache and CUDA graphs
   (`prism-shared-constrained-fp16`, `prism-graph-constrained-fp16`). Every beam ends on a real
   item. Design in `docs/design/constrained-decoding.md`.
+- `prism bench --jobs N`: runs the quality passes, which time nothing, of N models at once on
+  the same GPU, each in its own process, then times every model alone as before. Parallel quality
+  passes give the same numbers as serial ones (tested). On the H100 the quality passes were 2.7 of
+  the Phase 3 benchmark's 4.4 hours. `--stage quality` and `--model` run part of a config.
 
 ## [0.20.0] - 2026-12-02
 

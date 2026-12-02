@@ -108,6 +108,19 @@ few items (the v0.2 checkpoints lose about 1% validity that way). Training now s
 the checkpoint as `semantic_ids.npy`, and the harness prefers them, so later checkpoints can be
 benchmarked anywhere.
 
+### Running quality passes in parallel
+
+Quality is most of a run: on the H100, 2.7 of the Phase 3 benchmark's 4.4 hours, and these small
+models leave most of the GPU idle while Python launches their kernels. Nothing in a quality pass
+is timed, so `prism bench --jobs N` runs the quality stage (the exact search and every engine's
+quality pass) of N models at once, each in its own process on the same GPU, with the CPU cores
+split between them. It then times every model alone, one after another, in one process, so the
+speed numbers are measured as before. A process sees the same inputs in the same batches as a
+serial run, so its quality numbers are the same (a test checks this). Each model's quality
+results go to `runs/bench/<name>-quality/`, so a rerun at the same commit skips the finished ones;
+a model whose process fails, most likely out of GPU memory, is run again alone. The results file
+records `quality_jobs`.
+
 Results go to `results/bench/<name>.json`, one entry per (model, engine, beam). A table script
 writes the README table and the paper table, and the figure is recall over every returned
 candidate against throughput across beam widths, one line per model. That is the one chart
