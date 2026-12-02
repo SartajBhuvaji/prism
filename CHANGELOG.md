@@ -16,8 +16,15 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   item. Design in `docs/design/constrained-decoding.md`.
 - `prism bench --jobs N`: runs the quality passes, which time nothing, of N models at once on
   the same GPU, each in its own process, then times every model alone as before. Parallel quality
-  passes give the same numbers as serial ones (tested). On the H100 the quality passes were 2.7 of
-  the Phase 3 benchmark's 4.4 hours. `--stage quality` and `--model` run part of a config.
+  passes give the same numbers as serial ones (tested). In the constrained run it saved little
+  (2.5 hours against 2.7 serial): one pass of 16,384 sequences already keeps an H100 98% busy.
+  `--stage quality` and `--model` run part of a config.
+- Constrained decoding benchmark on an H100 (`configs/bench/phase3-constrained.yaml`,
+  `results/bench/phase3-constrained.json`, runbook `docs/experiments/phase3-constrained.md`).
+  Validity is 1.0 everywhere and Recall@10 is unchanged; Recall@all at 1024 beams rises most
+  where validity was lowest (Toys decoder 0.3956 to 0.4053). Under CUDA graphs it costs nothing
+  measurable (Beauty decoder batch-1 P50 7.9 ms at 128 beams); without graphs it adds 2-4 ms per
+  request at batch 1.
 
 ## [0.20.0] - 2026-12-02
 

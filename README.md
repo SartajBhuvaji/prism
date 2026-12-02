@@ -31,9 +31,11 @@ The tokenizer, a baseline generator and the benchmark harness are done:
 - `prism bench` measures recall, overlap with exact retrieval, P50/P99 latency, throughput and
   memory for any engine behind one interface. The first engine is Hugging Face `generate`.
 
-Phase 3 is under way: a decoder-only generator, a shared history KV cache and CUDA graphs are
-done (`docs/design/`). On an H100 the decoder serves one request in about 9 ms, against 33-39 ms
-under `generate`, at the same recall (`results/bench/phase3.json`).
+Phase 3 is under way: a decoder-only generator, a shared history KV cache, CUDA graphs and
+constrained decoding on the GPU are done (`docs/design/`). On an H100 the decoder serves one
+request in about 9 ms, against 33-39 ms under `generate`, at the same recall
+(`results/bench/phase3.json`). Constrained to real items, every beam it returns is an item, at no
+measurable cost (`results/bench/phase3-constrained.json`).
 
 ## Baseline benchmark
 

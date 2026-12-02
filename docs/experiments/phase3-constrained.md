@@ -110,3 +110,27 @@ that is part of the point; it is not a failure.
   copies of the files under `runs/`, with local paths replaced by `~`. They are removed before the branch is merged.
 
 Nothing under `data/`, `models/` or `runs/`.
+
+## Results
+
+Run on an H100 80GB HBM3 (driver 580.196.07) at commit `0b6906b`, 2026-12-02, 3.9 hours:
+the quality stage with `--jobs 3` took 2 h 28 min and the timing 1 h 27 min. No model needed
+`--resume` or a rerun. What the numbers say is in `docs/design/constrained-decoding.md`.
+
+Every check passed except one cell of one check. Recall@all with the constraint was at least the
+unconstrained value in 23 of 24 cells; at 128 beams the Beauty T5 gave 0.2196 against 0.2200, 9
+of 22,363 users. The check assumed the constraint can only add candidates. It does not hold
+strictly: the constraint changes which partial beams survive, so another valid item can push out
+one the unconstrained search kept. Everything else: validity 1.0 in every row, Recall@10
+unchanged to four decimals, the shared and graph engines equal to constrained `generate`,
+`overlap@10_reference` at least 0.996, graph batch-1 P50 at 128 beams 7.8-7.9 ms, and constrained
+`generate` at batch 1 29.6-29.8 ms on the T5s and 36.4-36.6 ms on the decoders. The serial and
+`--jobs 2` smoke runs gave the same quality numbers.
+
+`--jobs 3` saved less than expected. The serial quality stage of the unconstrained run took 2.7
+hours; this one took 2.5. GPU utilization during the quality stage averaged 98% (54% of memory
+bandwidth), with up to 70 GB of the 80 GB in use: a quality pass of 16,384 sequences already keeps
+the GPU busy, so three at once mostly take turns. Parallel passes can only help where one pass
+leaves the GPU idle. The 47 out-of-memory warnings in
+the log come from the largest-batch search during timing, which probes 4,096 requests and backs
+off; they are expected.
