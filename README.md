@@ -26,11 +26,14 @@ The tokenizer, a baseline generator and the benchmark harness are done:
   Face as [`sartajbhuvaji/prism-ads-semantic-id-tokenizer`](https://huggingface.co/sartajbhuvaji/prism-ads-semantic-id-tokenizer).
 - TIGER-style generators (a 4.85M-parameter T5) on the Amazon 2014 Beauty, Sports and Toys
   benchmarks. On Beauty and Toys they match an independent reproduction of TIGER
-  (`results/baselines/`).
+  (`results/baselines/`). The checkpoints are on Hugging Face, private for now:
+  `sartajbhuvaji/prism-tiger-{beauty,sports,toys}`.
 - `prism bench` measures recall, overlap with exact retrieval, P50/P99 latency, throughput and
   memory for any engine behind one interface. The first engine is Hugging Face `generate`.
 
-Next: a decoder-only generator, and serving techniques measured against this baseline.
+Phase 3 is under way: a decoder-only generator, a shared history KV cache and CUDA graphs are
+done (`docs/design/`). On an H100 the decoder serves one request in about 9 ms, against 33-39 ms
+under `generate`, at the same recall (`results/bench/phase3.json`).
 
 ## Baseline benchmark
 

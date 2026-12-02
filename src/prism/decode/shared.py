@@ -286,7 +286,7 @@ class GraphedSearch:
                     return _search(self.model, ids, mask, self.levels, beams, own_prefill=True)
 
             # Warm up on a side stream (library handles and workspaces), then capture.
-            stream = torch.cuda.Stream(device)  # type: ignore[no-untyped-call]
+            stream = torch.cuda.Stream(device)  # type: ignore[no-untyped-call, unused-ignore]
             stream.wait_stream(torch.cuda.current_stream(device))
             with torch.cuda.stream(stream):
                 for _ in range(2):
