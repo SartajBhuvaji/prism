@@ -1,0 +1,25 @@
+# The constrained engines through the whole harness in a few minutes, on one T5 and one decoder.
+# Numbers are not published.
+name: phase3-constrained-smoke
+out: runs/bench/phase3-constrained-smoke.json
+models_dir: models
+models: [tiger/tiger-beauty, decoder/decoder-beauty-dropout]
+engines: [hf-generate-constrained-fp16, prism-shared-constrained-fp16, prism-graph-constrained-fp16]
+reference: hf-generate-constrained-fp32
+beams: [16, 64]
+ks: [5, 10, all]
+quality:
+  users: 300
+  reference_users: 100
+  exact_users: 30
+  batch_sequences: 4096
+speed:
+  requests: 40
+  warmup: 8
+  batch_sizes: [1, 8, max]
+  max_batch: 64
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0
