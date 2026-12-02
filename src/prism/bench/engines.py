@@ -40,30 +40,52 @@ class Engine(Protocol):
 
 
 class HFGenerate:
-    """Plain beam search with Hugging Face ``generate``, unconstrained, invalid IDs dropped."""
+    """Beam search with Hugging Face ``generate``. Unconstrained, invalid IDs dropped; or
+    constrained to real items by a GPU logits processor (technique 1 on its own)."""
 
-    def __init__(self, model: PreTrainedModel, catalog: Catalog, half: bool, name: str) -> None:
+    def __init__(
+        self,
+        model: PreTrainedModel,
+        catalog: Catalog,
+        half: bool,
+        name: str,
+        constrained: bool = False,
+    ) -> None:
         self.model = model.eval()
         self.catalog = catalog
         self.half = half
         self.name = name
+        self.constrained = constrained
 
     def retrieve(self, input_ids: torch.Tensor, beams: int, top_k: int) -> Retrieval:
         device = next(self.model.parameters()).device
         ids = input_ids.to(device)
         ranked, valid, total = generate(
-            self.model, ids, (ids != PAD).long(), self.catalog, beams, top_k, half=self.half
+            self.model,
+            ids,
+            (ids != PAD).long(),
+            self.catalog,
+            beams,
+            top_k,
+            constrained=self.constrained,
+            half=self.half,
         )
         return Retrieval(ranked, valid, total)
 
 
 class SharedHistory:
     """Beam search with the history's KV cache stored once per request, not once per beam
-    (``prism.decode.shared``), optionally captured as CUDA graphs. Decoder-only models;
-    unconstrained, invalid IDs dropped."""
+    (``prism.decode.shared``; technique 2), optionally constrained to real items (technique 1)
+    and captured as CUDA graphs (technique 3). Decoder-only models; invalid IDs dropped."""
 
     def __init__(
-        self, model: PreTrainedModel, catalog: Catalog, half: bool, name: str, graphs: bool = False
+        self,
+        model: PreTrainedModel,
+        catalog: Catalog,
+        half: bool,
+        name: str,
+        graphs: bool = False,
+        constrained: bool = False,
     ) -> None:
         if not is_decoder_only(model):
             raise UnsupportedModel(f"{name} needs a decoder-only model")
@@ -71,21 +93,33 @@ class SharedHistory:
         self.catalog = catalog
         self.half = half
         self.name = name
-        # With ``graphs``, the whole search is one CUDA graph per batch shape (technique 3).
-        self.graphed = GraphedSearch(model, catalog.vocab.levels, half) if graphs else None
+        device = next(model.parameters()).device
+        self.constraint = catalog.prefix_mask(device) if constrained else None
+        levels = catalog.vocab.levels
+        self.graphed = (
+            GraphedSearch(model, levels, half, constraint=self.constraint) if graphs else None
+        )
 
     def retrieve(self, input_ids: torch.Tensor, beams: int, top_k: int) -> Retrieval:
         device = next(self.model.parameters()).device
         ids = input_ids.to(device)
         mask = (ids != PAD).long()
         if self.graphed is not None:
-            codes, _ = self.graphed(ids, mask, beams)
+            codes, scores = self.graphed(ids, mask, beams)
         else:
-            codes, _ = shared_beam_search(
-                self.model, ids, mask, self.catalog.vocab.levels, beams, self.half
+            codes, scores = shared_beam_search(
+                self.model,
+                ids,
+                mask,
+                self.catalog.vocab.levels,
+                beams,
+                self.half,
+                self.constraint,
             )
-        # Items on the GPU in one lookup; only the per-row de-duplication runs in Python.
+        # Items on the GPU in one lookup; only the per-row de-duplication runs in Python. A beam
+        # that found no valid continuation under the constraint scores -inf and counts as invalid.
         items = self.catalog.lookup_tensor(codes)  # [B, W], -1 where no item matches
+        items = items.masked_fill(scores.isneginf(), -1)
         valid = int((items >= 0).sum())
         ranked = [list(dict.fromkeys(i for i in row if i >= 0))[:top_k] for row in items.tolist()]
         return Retrieval(ranked, valid, codes.shape[0] * codes.shape[1])
@@ -107,6 +141,19 @@ ENGINES: dict[str, Callable[[PreTrainedModel, Catalog], Engine]] = {
     ),
     "prism-graph-fp32": lambda model, catalog: SharedHistory(
         model, catalog, False, "prism-graph-fp32", graphs=True
+    ),
+    # Constrained to real items (technique 1): alone on generate, then with the others.
+    "hf-generate-constrained-fp16": lambda model, catalog: HFGenerate(
+        model, catalog, True, "hf-generate-constrained-fp16", constrained=True
+    ),
+    "hf-generate-constrained-fp32": lambda model, catalog: HFGenerate(
+        model, catalog, False, "hf-generate-constrained-fp32", constrained=True
+    ),
+    "prism-shared-constrained-fp16": lambda model, catalog: SharedHistory(
+        model, catalog, True, "prism-shared-constrained-fp16", constrained=True
+    ),
+    "prism-graph-constrained-fp16": lambda model, catalog: SharedHistory(
+        model, catalog, True, "prism-graph-constrained-fp16", graphs=True, constrained=True
     ),
 }
 

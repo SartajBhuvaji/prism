@@ -5,6 +5,27 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Constrained decoding on the GPU (`prism.decode.constrain`): the catalog's trie as per-depth
+  tensors, applied with one `searchsorted` and a mask per step, with no host round trip.
+  `generate(constrained=True)` now uses it as a logits processor instead of
+  `prefix_allowed_tokens_fn`, and new engines run it alone on `generate`
+  (`hf-generate-constrained-fp16/fp32`) and with the shared history cache and CUDA graphs
+  (`prism-shared-constrained-fp16`, `prism-graph-constrained-fp16`). Every beam ends on a real
+  item. Design in `docs/design/constrained-decoding.md`.
+- `prism bench --jobs N`: runs the quality passes, which time nothing, of N models at once on
+  the same GPU, each in its own process, then times every model alone as before. Parallel quality
+  passes give the same numbers as serial ones (tested). In the constrained run it saved little
+  (2.5 hours against 2.7 serial): one pass of 16,384 sequences already keeps an H100 98% busy.
+  `--stage quality` and `--model` run part of a config.
+- Constrained decoding benchmark on an H100 (`configs/bench/phase3-constrained.yaml`,
+  `results/bench/phase3-constrained.json`, runbook `docs/experiments/phase3-constrained.md`).
+  Validity is 1.0 everywhere and Recall@10 is unchanged; Recall@all at 1024 beams rises most
+  where validity was lowest (Toys decoder 0.3956 to 0.4053). Under CUDA graphs it costs nothing
+  measurable (Beauty decoder batch-1 P50 7.9 ms at 128 beams); without graphs it adds 2-4 ms per
+  request at batch 1.
+
 ## [0.20.0] - 2026-12-02
 
 ### Added

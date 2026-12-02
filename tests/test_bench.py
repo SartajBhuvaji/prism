@@ -278,3 +278,61 @@ def test_bench_skips_engines_a_model_cannot_run(
     assert "prism-shared-fp32: skipped" in result.output
     report = json.loads((tmp_path / "results/bench/s.json").read_text())
     assert [r["engine"] for r in report["models"]["tiny"]["results"]] == ["hf-generate-fp32"]
+
+
+def test_bench_jobs_run_quality_in_parallel_with_the_same_numbers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("torch")
+    import shutil
+
+    from prism.cli import app
+
+    write_fixture(tmp_path)
+    shutil.copytree(tmp_path / "models/tiger/tiny", tmp_path / "models/tiger/tiny2")
+    config = {
+        "name": "p",
+        "models": ["tiny", "tiny2"],
+        "engines": ["hf-generate-fp32"],
+        "reference": "hf-generate-fp16",
+        "beams": [4],
+        "ks": [1, "all"],
+        "quality": {"users": "all", "reference_users": 6, "exact_users": 5},
+        "speed": {"requests": 4, "warmup": 0, "batch_sizes": [1]},
+    }
+    (tmp_path / "bench.yaml").write_text(yaml.safe_dump(config))
+    monkeypatch.chdir(tmp_path)
+    runner = CliRunner()
+    serial = runner.invoke(app, ["bench", "--config", "bench.yaml", "--out", "serial.json"])
+    assert serial.exit_code == 0, serial.output
+    result = runner.invoke(app, ["bench", "--config", "bench.yaml", "--jobs", "2"])
+    assert result.exit_code == 0, result.output
+    assert "tiny2: quality done" in result.output
+
+    one = json.loads((tmp_path / "serial.json").read_text())
+    two = json.loads((tmp_path / "results/bench/p.json").read_text())
+    assert two["complete"] is True and two["quality_jobs"] == 2
+    for name in ("tiny", "tiny2"):
+        a, b = one["models"][name], two["models"][name]
+        assert a["exact"]["recall@1"] == b["exact"]["recall@1"]
+        for ra, rb in zip(a["results"], b["results"], strict=True):
+            assert (ra["engine"], ra["beams"]) == (rb["engine"], rb["beams"])
+            drop = {"seconds"}
+            assert {k: v for k, v in ra["quality"].items() if k not in drop} == {
+                k: v for k, v in rb["quality"].items() if k not in drop
+            }
+            # Timed in the speed stage, alone, as in a serial run.
+            assert len(rb["speed"]) == (0 if rb["reference"] else 1)
+    # The quality files are kept outside results/, so a rerun skips finished models.
+    assert (tmp_path / "runs/bench/p-quality/tiny2.json").exists()
+    again = runner.invoke(
+        app, ["bench", "--config", "bench.yaml", "--jobs", "2", "--out", "b.json"]
+    )
+    assert again.exit_code == 0, again.output
+    assert "quality already measured at this commit, kept" in again.output
+
+    # --jobs needs the whole run; a quality-only run is one process.
+    bad = runner.invoke(
+        app, ["bench", "--config", "bench.yaml", "--jobs", "2", "--stage", "quality"]
+    )
+    assert bad.exit_code != 0

@@ -84,6 +84,20 @@ def bench(
         bool,
         typer.Option(help="Keep the models already in the results file and run only the rest."),
     ] = False,
+    jobs: Annotated[
+        int,
+        typer.Option(
+            help="Run the quality passes (nothing timed) of this many models at once, each in its "
+            "own process on the same GPU, then time every model alone, one after another."
+        ),
+    ] = 1,
+    stage: Annotated[
+        str,
+        typer.Option(help="all, or quality: only the quality passes, with no timing."),
+    ] = "all",
+    model: Annotated[
+        list[str] | None, typer.Option(help="Run only this model (repeatable).")
+    ] = None,
 ) -> None:
     """Run the recall and latency benchmark: quality and speed per model, engine and beam width."""
     import json
@@ -94,8 +108,16 @@ def bench(
     from prism.env import environment
 
     cfg = yaml.safe_load(config.read_text())
+    if stage not in ("all", "quality"):
+        raise typer.BadParameter("all or quality", param_hint="--stage")
+    if jobs < 1 or (jobs > 1 and stage != "all"):
+        raise typer.BadParameter("a positive count, with --stage all", param_hint="--jobs")
+    unknown = set(model or []) - set(cfg["models"])
+    if unknown:
+        raise typer.BadParameter(f"not in the config: {sorted(unknown)}", param_hint="--model")
     root = Path.cwd()
     path = out or root / cfg.get("out", f"results/bench/{cfg['name']}.json")
+    commit = environment(root).get("git_commit")
     done = None
     if resume and path.exists():
         previous = json.loads(path.read_text())
@@ -104,7 +126,7 @@ def bench(
                 f"{path} was written with a different config", param_hint="--resume"
             )
         # One results file records one commit, so it may not hold models measured by two.
-        if previous["environment"].get("git_commit") != environment(root).get("git_commit"):
+        if previous["environment"].get("git_commit") != commit:
             raise typer.BadParameter(
                 f"{path} was written at another commit; rerun from scratch", param_hint="--resume"
             )
@@ -113,9 +135,91 @@ def bench(
     def save(report: dict[str, Any]) -> None:
         # A file saved mid-run says so, so a partial result is never read as the whole benchmark.
         report["complete"] = all(name in report["models"] for name in cfg["models"])
+        if stage != "all":
+            report["stage"] = stage
+        if jobs > 1:
+            report["quality_jobs"] = jobs
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(report, indent=2) + "\n")
 
-    report = run(cfg, root, log=typer.echo, done=done, save=save)
+    todo = [m for m in (model or cfg["models"]) if m not in (done or {})]
+    if jobs > 1 and todo:
+        measured = _parallel_quality(config, cfg, root, commit, todo, jobs)
+        report = run(
+            cfg,
+            root,
+            log=typer.echo,
+            done=done,
+            save=save,
+            stage="speed",
+            measured=measured,
+            models=model,
+        )
+    else:
+        report = run(cfg, root, log=typer.echo, done=done, save=save, stage=stage, models=model)
     save(report)
     typer.echo(f"wrote {path}")
+
+
+def _parallel_quality(
+    config: Path, cfg: dict[str, Any], root: Path, commit: str | None, todo: list[str], jobs: int
+) -> dict[str, Any]:
+    """Run each model's quality stage in its own process, ``jobs`` at a time, on the same GPU.
+
+    Nothing in this stage is timed, so the processes may share the GPU; each writes its own file
+    under runs/bench/<name>-quality/, kept so a rerun at the same commit skips finished models. A
+    model whose process fails (most likely out of GPU memory) is run again alone afterwards.
+    """
+    import json
+    import os
+    import subprocess
+    import sys
+    from concurrent.futures import ThreadPoolExecutor
+
+    parts = root / "runs/bench" / f"{cfg['name']}-quality"
+    parts.mkdir(parents=True, exist_ok=True)
+
+    def part(name: str) -> Path:
+        return parts / (name.replace("/", "__") + ".json")
+
+    def finished(name: str) -> dict[str, Any] | None:
+        if not part(name).exists():
+            return None
+        report = json.loads(part(name).read_text())
+        same = report["config"] == cfg and report["environment"].get("git_commit") == commit
+        return report["models"].get(name) if same else None
+
+    env = dict(os.environ)
+    # Python and the CPU side of each process: share the cores rather than oversubscribe them.
+    env.setdefault("OMP_NUM_THREADS", str(max(1, (os.cpu_count() or 1) // jobs)))
+    env["PYTHONUNBUFFERED"] = "1"  # each model's log shows its progress as it happens
+
+    def work(name: str) -> int:
+        if finished(name) is not None:
+            typer.echo(f"{name}: quality already measured at this commit, kept")
+            return 0
+        command = [
+            sys.executable, "-c", "from prism.cli import app; app()", "bench",
+            "--config", str(config), "--stage", "quality", "--model", name,
+            "--out", str(part(name)),
+        ]  # fmt: skip
+        typer.echo(f"{name}: quality started")
+        with part(name).with_suffix(".log").open("w") as log:
+            code = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, env=env).returncode
+        typer.echo(f"{name}: quality {'done' if code == 0 else f'failed ({code})'}")
+        return code
+
+    with ThreadPoolExecutor(jobs) as pool:
+        codes = dict(zip(todo, pool.map(work, todo), strict=True))
+    for name in [m for m, c in codes.items() if c != 0]:
+        typer.echo(f"{name}: running its quality stage again, alone")
+        if work(name) != 0:
+            typer.echo(f"{name}: quality failed again; see {part(name).with_suffix('.log')}")
+            raise typer.Exit(code=1)
+    measured = {}
+    for name in todo:
+        entry = finished(name)
+        if entry is None:
+            raise typer.BadParameter(f"{part(name)} has no quality results for {name}")
+        measured[name] = entry
+    return measured
