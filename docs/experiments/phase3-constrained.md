@@ -38,31 +38,55 @@ sha256sum -c --quiet ~/bench-inputs/2026-12-02-phase3-inputs/SHA256SUMS
 # 2. Tests, including the CUDA graph tests that CI skips. All must pass.
 pytest -q
 
-# 3. The constrained engines end to end in a few minutes. Writes
-#    runs/bench/phase3-constrained-smoke.json, not committed.
-prism bench --config configs/bench/phase3-constrained-smoke.yaml
+# 3. The constrained engines end to end in a few minutes, twice: once as one process, once with
+#    the quality passes of both models in parallel (--jobs 2). Neither is committed. The check
+#    must print "same quality": parallel quality passes give the same numbers as serial ones.
+prism bench --config configs/bench/phase3-constrained-smoke.yaml --out runs/bench/smoke-serial.json
+prism bench --config configs/bench/phase3-constrained-smoke.yaml --jobs 2 --out runs/bench/smoke-jobs.json
+python - <<'PY'
+import json
+a, b = (json.load(open(f"runs/bench/smoke-{x}.json"))["models"] for x in ("serial", "jobs"))
+strip = lambda m: [{k: v for k, v in r["quality"].items() if k != "seconds"} for r in m["results"]]
+assert all(strip(a[n]) == strip(b[n]) for n in a), "quality differs"
+print("same quality")
+PY
 
-# 4. GPU monitor, then the benchmark. Nothing else may use the GPU while it runs: it measures
-#    latency.
+# 4. Monitors, then the benchmark. --jobs 3 runs the quality passes (nothing timed) of three
+#    models at once on the GPU, then times each model alone. Nothing else may use the GPU after
+#    the log says the quality stage is done: from then on it measures latency.
 mkdir -p runs
-nohup nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,power.draw,temperature.gpu \
+export PYTHONUNBUFFERED=1  # the log shows progress as it happens
+nohup nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,power.draw,temperature.gpu,clocks.sm \
   --format=csv -l 10 > runs/gpu_monitor.csv 2>&1 &
-nohup prism bench --config configs/bench/phase3-constrained.yaml > runs/phase3-constrained.log 2>&1 &
+nohup vmstat -t 10 > runs/cpu_monitor.txt 2>&1 &
+nohup prism bench --config configs/bench/phase3-constrained.yaml --jobs 3 > runs/phase3-constrained.log 2>&1 &
 
-# 5. If it stops, rerun with --resume: models already in the results file are kept.
-nohup prism bench --config configs/bench/phase3-constrained.yaml --resume >> runs/phase3-constrained.log 2>&1 &
+# 5. If it stops, run the same command with --resume. Models already timed are kept, and so are
+#    quality passes already finished at this commit (runs/bench/phase3-constrained-quality/).
+nohup prism bench --config configs/bench/phase3-constrained.yaml --jobs 3 --resume >> runs/phase3-constrained.log 2>&1 &
 ```
 
-The results file is saved after each model, with `"complete": false` until the last one is done.
-The unconstrained run of the same shape took about 4.4 hours on an H100 80GB; expect 4.5-7
-hours. On an RTX 2060, constrained `generate` on the Beauty T5 was as fast as plain `generate` at
+Each model's quality log is in `runs/bench/phase3-constrained-quality/<model>.log`; the main log
+shows when each starts and finishes, then the timing. The results file is saved after each model
+is timed, with `"complete": false` until the last one is done.
+
+The unconstrained run of the same shape took about 4.4 hours on an H100 80GB, run serially: 2.7
+hours of quality passes and 1.7 of timing. With `--jobs 3` the quality stage should take about
+half as long or less; expect 3-5 hours in all. A quality pass of the decoder's `generate` in
+float32 at 1024 beams can need close to 30 GB, so three at once fit in 80 GB but six might not.
+If a quality process runs out of memory, the harness runs that model again alone after the
+others; that costs time, not correctness. Report how long the quality stage took (from the log)
+and the GPU utilization during it (from `runs/gpu_monitor.csv`).
+
+On an RTX 2060, constrained `generate` on the Beauty T5 was as fast as plain `generate` at
 batch 1 (175 vs 197 ms P50, 16 beams) but about 5x slower at batch 64 with 64 beams (2,003 vs 380
 ms), so the `generate` rows at large batches and wide beams may take longer than before. Measuring
 that is part of the point; it is not a failure.
 
 ## Sanity checks
 
-- Every model reports `"ids_source": "checkpoint"`, and the environment shows `git_dirty: false`.
+- Every model reports `"ids_source": "checkpoint"`, the environment shows `git_dirty: false`,
+  and the file records `"quality_jobs": 3`.
 - Validity is 1.0 for every constrained engine at every beam width. Anything below 0.999 is a
   failure: stop and report it.
 - Recall@10 is close to the unconstrained run's (`results/bench/phase3.json`, `hf-generate-fp16`):
@@ -82,7 +106,7 @@ that is part of the point; it is not a failure.
 ## What gets committed
 
 - `results/bench/phase3-constrained.json`, with `"complete": true`.
-- `handoff/phase3-constrained.log` and `handoff/gpu_monitor.csv`: copies of the two files under
-  `runs/`, with local paths replaced by `~`. They are removed before the branch is merged.
+- `handoff/phase3-constrained.log`, `handoff/gpu_monitor.csv` and `handoff/cpu_monitor.txt`:
+  copies of the files under `runs/`, with local paths replaced by `~`. They are removed before the branch is merged.
 
 Nothing under `data/`, `models/` or `runs/`.
