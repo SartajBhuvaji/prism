@@ -5,6 +5,14 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Paper: Phase 3 method (constrained beam search on the GPU, the shared history cache, CUDA
+  graphs) and serving results, with an ablation table (`tables/serving.tex`) and the engine
+  figure, both generated from `results/bench/phase3.json` and
+  `results/bench/phase3-constrained.json` by `tools/make_tables.py` and `tools/make_figures.py`.
+  The Qwen3 technical report is cited, with a notes file.
+
 ## [0.21.0] - 2026-12-02
 
 ### Added
