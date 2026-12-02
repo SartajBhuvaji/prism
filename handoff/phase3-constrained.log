@@ -1,0 +1,258 @@
+tiger/tiger-beauty: quality started
+tiger/tiger-toys: quality started
+tiger/tiger-sports-120k: quality started
+tiger/tiger-toys: quality done
+decoder/decoder-beauty-dropout: quality started
+tiger/tiger-beauty: quality done
+decoder/decoder-sports-120k-dropout: quality started
+tiger/tiger-sports-120k: quality done
+decoder/decoder-toys-dropout: quality started
+decoder/decoder-beauty-dropout: quality done
+decoder/decoder-toys-dropout: quality done
+decoder/decoder-sports-120k-dropout: quality done
+Loading weights:   0%|          | 0/89 [00:00<?, ?it/s]Loading weights: 100%|██████████| 89/89 [00:00<00:00, 13019.88it/s]
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 128 batch 1: p50 29.58ms p99 42.39ms (2000 batches) 32.9 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 128 batch 8: p50 34.75ms p99 n/a (250 batches) 225.3 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 128 batch 32: p50 60.42ms p99 n/a (63 batches) 524.5 req/s
+[W1202 21:34:53.846207574 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 4127195136 bytes (free: 1633878016, total: 85017493504).
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 128 batch 512: p50 718.13ms p99 n/a (4 batches) 712.2 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 256 batch 1: p50 30.38ms p99 42.83ms (2000 batches) 32.3 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 256 batch 8: p50 39.44ms p99 n/a (250 batches) 199.1 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 256 batch 32: p50 106.64ms p99 n/a (63 batches) 304.4 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 256 batch 256: p50 738.74ms p99 n/a (8 batches) 336.0 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 512 batch 1: p50 31.54ms p99 44.63ms (2000 batches) 30.9 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 512 batch 8: p50 56.17ms p99 n/a (250 batches) 137.7 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 512 batch 32: p50 208.65ms p99 n/a (63 batches) 154.3 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 512 batch 128: p50 789.08ms p99 n/a (16 batches) 161.7 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 1024 batch 1: p50 34.12ms p99 46.46ms (2000 batches) 28.6 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 1024 batch 8: p50 108.81ms p99 n/a (250 batches) 71.0 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 1024 batch 32: p50 452.75ms p99 n/a (63 batches) 71.5 req/s
+tiger/tiger-beauty hf-generate-constrained-fp16 beams 1024 batch 64: p50 890.97ms p99 n/a (32 batches) 71.8 req/s
+Loading weights:   0%|          | 0/89 [00:00<?, ?it/s]Loading weights: 100%|██████████| 89/89 [00:00<00:00, 10466.94it/s]
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 128 batch 1: p50 29.8ms p99 42.58ms (2000 batches) 32.6 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 128 batch 8: p50 34.68ms p99 n/a (250 batches) 226.3 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 128 batch 32: p50 60.57ms p99 n/a (63 batches) 531.7 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 128 batch 512: p50 716.56ms p99 n/a (4 batches) 713.1 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 256 batch 1: p50 30.21ms p99 43.21ms (2000 batches) 32.3 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 256 batch 8: p50 39.71ms p99 n/a (250 batches) 198.3 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 256 batch 32: p50 106.99ms p99 n/a (63 batches) 300.8 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 256 batch 256: p50 740.44ms p99 n/a (8 batches) 345.3 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 512 batch 1: p50 30.9ms p99 44.74ms (2000 batches) 31.6 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 512 batch 8: p50 55.27ms p99 n/a (250 batches) 138.8 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 512 batch 32: p50 207.95ms p99 n/a (63 batches) 156.8 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 512 batch 128: p50 785.4ms p99 n/a (16 batches) 162.5 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 1024 batch 1: p50 33.73ms p99 46.66ms (2000 batches) 29.0 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 1024 batch 8: p50 103.85ms p99 n/a (250 batches) 73.4 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 1024 batch 32: p50 448.36ms p99 n/a (63 batches) 73.1 req/s
+tiger/tiger-sports-120k hf-generate-constrained-fp16 beams 1024 batch 64: p50 890.23ms p99 n/a (32 batches) 71.9 req/s
+Loading weights:   0%|          | 0/89 [00:00<?, ?it/s]Loading weights: 100%|██████████| 89/89 [00:00<00:00, 9685.86it/s]
+tiger/tiger-toys hf-generate-constrained-fp16 beams 128 batch 1: p50 29.75ms p99 42.82ms (2000 batches) 32.8 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 128 batch 8: p50 34.91ms p99 n/a (250 batches) 227.8 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 128 batch 32: p50 60.37ms p99 n/a (63 batches) 515.5 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 128 batch 512: p50 719.53ms p99 n/a (4 batches) 708.5 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 256 batch 1: p50 30.44ms p99 43.4ms (2000 batches) 32.1 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 256 batch 8: p50 38.64ms p99 n/a (250 batches) 201.8 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 256 batch 32: p50 107.06ms p99 n/a (63 batches) 296.7 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 256 batch 256: p50 744.32ms p99 n/a (8 batches) 343.3 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 512 batch 1: p50 31.37ms p99 44.07ms (2000 batches) 31.0 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 512 batch 8: p50 55.18ms p99 n/a (250 batches) 138.2 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 512 batch 32: p50 208.6ms p99 n/a (63 batches) 153.5 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 512 batch 128: p50 787.67ms p99 n/a (16 batches) 161.8 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 1024 batch 1: p50 33.74ms p99 46.94ms (2000 batches) 28.9 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 1024 batch 8: p50 103.91ms p99 n/a (250 batches) 73.2 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 1024 batch 32: p50 447.83ms p99 n/a (63 batches) 72.2 req/s
+tiger/tiger-toys hf-generate-constrained-fp16 beams 1024 batch 64: p50 885.04ms p99 n/a (32 batches) 71.9 req/s
+Loading weights:   0%|          | 0/90 [00:00<?, ?it/s]Loading weights: 100%|██████████| 90/90 [00:00<00:00, 12077.66it/s]
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 128 batch 1: p50 36.36ms p99 49.87ms (2000 batches) 26.8 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 128 batch 8: p50 53.61ms p99 n/a (250 batches) 151.3 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 128 batch 32: p50 129.02ms p99 n/a (63 batches) 246.7 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 128 batch 512: p50 1804.48ms p99 n/a (4 batches) 284.5 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 256 batch 1: p50 36.54ms p99 49.95ms (2000 batches) 26.7 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 256 batch 8: p50 69.7ms p99 n/a (250 batches) 112.9 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 256 batch 32: p50 233.95ms p99 n/a (63 batches) 140.1 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 256 batch 256: p50 1814.26ms p99 n/a (8 batches) 141.4 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 512 batch 1: p50 37.43ms p99 51.03ms (2000 batches) 26.0 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 512 batch 8: p50 108.72ms p99 n/a (250 batches) 72.3 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 512 batch 32: p50 463.86ms p99 n/a (63 batches) 70.6 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 512 batch 128: p50 1856.2ms p99 n/a (16 batches) 68.9 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 1024 batch 1: p50 42.34ms p99 58.05ms (2000 batches) 22.7 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 1024 batch 8: p50 198.69ms p99 n/a (250 batches) 39.4 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 1024 batch 32: p50 973.33ms p99 n/a (63 batches) 33.7 req/s
+decoder/decoder-beauty-dropout hf-generate-constrained-fp16 beams 1024 batch 64: p50 1957.7ms p99 n/a (32 batches) 32.8 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 128 batch 1: p50 34.86ms p99 48.23ms (2000 batches) 27.9 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 128 batch 8: p50 36.54ms p99 n/a (250 batches) 213.4 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 128 batch 32: p50 37.24ms p99 n/a (63 batches) 828.3 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 128 batch 4096: p50 941.06ms p99 n/a (1 batches) 4352.3 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 256 batch 1: p50 35.17ms p99 48.64ms (2000 batches) 27.7 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 256 batch 8: p50 36.33ms p99 n/a (250 batches) 215.4 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 256 batch 32: p50 37.33ms p99 n/a (63 batches) 833.1 req/s
+[W1202 22:12:08.997352263 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 10462887936, total: 85017493504).
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 256 batch 4096: p50 1796.57ms p99 n/a (1 batches) 2279.8 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 512 batch 1: p50 35.55ms p99 48.71ms (2000 batches) 27.4 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 512 batch 8: p50 36.62ms p99 n/a (250 batches) 213.7 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 512 batch 32: p50 40.4ms p99 n/a (63 batches) 773.7 req/s
+[W1202 22:13:50.164258731 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 696451072, total: 85017493504).
+[W1202 22:13:51.134857563 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 727908352, total: 85017493504).
+[W1202 22:13:51.533123663 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 13419872256, total: 85017493504).
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 512 batch 2048: p50 1764.04ms p99 n/a (1 batches) 1160.9 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 1024 batch 1: p50 35.6ms p99 48.89ms (2000 batches) 27.5 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 1024 batch 8: p50 37.03ms p99 n/a (250 batches) 211.6 req/s
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 1024 batch 32: p50 66.25ms p99 n/a (63 batches) 479.9 req/s
+[W1202 22:15:32.393200817 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 13390512128, total: 85017493504).
+[W1202 22:15:32.881367538 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 13419872256, total: 85017493504).
+decoder/decoder-beauty-dropout prism-shared-constrained-fp16 beams 1024 batch 1024: p50 1718.31ms p99 n/a (2 batches) 595.3 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 128 batch 1: p50 7.94ms p99 8.13ms (2000 batches) 125.6 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 128 batch 8: p50 9.46ms p99 n/a (250 batches) 843.6 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 128 batch 32: p50 13.65ms p99 n/a (63 batches) 2025.1 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 128 batch 4096: p50 940.56ms p99 n/a (1 batches) 4354.5 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 256 batch 1: p50 8.49ms p99 8.72ms (2000 batches) 117.4 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 256 batch 8: p50 10.73ms p99 n/a (250 batches) 743.6 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 256 batch 32: p50 19.22ms p99 n/a (63 batches) 1506.1 req/s
+[W1202 22:16:36.153426794 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 667090944, total: 85017493504).
+[W1202 22:16:36.352413406 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 1132658688, total: 85017493504).
+[W1202 22:16:36.647198074 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 1436745728, total: 85017493504).
+[W1202 22:16:36.685619020 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 620756992 bytes (free: 245563392, total: 85017493504).
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 256 batch 2048: p50 897.38ms p99 n/a (1 batches) 2282.0 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 512 batch 1: p50 8.85ms p99 9.13ms (2000 batches) 112.6 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 512 batch 8: p50 13.42ms p99 n/a (250 batches) 594.4 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 512 batch 32: p50 30.98ms p99 n/a (63 batches) 961.3 req/s
+[W1202 22:17:10.304374675 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 6520242176, total: 85017493504).
+[W1202 22:17:10.495845537 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 4295163904, total: 85017493504).
+[W1202 22:17:10.792335580 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 5505220608, total: 85017493504).
+[W1202 22:17:10.845417667 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1241513984 bytes (free: 901971968, total: 85017493504).
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 512 batch 1024: p50 870.73ms p99 n/a (2 batches) 599.3 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 1024 batch 1: p50 9.34ms p99 9.61ms (2000 batches) 106.7 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 1024 batch 8: p50 18.95ms p99 n/a (250 batches) 420.7 req/s
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 1024 batch 32: p50 57.7ms p99 n/a (63 batches) 535.5 req/s
+[W1202 22:17:51.347688094 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 3710058496, total: 85017493504).
+[W1202 22:17:51.371355960 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 12490833920, total: 85017493504).
+decoder/decoder-beauty-dropout prism-graph-constrained-fp16 beams 1024 batch 512: p50 857.35ms p99 n/a (4 batches) 408.3 req/s
+Loading weights:   0%|          | 0/90 [00:00<?, ?it/s]Loading weights: 100%|██████████| 90/90 [00:00<00:00, 11531.61it/s]
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 128 batch 1: p50 36.42ms p99 50.0ms (2000 batches) 26.8 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 128 batch 8: p50 51.31ms p99 n/a (250 batches) 151.9 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 128 batch 32: p50 129.3ms p99 n/a (63 batches) 255.3 req/s
+[W1202 22:19:45.332396996 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 8254390272 bytes (free: 172163072, total: 85017493504).
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 128 batch 512: p50 1811.01ms p99 n/a (4 batches) 277.7 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 256 batch 1: p50 36.5ms p99 49.37ms (2000 batches) 26.8 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 256 batch 8: p50 67.43ms p99 n/a (250 batches) 115.1 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 256 batch 32: p50 235.67ms p99 n/a (63 batches) 142.7 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 256 batch 256: p50 1834.4ms p99 n/a (8 batches) 139.3 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 512 batch 1: p50 37.86ms p99 51.0ms (2000 batches) 25.7 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 512 batch 8: p50 103.29ms p99 n/a (250 batches) 73.8 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 512 batch 32: p50 466.33ms p99 n/a (63 batches) 71.8 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 512 batch 128: p50 1885.81ms p99 n/a (16 batches) 67.7 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 1024 batch 1: p50 42.33ms p99 58.5ms (2000 batches) 22.7 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 1024 batch 8: p50 180.39ms p99 n/a (250 batches) 40.8 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 1024 batch 32: p50 975.03ms p99 n/a (63 batches) 34.4 req/s
+decoder/decoder-sports-120k-dropout hf-generate-constrained-fp16 beams 1024 batch 64: p50 1983.89ms p99 n/a (32 batches) 32.7 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 128 batch 1: p50 35.03ms p99 48.78ms (2000 batches) 27.9 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 128 batch 8: p50 36.58ms p99 n/a (250 batches) 214.4 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 128 batch 32: p50 36.88ms p99 n/a (63 batches) 829.2 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 128 batch 4096: p50 942.82ms p99 n/a (1 batches) 4344.0 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 256 batch 1: p50 35.26ms p99 48.91ms (2000 batches) 27.8 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 256 batch 8: p50 36.36ms p99 n/a (250 batches) 214.0 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 256 batch 32: p50 37.54ms p99 n/a (63 batches) 832.7 req/s
+[W1202 22:33:12.622852636 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 11924602880, total: 85017493504).
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 256 batch 4096: p50 1802.92ms p99 n/a (1 batches) 2271.7 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 512 batch 1: p50 35.73ms p99 48.94ms (2000 batches) 27.3 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 512 batch 8: p50 36.8ms p99 n/a (250 batches) 211.6 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 512 batch 32: p50 40.65ms p99 n/a (63 batches) 774.9 req/s
+[W1202 22:34:54.216093308 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 2124611584, total: 85017493504).
+[W1202 22:34:55.188408518 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 2158166016, total: 85017493504).
+[W1202 22:34:55.591429328 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 16913727488, total: 85017493504).
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 512 batch 2048: p50 1769.99ms p99 n/a (1 batches) 1157.0 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 1024 batch 1: p50 35.56ms p99 49.33ms (2000 batches) 27.4 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 1024 batch 8: p50 37.31ms p99 n/a (250 batches) 208.4 req/s
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 1024 batch 32: p50 66.65ms p99 n/a (63 batches) 477.3 req/s
+[W1202 22:36:36.971411813 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 16882270208, total: 85017493504).
+[W1202 22:36:37.459651799 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 16913727488, total: 85017493504).
+decoder/decoder-sports-120k-dropout prism-shared-constrained-fp16 beams 1024 batch 1024: p50 1726.02ms p99 n/a (2 batches) 593.2 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 128 batch 1: p50 7.76ms p99 7.99ms (2000 batches) 128.4 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 128 batch 8: p50 9.48ms p99 n/a (250 batches) 841.0 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 128 batch 32: p50 13.71ms p99 n/a (63 batches) 2007.2 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 128 batch 4096: p50 939.71ms p99 n/a (1 batches) 4358.4 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 256 batch 1: p50 8.5ms p99 8.73ms (2000 batches) 117.3 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 256 batch 8: p50 10.76ms p99 n/a (250 batches) 741.0 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 256 batch 32: p50 19.23ms p99 n/a (63 batches) 1506.1 req/s
+[W1202 22:37:40.263274386 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 482541568, total: 85017493504).
+[W1202 22:37:40.291346865 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 11029118976, total: 85017493504).
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 256 batch 2048: p50 898.1ms p99 n/a (1 batches) 2280.2 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 512 batch 1: p50 8.85ms p99 9.09ms (2000 batches) 112.6 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 512 batch 8: p50 13.43ms p99 n/a (250 batches) 593.6 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 512 batch 32: p50 31.09ms p99 n/a (63 batches) 959.9 req/s
+[W1202 22:38:13.940346485 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 6524436480, total: 85017493504).
+[W1202 22:38:14.133988682 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 4299358208, total: 85017493504).
+[W1202 22:38:14.431408989 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 5509414912, total: 85017493504).
+[W1202 22:38:14.480841928 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1241513984 bytes (free: 906166272, total: 85017493504).
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 512 batch 1024: p50 873.74ms p99 n/a (2 batches) 598.9 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 1024 batch 1: p50 9.35ms p99 9.62ms (2000 batches) 106.7 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 1024 batch 8: p50 18.94ms p99 n/a (250 batches) 421.2 req/s
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 1024 batch 32: p50 57.58ms p99 n/a (63 batches) 536.9 req/s
+[W1202 22:38:54.933801340 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 3714252800, total: 85017493504).
+[W1202 22:38:54.957568978 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 12495028224, total: 85017493504).
+decoder/decoder-sports-120k-dropout prism-graph-constrained-fp16 beams 1024 batch 512: p50 856.06ms p99 n/a (4 batches) 408.9 req/s
+Loading weights:   0%|          | 0/90 [00:00<?, ?it/s]Loading weights: 100%|██████████| 90/90 [00:00<00:00, 11049.60it/s]
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 128 batch 1: p50 36.58ms p99 49.65ms (2000 batches) 26.8 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 128 batch 8: p50 52.06ms p99 n/a (250 batches) 150.8 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 128 batch 32: p50 129.99ms p99 n/a (63 batches) 245.3 req/s
+[W1202 22:40:48.676941717 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 8254390272 bytes (free: 174260224, total: 85017493504).
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 128 batch 512: p50 1814.0ms p99 n/a (4 batches) 282.0 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 256 batch 1: p50 37.21ms p99 50.47ms (2000 batches) 26.3 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 256 batch 8: p50 68.11ms p99 n/a (250 batches) 113.4 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 256 batch 32: p50 236.12ms p99 n/a (63 batches) 138.3 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 256 batch 256: p50 1840.05ms p99 n/a (8 batches) 139.4 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 512 batch 1: p50 37.92ms p99 51.47ms (2000 batches) 25.6 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 512 batch 8: p50 104.84ms p99 n/a (250 batches) 72.9 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 512 batch 32: p50 465.64ms p99 n/a (63 batches) 70.0 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 512 batch 128: p50 1878.11ms p99 n/a (16 batches) 68.1 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 1024 batch 1: p50 42.0ms p99 58.43ms (2000 batches) 22.8 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 1024 batch 8: p50 187.18ms p99 n/a (250 batches) 40.2 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 1024 batch 32: p50 970.56ms p99 n/a (63 batches) 33.7 req/s
+decoder/decoder-toys-dropout hf-generate-constrained-fp16 beams 1024 batch 64: p50 1976.26ms p99 n/a (32 batches) 32.3 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 128 batch 1: p50 35.22ms p99 48.88ms (2000 batches) 27.7 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 128 batch 8: p50 36.67ms p99 n/a (250 batches) 213.0 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 128 batch 32: p50 36.98ms p99 n/a (63 batches) 837.5 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 128 batch 4096: p50 959.37ms p99 n/a (1 batches) 4269.1 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 256 batch 1: p50 35.39ms p99 49.11ms (2000 batches) 27.5 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 256 batch 8: p50 36.51ms p99 n/a (250 batches) 212.7 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 256 batch 32: p50 37.53ms p99 n/a (63 batches) 820.8 req/s
+[W1202 22:54:17.041539900 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 11863785472, total: 85017493504).
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 256 batch 4096: p50 1800.81ms p99 n/a (1 batches) 2274.4 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 512 batch 1: p50 35.8ms p99 49.43ms (2000 batches) 27.2 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 512 batch 8: p50 36.75ms p99 n/a (250 batches) 211.7 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 512 batch 32: p50 40.87ms p99 n/a (63 batches) 764.6 req/s
+[W1202 22:56:00.143550177 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 14753660928, total: 85017493504).
+[W1202 22:56:01.165548565 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 2093154304, total: 85017493504).
+[W1202 22:56:01.569465324 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 16848715776, total: 85017493504).
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 512 batch 2048: p50 1755.28ms p99 n/a (1 batches) 1166.7 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 1024 batch 1: p50 35.88ms p99 49.47ms (2000 batches) 27.2 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 1024 batch 8: p50 37.58ms p99 n/a (250 batches) 207.7 req/s
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 1024 batch 32: p50 66.88ms p99 n/a (63 batches) 476.4 req/s
+[W1202 22:57:43.589623820 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 16819355648, total: 85017493504).
+[W1202 22:57:44.076507087 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 25383927808 bytes (free: 16848715776, total: 85017493504).
+decoder/decoder-toys-dropout prism-shared-constrained-fp16 beams 1024 batch 1024: p50 1723.01ms p99 n/a (2 batches) 594.1 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 128 batch 1: p50 7.76ms p99 8.0ms (2000 batches) 128.3 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 128 batch 8: p50 9.48ms p99 n/a (250 batches) 840.6 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 128 batch 32: p50 13.66ms p99 n/a (63 batches) 2045.3 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 128 batch 4096: p50 946.37ms p99 n/a (1 batches) 4327.7 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 256 batch 1: p50 8.48ms p99 8.76ms (2000 batches) 117.5 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 256 batch 8: p50 10.74ms p99 n/a (250 batches) 742.2 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 256 batch 32: p50 19.22ms p99 n/a (63 batches) 1502.8 req/s
+[W1202 22:58:46.855642798 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 480444416, total: 85017493504).
+[W1202 22:58:46.883447623 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 11022827520, total: 85017493504).
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 256 batch 2048: p50 900.54ms p99 n/a (1 batches) 2274.0 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 512 batch 1: p50 8.83ms p99 9.09ms (2000 batches) 112.9 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 512 batch 8: p50 13.42ms p99 n/a (250 batches) 594.1 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 512 batch 32: p50 31.01ms p99 n/a (63 batches) 967.8 req/s
+[W1202 22:59:20.422872258 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 6518145024, total: 85017493504).
+[W1202 22:59:20.614595847 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 4293066752, total: 85017493504).
+[W1202 22:59:20.912498871 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 5503123456, total: 85017493504).
+[W1202 22:59:20.965463950 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1241513984 bytes (free: 899874816, total: 85017493504).
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 512 batch 1024: p50 874.77ms p99 n/a (2 batches) 598.2 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 1024 batch 1: p50 9.36ms p99 9.71ms (2000 batches) 106.5 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 1024 batch 8: p50 18.97ms p99 n/a (250 batches) 420.2 req/s
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 1024 batch 32: p50 57.6ms p99 n/a (63 batches) 537.1 req/s
+[W1202 23:00:01.478060864 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 3707961344, total: 85017493504).
+[W1202 23:00:01.501280578 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 12691963904 bytes (free: 12488736768, total: 85017493504).
+decoder/decoder-toys-dropout prism-graph-constrained-fp16 beams 1024 batch 512: p50 858.52ms p99 n/a (4 batches) 408.1 req/s
+wrote ~/prism/results/bench/phase3-constrained.json
