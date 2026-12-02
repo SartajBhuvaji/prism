@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-02
+
 ### Added
 
 - Constrained decoding on the GPU (`prism.decode.constrain`): the catalog's trie as per-depth
