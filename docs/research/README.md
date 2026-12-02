@@ -42,6 +42,7 @@ Status is `to read`, `read` (notes written) or `cited` (used in the paper).
 | Position Auctions | [DOI](https://doi.org/10.1016/j.ijindorg.2006.10.002) | paper | Ad auctions ranked by quality times bid | `varian2007position` | cited |
 | Image-based Recommendations on Styles and Substitutes | [arXiv 1506.04757](https://arxiv.org/abs/1506.04757) | paper | Source of the Amazon review data | `mcauley2015image` | cited |
 | Ups and Downs: Modeling the Visual Evolution of Fashion Trends with One-Class Collaborative Filtering | [arXiv 1602.01585](https://arxiv.org/abs/1602.01585) | paper | Second data paper the SNAP page asks to cite | `he2016ups` | cited |
+| Qwen3 Technical Report | [arXiv 2505.09388](https://arxiv.org/abs/2505.09388) | paper | The architecture of the Phase 3 decoder-only generator | `yang2025qwen3` | cited |
 | Bridging Language and Items for Retrieval and Recommendation (BLaIR) | [arXiv 2403.03952](https://arxiv.org/abs/2403.03952) | paper | Source of the Amazon Reviews 2023 data used as tokenizer content | `hou2024blair` | cited |
 | GRID: snap-research/GRID repository | [GitHub](https://github.com/snap-research/GRID) | docs | Reference settings and numbers for the tokenizers and TIGER; non-commercial licence | `ju2025grid` | read |
 | NVIDIA recsys-examples (`sid-gr-inference`) | [GitHub](https://github.com/NVIDIA/recsys-examples) | docs | Semantic-ID serving baseline; notes on what vLLM and SGLang support | `nvidia2026genrec` | read |
