@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-02
+
 ### Added
 
 - Paper: Phase 3 method (constrained beam search on the GPU, the shared history cache, CUDA
