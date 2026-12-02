@@ -166,7 +166,75 @@ these lines.}
 
 \subsection{Serving techniques}
 \label{sec:results-serving}
-% TODO (phase 3): ablation table, each technique alone and combined, at four beam widths.
+
+\begin{table*}[t]
+\caption{Each Phase 3 technique on the Beauty decoder, with the T5 under \texttt{generate} as
+reference, on an H100 in float16, without and with constrained decoding. Each row adds one
+technique to the row above. Best requests per second is over batch sizes 1, 8, 32 and the largest
+power of two that fits, up to 4{,}096 requests (\texttt{generate}: up to 65{,}536 sequences, as in
+\cref{tab:bench}). The constrained rows ran on a second H100 machine.}
+\label{tab:serving}
+\centering
+\small
+\input{tables/serving}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/engine_speed}
+\caption{Throughput against batch size at 128 and 1024 beams, and latency of one request at a
+time, for the Beauty decoder under each engine and the T5 under \texttt{generate}, unconstrained.
+The shared history cache lets the batch grow; CUDA graphs remove the fixed cost per request.}
+\label{fig:engine-speed}
+\end{figure*}
+
+\Cref{tab:serving} and \cref{fig:engine-speed} add the Phase 3 techniques one at a time to the
+decoder-only generator, on the three benchmarks and four beam widths of
+\cref{sec:results-bench}, with every test user for quality and the same timed requests. We show
+Beauty; Sports and Toys follow the same pattern, and all three are in the results files.
+
+\paragraph{The decoder under \texttt{generate} is slower than the T5.} At the same size and the
+same Recall@10, the decoder serves fewer requests per second than the T5 at every beam width, and
+one request takes longer (\ServeGenPFiftyNarrow{} against \ServeTFivePFiftyNarrow~ms at 128
+beams). \texttt{generate} copies the decoder's whole prompt, the history, to every beam, where the
+T5 encodes the history once.
+
+\paragraph{The shared history cache raises throughput.} Storing the history once per request
+instead of once per beam frees most of the memory a batch needs. The largest batch grows from
+\ServeGenLargestNarrow{} requests under \texttt{generate} (held to 65{,}536 sequences, which
+need \ServeGenPeakGB\,GB at 1024 beams) to the limit of \ServeSharedLargestNarrow{} at 128 beams, and from \ServeGenLargestWide{} to
+\ServeSharedLargestWide{} at 1024, and the best throughput rises \ServeSharedGainNarrow-fold at
+both widths. At batch size 1 it changes almost nothing (\ServeSharedPFiftyNarrow{} against
+\ServeGenPFiftyNarrow~ms): one request does little work on the GPU, and the time goes to
+launching kernels from the host.
+
+\paragraph{CUDA graphs remove that fixed cost.} Replaying the captured search serves one request
+in \ServeGraphPFiftyNarrow~ms at 128 beams and \ServeGraphPFiftyWide~ms at 1024,
+\ServeGraphSpeedupNarrow{} and \ServeGraphSpeedupWide{} times faster than \texttt{generate}, and
+faster than the T5 (\ServeTFivePFiftyNarrow{} and \ServeTFivePFiftyWide~ms). At small batches
+graphs also raise throughput: at batch 32 and 128 beams, \ServeGraphThirtyTwo{} requests per
+second against \ServeSharedThirtyTwo{} for the shared search alone. At the largest batches they
+add nothing, as expected, since the GPU is then busy. With both techniques the decoder serves
+\ServeOverTFiveNarrow{} times the T5's best throughput at 128 beams and \ServeOverTFiveWide{} times
+at 1024. Neither technique changes what is retrieved: Recall@10 matches \texttt{generate}'s to
+three decimals at every beam width on all three benchmarks. The small differences come from
+ranking: our search scores every beam by its full log-probability, where \texttt{generate} stops
+beams early and applies a length penalty.
+
+\paragraph{Constrained decoding fills the candidate set at no cost under graphs.} With the
+constraint every returned sequence is an item, against a validity as low as \ConValidityMin{}
+without it. Recall@10 does not change, to four decimals, for any engine, benchmark or beam
+width: the top of the list was already made of items. Recall@all rises where validity was lowest,
+by up to \ConGainMax\% (Toys decoder at 1024 beams, \ConToysAllBefore{} to
+\ConToysAllAfter), about a third of the share of sequences that were invalid, because the freed
+slots go to the lowest-scoring candidates. Without graphs the constraint adds
+\ConEagerCostMin--\ConEagerCostMax~ms to one request, the cost of launching its few extra kernels
+at each step. Under CUDA graphs its cost is not measurable: the constrained graph was
+\ConGraphDeltaMin--\ConGraphDeltaMax~ms \emph{faster} at batch sizes 1 and 8, which can only be the
+difference between the two machines the runs used, and sets the margin for comparing the two
+halves of \cref{tab:serving}. Best throughput differs between the two runs by less than 8\% for
+every engine, benchmark and beam width but one setting (Toys, CUDA graphs, 256 beams), where the
+unconstrained run's largest batch was an outlier.
 
 \subsection{Speculative decoding}
 \label{sec:results-speculative}

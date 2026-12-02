@@ -504,8 +504,9 @@ def main() -> int:
     if recall_throughput():
         for theme in ("light", "dark"):
             recall_throughput(theme, BENCH.with_name(f"recall_throughput_{theme}.png"))
-    for theme in ("light", "dark"):
-        engine_speed(theme)
+    if engine_speed(out=FIGURES / "engine_speed.pdf"):
+        for theme in ("light", "dark"):
+            engine_speed(theme)
     return 0
 
 

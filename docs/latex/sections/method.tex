@@ -99,8 +99,8 @@ from Qwen3 blocks: 8 layers of width 192, 6 query heads and 2 key-value heads of
 feed-forward layer of width 768, which gives \DecoderParams{} million parameters, about the size
 of the encoder-decoder. It uses the same vocabulary. Its sequence is the encoder's input (the
 user token, the history's IDs and the end token) followed by the next item's ID and the end
-token, and the loss covers only that target.
-% TODO: cite the Qwen3 technical report once it has a notes file.
+token, and the loss covers only that target. Qwen3's blocks use grouped query attention,
+QK-Norm, rotary position embeddings, SwiGLU and RMSNorm before each sublayer~\cite{yang2025qwen3}.
 
 Qwen3 applies dropout only to attention weights. Trained that way, the model fits the training
 set early, and its validation recall falls long before training ends. We add dropout 0.1, the
@@ -115,11 +115,64 @@ instead of once per request (\cref{sec:method-serving}).
 
 \subsection{Constrained beam search}
 \label{sec:method-constrained}
-% TODO (phase 3): trie or GPU bitmask validity check as a logits processor.
+
+Unconstrained beam search can write code tuples that match no item. They are dropped after the
+search, so they occupy beam slots and return nothing, and they become more frequent as the beam
+widens: at 1024 beams up to \ConInvalidMax\% of the decoder's sequences are invalid
+(\cref{sec:results-serving}). TIGER filters them after decoding~\cite{rajput2023tiger}; production
+systems check candidates against the catalog during decoding, with a trie in Meta's
+GRACE~\cite{fang2026grace} and a hash set of valid IDs in Alibaba's NEZHA~\cite{wang2025nezha}.
+Hugging Face's mechanism for this calls a Python function for every beam at every step, which
+returns the allowed tokens as a list. At 1024 beams over a test set that is about two million
+round trips between the GPU and the host, too slow to benchmark.
+
+We keep the catalog's trie on the GPU as one table per depth. Table $d$ holds the sorted
+prefixes of length $d$ that some item has, each packed into one integer with the codes as
+digits in base $K$, and for each prefix a boolean row of the $K$ codes that may follow it. At a
+decoding step every beam's prefix is packed the same way and found in the table with one
+\texttt{searchsorted}; its row masks the next-token log-probabilities, setting tokens outside the
+current level's code block, and codes no item continues with, to $-\infty$. After the last code
+only the end token is allowed. The three catalogs need 18--26 thousand rows of 256 booleans, a
+few megabytes, built in milliseconds.
+
+The mask is applied after the log-softmax, without renormalising. A beam's score therefore
+remains the model's log-probability of its codes and end token, the score exact retrieval ranks
+items by (\cref{sec:setup-benchmark}), and a constrained search with as many beams as items
+returns every item at its exact score. The same tables run as a Hugging Face logits processor
+and inside our own beam search below. Every operation stays on the GPU, so it is also recorded
+in the CUDA graph. When a step has fewer valid continuations than beams (at most 256 first codes
+for 1024 beams), the extra beams score $-\infty$; later steps, with more continuations, refill
+them.
 
 \subsection{Serving techniques}
 \label{sec:method-serving}
-% TODO (phase 3): beam-shared KV, paged KV with block-ID reordering, LazyAR, dynamic beam width.
+
+\paragraph{Shared history cache.} Hugging Face \texttt{generate} copies the prompt to every beam
+before the first forward pass. For the decoder-only generator the prompt is the user's history,
+up to 82 tokens, while a beam adds only 5, so at $W$ beams it processes the history $W$ times and
+stores $W$ copies of its key-value cache. GR4AD shares this cache across beams in
+production~\cite{xue2026gr4ad}. Our search runs one forward pass over the batch of histories,
+which gives every layer's history keys and values and the logits of the first code; the top $W$
+first codes start the beams. Each later step runs the decoder layers, written from the model's
+own weights, on the $B \times W$ new tokens only. A beam attends to its request's history keys,
+stored once and shared by all $W$ beams, and to its own few decoded keys, with one softmax over
+both. Pruning keeps the top $W$ of the $W \times V$ continuations per request and reorders only
+the decoded keys, at most four per beam; the history cache never moves. Beams are ranked by
+their summed log-probability, the exact-retrieval score, with no length penalty, since every
+item has the same length.
+
+\paragraph{CUDA graphs.} A search launches about a thousand small kernels: a prefill over 8
+layers, then 4 decoding steps of 8 layers each, with the vocabulary projection, top-$k$ and
+gathers between them. At small batches each kernel finishes before Python launches the next, so
+launch time, not the GPU, sets the latency. We record the whole shared-history search as one
+CUDA graph per batch size and beam width and replay it. A graph is fixed to its shapes, so every
+prompt is padded to one length (96 tokens) and the graphs are captured before timing; the
+prefill is written from the model's weights too, because Hugging Face's forward pass builds its
+attention mask with checks that synchronise with the host, which a capture does not allow. Inputs
+are copied into the graph's buffers and the codes and scores out of them; nothing else crosses to
+the host.
+
+% TODO (phase 3): paged KV with block-ID reordering, LazyAR, dynamic beam width.
 
 \subsection{Speculative decoding for candidate sets}
 \label{sec:method-speculative}
