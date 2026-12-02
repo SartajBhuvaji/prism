@@ -5,6 +5,14 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `tools/hf_upload_tiger.py` and `model_cards/tiger.md`: stage a baseline generator for Hugging
+  Face with its catalog's semantic IDs, the item ASINs and a model card filled in from
+  `results/baselines/` and `results/bench/phase3.json`, and upload it only when asked. The three
+  baselines are uploaded, private, as `sartajbhuvaji/prism-tiger-{beauty,sports,toys}` (tag
+  `v0`), with no licence and for educational use only, the same terms as the tokenizer.
+
 ## [0.19.0] - 2026-12-01
 
 ### Added
