@@ -9,6 +9,10 @@ of the configured tokenizer (tools/train_tokenizer.py). Saves the best checkpoin
 models/tiger/<name>/ (models/decoder/<name>/ for the decoder) and writes results/baselines/<name>.json: training history, then validation
 and test metrics on all users with the best checkpoint, both unconstrained (TIGER's setup, invalid
 IDs dropped) and constrained to real items.
+
+With ``init: models/pretrain/<name>`` the model starts from a pretrained checkpoint
+(tools/pretrain.py) instead of random weights. The model section must then give the checkpoint's
+shape, and ``levels`` and ``codebook_size`` so the vocabulary matches it.
 """
 
 from __future__ import annotations
@@ -64,8 +68,8 @@ def main() -> int:
     sids = np.load(data_dir / "semantic_ids" / f"{cfg['tokenizer']}.npy")
     model_cfg = dict(cfg["model"])
     vocab = SIDVocab(
-        levels=sids.shape[1],
-        codebook_size=max(256, int(sids.max()) + 1),
+        levels=model_cfg.pop("levels", sids.shape[1]),
+        codebook_size=model_cfg.pop("codebook_size", max(256, int(sids.max()) + 1)),
         user_buckets=model_cfg["user_buckets"],
     )
     catalog = Catalog(sids, vocab)
@@ -75,7 +79,14 @@ def main() -> int:
 
     torch.manual_seed(cfg["seed"])
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = build(vocab, model_cfg).to(device)
+    model = build(vocab, model_cfg)
+    if cfg.get("init"):
+        from transformers import AutoModelForCausalLM
+
+        pretrained = AutoModelForCausalLM.from_pretrained(ROOT / cfg["init"])
+        model.load_state_dict(pretrained.state_dict())
+        print(f"initialised from {cfg['init']}")
+    model = model.to(device)
     print(
         f"{cfg['name']}: {count_parameters(model):,} parameters, vocab {vocab.size}, device {device}"
     )
