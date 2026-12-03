@@ -71,6 +71,24 @@ def _batch(
     return sources, (sources != PAD).long(), labels
 
 
+def loss(
+    model: PreTrainedModel, ids: torch.Tensor, mask: torch.Tensor, labels: torch.Tensor
+) -> torch.Tensor:
+    """The model's training loss. For a decoder-only model the vocabulary projection runs only
+    at the positions that predict a label (six per example, not every position of the padded
+    row), which gives the same mean cross-entropy as the model's own loss with far less work."""
+    import torch
+
+    if not is_decoder_only(model):
+        out: torch.Tensor = model(input_ids=ids, attention_mask=mask, labels=labels).loss
+        return out
+    hidden = model.model(input_ids=ids, attention_mask=mask, use_cache=False).last_hidden_state
+    targets = labels[:, 1:]
+    keep = targets != -100
+    logits = model.lm_head(hidden[:, :-1][keep])
+    return torch.nn.functional.cross_entropy(logits.float(), targets[keep])
+
+
 def evaluate(
     model: PreTrainedModel,
     examples: Sequence[Example],
@@ -198,16 +216,16 @@ def train_batches(
         step_start = time.time()
         sources, mask, labels = to_device(sources), to_device(mask), to_device(labels)
         with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
-            loss = model(input_ids=sources, attention_mask=mask, labels=labels).loss
+            step_loss = loss(model, sources, mask, labels)
         optimizer.zero_grad(set_to_none=True)
-        scaler.scale(loss).backward()
+        scaler.scale(step_loss).backward()  # type: ignore[no-untyped-call]
         scaler.unscale_(optimizer)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         scaler.step(optimizer)
         scaler.update()
         scheduler.step()
         train_seconds += time.time() - step_start
-        window_loss += loss.detach().float()
+        window_loss += step_loss.detach().float()
         window_steps += 1
         if step % config.log_every == 0:
             mean_loss = float(window_loss) / window_steps
@@ -228,7 +246,7 @@ def train_batches(
             )
             metrics |= {
                 "step": step,
-                "loss": round(float(loss.detach()), 4),
+                "loss": round(float(step_loss.detach()), 4),
                 "elapsed": round(time.time() - start),
             }
             history.append(metrics)

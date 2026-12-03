@@ -103,7 +103,11 @@ def main() -> int:
     rng = np.random.default_rng(cfg["seed"])
     valid_seqs = np.sort(rng.choice(len(data), min(train_cfg.eval_users, len(data)), replace=False))
     valid_prompts, valid_targets = stream.evaluation("valid", valid_seqs)
-    batches = stream.epochs(np.random.default_rng(cfg["seed"] + 1), train_cfg.batch_size)
+    batches = stream.epochs(
+        np.random.default_rng(cfg["seed"] + 1),
+        train_cfg.batch_size,
+        length_buckets=cfg.get("length_buckets", 1),
+    )
     start = time.time()
     model, history, curve = train_batches(
         model, batches, valid_prompts, valid_targets, catalog, train_cfg

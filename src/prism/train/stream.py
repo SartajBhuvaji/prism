@@ -47,6 +47,13 @@ class SequenceExamples:
     def __len__(self) -> int:
         return int(self.first_example[-1])
 
+    def history_lengths(self, examples: NDArray[np.int64]) -> NDArray[np.int64]:
+        seq = np.searchsorted(self.first_example, examples, side="right") - 1
+        lengths: NDArray[np.int64] = np.minimum(
+            examples - self.first_example[seq] + 1, self.max_history
+        )
+        return lengths
+
     def batch(self, examples: NDArray[np.int64]) -> Batch:
         """Input IDs, attention mask and labels for the given example indices."""
         seq = np.searchsorted(self.first_example, examples, side="right") - 1
@@ -99,19 +106,35 @@ class SequenceExamples:
         return prompts, targets
 
     def epochs(
-        self, rng: np.random.Generator, batch_size: int, prefetch: int = 8
+        self,
+        rng: np.random.Generator,
+        batch_size: int,
+        prefetch: int = 8,
+        length_buckets: int = 1,
     ) -> Iterator[Batch]:
-        """Batches over shuffled examples, epoch after epoch, built in a background thread."""
+        """Batches over shuffled examples, epoch after epoch, built in a background thread.
+
+        With ``length_buckets`` above 1, each run of that many batches of shuffled examples is
+        sorted by history length before it is cut into batches, and those batches go out in
+        random order. Rows are padded to the longest history in their batch, and most histories
+        are far shorter than the longest, so this removes most of the padding."""
         out: queue.Queue[Batch] = queue.Queue(prefetch)
         stop = threading.Event()
 
         def produce() -> None:
             while not stop.is_set():
                 order = rng.permutation(len(self))
-                for i in range(0, len(order) - batch_size + 1, batch_size):
-                    if stop.is_set():
-                        return
-                    out.put(self.batch(order[i : i + batch_size]))
+                order = order[: len(order) // batch_size * batch_size]
+                window = batch_size * length_buckets
+                for w in range(0, len(order), window):
+                    chunk = order[w : w + window]
+                    if length_buckets > 1:
+                        chunk = chunk[np.argsort(self.history_lengths(chunk), kind="stable")]
+                    rows = chunk.reshape(-1, batch_size)
+                    for b in rng.permutation(len(rows)) if length_buckets > 1 else range(len(rows)):
+                        if stop.is_set():
+                            return
+                        out.put(self.batch(rows[b]))
 
         thread = threading.Thread(target=produce, daemon=True)
         thread.start()

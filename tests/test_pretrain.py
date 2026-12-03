@@ -195,3 +195,50 @@ def test_streamed_training_runs() -> None:
     )
     assert [c["step"] for c in curve] == [2, 4]
     assert history[-1]["step"] == 4 and history[-1]["users"] == len(SEQUENCES)
+
+
+def test_length_buckets_keep_every_example() -> None:
+    stream = SequenceExamples(data(), VOCAB, max_history=2)
+    batches = stream.epochs(np.random.default_rng(0), batch_size=2, length_buckets=3)
+    rows = [row for _ in range(len(stream) // 2) for row in next(batches)[0].tolist()]
+    batches.close()
+    expected = stream.batch(np.arange(len(stream) // 2 * 2))[0]
+    width = expected.shape[1]
+    padded = sorted(tuple(r + [0] * (width - len(r))) for r in rows)
+    assert len(padded) == len(stream) // 2 * 2
+    assert set(padded) <= {tuple(r) for r in expected.tolist()}
+
+
+@pytest.mark.parametrize("decoder_only", [True, False])
+def test_loss_matches_the_model_loss(decoder_only: bool) -> None:
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers")
+    from prism.models.decoder import DecoderConfig, build_decoder
+    from prism.models.tiger import TigerConfig, build_model
+    from prism.train.tiger import _batch, loss
+
+    torch.manual_seed(0)
+    if decoder_only:
+        model = build_decoder(
+            VOCAB,
+            DecoderConfig(
+                hidden_size=16,
+                intermediate_size=32,
+                num_layers=2,
+                num_heads=2,
+                num_kv_heads=1,
+                head_dim=8,
+                attention_dropout=0.0,
+            ),
+        ).eval()
+    else:
+        model = build_model(
+            VOCAB,
+            TigerConfig(
+                d_model=16, d_kv=8, num_heads=2, d_ff=32, num_layers=1, num_decoder_layers=1
+            ),
+        ).eval()
+    pairs = [encode(e, SIDS.astype(np.int64), VOCAB) for e in training_examples(SEQUENCES)]
+    ids, mask, labels = _batch(pairs, torch.device("cpu"), decoder_only)
+    expected = model(input_ids=ids, attention_mask=mask, labels=labels).loss
+    assert torch.allclose(loss(model, ids, mask, labels), expected, atol=1e-6)

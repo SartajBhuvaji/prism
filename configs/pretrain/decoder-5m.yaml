@@ -6,6 +6,8 @@ name: decoder-5m
 data: pretrain
 seed: 0
 max_history: 20
+# Sort each run of 64 batches by history length, so rows are padded less.
+length_buckets: 64
 model:
   arch: qwen3
   hidden_size: 192
