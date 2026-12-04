@@ -10,6 +10,9 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - Configs and runbook for the 100M pretraining run (`configs/pretrain/decoder-100m*.yaml`,
   `docs/experiments/pretrain-100m.md`): a 104M-parameter decoder on the 5M run's data and tests,
   then fine-tuning on Beauty, Sports and Toys against the same model trained from scratch.
+- `train.accumulate`: gradient accumulation over micro-batches, so a step sees the full batch with
+  a fraction of the activation memory. The 100M run uses two micro-batches of 512, since a
+  full-width batch of 1,024 needs about 84 GB.
 - `gradient_checkpointing:` in pretraining configs, and peak GPU memory in the training curve.
 
 ## [0.22.0] - 2026-12-04

@@ -18,9 +18,18 @@ This run asks the same three questions with a 104M-parameter decoder:
 
 `configs/pretrain/decoder-100m.yaml`: Qwen3 blocks, hidden size 768, 16 layers, 12 query and 4 KV
 heads of width 64, MLP width 2,048, 104,194,304 parameters with the 4,562-token vocabulary. No
-dropout. Batch 1,024, learning rate 3e-4 with 4,000 warm-up steps and inverse square root decay,
-up to 150,000 steps (about two epochs), validation Recall@10 with 20 beams on 5,000 sequences
-every 5,000 steps, stopping after 6 checks without improvement.
+dropout. Batch 1,024 as two accumulated micro-batches of 512, learning rate 3e-4 with 4,000
+warm-up steps and inverse square root decay, up to 150,000 steps (about two epochs), validation
+Recall@10 with 20 beams on 5,000 sequences every 5,000 steps, stopping after 6 checks without
+improvement.
+
+Why two micro-batches: the activations kept for the backward pass, counted on the CPU with
+autograd hooks, come to about 81.5 MB per row at the longest row (108 tokens: 20 history items),
+17 MB at 23 tokens. With length bucketing the median batch is 28 tokens wide but about 9% of
+batches are full width, and a full-width batch of 1,024 needs about 84 GB, more than an H100's
+80 GB. Micro-batches of 512 need about 42 GB, plus 1.7 GB for the weights, gradients and Adam
+state and up to 11 GB of cache during validation beam search. The summed gradients equal those of
+one batch of 1,024 (a test checks this), so the recipe is unchanged.
 
 Fine-tuning (`configs/pretrain/decoder-100m-{beauty,toys,sports-120k}-pretrained.yaml`) uses the
 5M recipe (dropout 0.1, batch 256, 50,000 steps for Beauty and Toys and 120,000 for Sports,
@@ -76,15 +85,18 @@ nohup nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory
 nohup python tools/pretrain.py --config configs/pretrain/decoder-100m.yaml > runs/decoder-100m.log 2>&1 &
 
 # 5. After the first two "training steps/s" lines (1,000 steps), note the speed and the peak
-#    memory they print. If it ran out of GPU memory instead, set gradient_checkpointing: true in
-#    configs/pretrain/decoder-100m.yaml, commit that one-line change, and start step 4 again.
+#    memory they print (expected about 45 GB). If it ran out of GPU memory instead, set
+#    gradient_checkpointing: true in configs/pretrain/decoder-100m.yaml, commit that one-line
+#    change, and start step 4 again.
 
-# 6. When pretraining has written its results file: fine-tune and train the controls, three at a
-#    time (each 104M run needs up to about 20 GB at its validation checks), pretrained first.
+# 6. When pretraining has written its results file: fine-tune and train the controls, two at a
+#    time, each benchmark's pretrained run with its control. At batch 256 a 104M run needs about
+#    21 GB of activations on a full-width batch, plus weights, optimizer state and the allocator's
+#    cache, so three at once would not fit in 80 GB.
 #    Wait on these PIDs only: a bare `wait` would also wait for the GPU monitor, which never ends.
-for v in pretrained scratch; do
+for b in beauty toys sports-120k; do
   pids=()
-  for b in beauty toys sports-120k; do
+  for v in pretrained scratch; do
     nohup python tools/train_tiger.py --config configs/pretrain/decoder-100m-$b-$v.yaml \
       > runs/decoder-100m-$b-$v.log 2>&1 &
     pids+=($!)
@@ -100,7 +112,8 @@ checkpoint to `models/decoder/<name>/`.
 How long it takes is not known yet; measuring it is part of the run. The 5M model trained at 13.4
 steps/s on an A100 40GB and stopped after 40,000 steps. The 104M model does about 20 times the
 work per step, so expect a few steps per second on an H100 and up to 150,000 steps if it keeps
-improving: possibly most of a day. Each fine-tuning run should take one to a few hours.
+improving: possibly most of a day. Each fine-tuning run should take one to a few hours; with
+two at a time, the six take three rounds.
 
 ## Sanity checks
 
