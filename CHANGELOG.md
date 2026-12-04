@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-04
+
 ### Added
 
 - Cross-category pretraining data from the Amazon 2023 5-core leave-last-out files
