@@ -70,6 +70,12 @@ def main() -> int:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--max-steps", type=int, help="override train.max_steps, for smoke tests")
     parser.add_argument(
+        "--accumulate",
+        type=int,
+        help="override train.accumulate: micro-batches per step (1 on a GPU with room for the "
+        "whole batch). The batch size and the result are the same; only memory and speed change.",
+    )
+    parser.add_argument(
         "--eval-users", type=int, help="test this many users per set only, for smoke tests"
     )
     parser.add_argument("--no-zero-shot", action="store_true", help="skip the 2014 benchmarks")
@@ -94,6 +100,9 @@ def main() -> int:
     )
     stream = SequenceExamples(data, vocab, cfg.get("max_history", 20))
     train_cfg = TrainConfig(**cfg["train"], seed=cfg["seed"])
+    if args.accumulate:
+        train_cfg = TrainConfig(**{**train_cfg.__dict__, "accumulate": args.accumulate})
+        train_cfg.micro_batch_size()  # fails early if it does not divide the batch
     if args.max_steps:
         train_cfg = TrainConfig(**{**train_cfg.__dict__, "max_steps": args.max_steps})
 
@@ -148,6 +157,7 @@ def main() -> int:
             "name": cfg["name"],
             "config": cfg,
             "max_steps_override": args.max_steps,
+            "accumulate_override": args.accumulate,
             "eval_users_override": args.eval_users,
             "parameters": count_parameters(model),
             "vocab_size": vocab.size,
