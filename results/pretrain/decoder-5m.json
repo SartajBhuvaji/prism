@@ -1,0 +1,1045 @@
+{
+  "name": "decoder-5m",
+  "config": {
+    "name": "decoder-5m",
+    "data": "pretrain",
+    "seed": 0,
+    "max_history": 20,
+    "length_buckets": 64,
+    "model": {
+      "arch": "qwen3",
+      "hidden_size": 192,
+      "intermediate_size": 768,
+      "num_layers": 8,
+      "num_heads": 6,
+      "num_kv_heads": 2,
+      "head_dim": 32,
+      "attention_dropout": 0.0,
+      "dropout": 0.0,
+      "user_buckets": 2000
+    },
+    "train": {
+      "batch_size": 1024,
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "warmup_steps": 2000,
+      "max_steps": 150000,
+      "eval_every": 5000,
+      "eval_users": 5000,
+      "patience": 4,
+      "eval_beams": 20,
+      "log_every": 500,
+      "amp": true
+    },
+    "eval": {
+      "beams": 20,
+      "ks": [
+        5,
+        10
+      ],
+      "users_per_category": 2000
+    }
+  },
+  "max_steps_override": null,
+  "eval_users_override": null,
+  "parameters": 5205056,
+  "vocab_size": 4562,
+  "data": {
+    "source": {
+      "repo": "McAuley-Lab/Amazon-Reviews-2023",
+      "revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+      "files": "benchmark/5core/last_out"
+    },
+    "categories": [
+      "Arts_Crafts_and_Sewing",
+      "Automotive",
+      "Baby_Products",
+      "Cell_Phones_and_Accessories",
+      "Clothing_Shoes_and_Jewelry",
+      "Electronics",
+      "Grocery_and_Gourmet_Food",
+      "Health_and_Household",
+      "Home_and_Kitchen",
+      "Industrial_and_Scientific",
+      "Musical_Instruments",
+      "Office_Products",
+      "Patio_Lawn_and_Garden",
+      "Pet_Supplies",
+      "Software",
+      "Tools_and_Home_Improvement",
+      "Video_Games"
+    ],
+    "user_buckets": 2000,
+    "levels": 5,
+    "codebook_size": 512,
+    "items": 3362571,
+    "sequences": 12073759,
+    "ratings": 111173891,
+    "training_examples": 74952614,
+    "collision_rate": 0.2804,
+    "largest_collision_group": 335,
+    "seconds": 94
+  },
+  "train_examples": 74952614,
+  "examples_seen": 40960000,
+  "epochs_seen": 0.546,
+  "train_seconds": 3054,
+  "environment": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "cpu": "AMD EPYC 7J13 64-Core Processor",
+    "cpu_count": 30,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.1",
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "cuda": "12.6",
+    "gpu_driver": "570.148.08",
+    "git_commit": "6ce8acc4c3d335c55664658aeb25f3d964bf2fe0",
+    "git_dirty": false
+  },
+  "history": [
+    {
+      "recall@5": 0.0064,
+      "recall@10": 0.009,
+      "ndcg@5": 0.003790631143872874,
+      "ndcg@10": 0.004636608396637414,
+      "validity": 0.9781,
+      "users": 5000,
+      "seconds": 7.1,
+      "step": 5000,
+      "loss": 2.6062,
+      "elapsed": 385
+    },
+    {
+      "recall@5": 0.0054,
+      "recall@10": 0.009,
+      "ndcg@5": 0.004059128790390598,
+      "ndcg@10": 0.0052224514872014965,
+      "validity": 0.99154,
+      "users": 5000,
+      "seconds": 7.0,
+      "step": 10000,
+      "loss": 2.4693,
+      "elapsed": 766
+    },
+    {
+      "recall@5": 0.008,
+      "recall@10": 0.0112,
+      "ndcg@5": 0.005215521504102179,
+      "ndcg@10": 0.006256955705100395,
+      "validity": 0.99575,
+      "users": 5000,
+      "seconds": 7.0,
+      "step": 15000,
+      "loss": 2.3799,
+      "elapsed": 1147
+    },
+    {
+      "recall@5": 0.0072,
+      "recall@10": 0.0124,
+      "ndcg@5": 0.0049020183110039415,
+      "ndcg@10": 0.0065647677520715205,
+      "validity": 0.99529,
+      "users": 5000,
+      "seconds": 7.0,
+      "step": 20000,
+      "loss": 2.335,
+      "elapsed": 1529
+    },
+    {
+      "recall@5": 0.0076,
+      "recall@10": 0.0118,
+      "ndcg@5": 0.004748820479138871,
+      "ndcg@10": 0.006104520375229056,
+      "validity": 0.99679,
+      "users": 5000,
+      "seconds": 7.1,
+      "step": 25000,
+      "loss": 2.4521,
+      "elapsed": 1910
+    },
+    {
+      "recall@5": 0.0068,
+      "recall@10": 0.0094,
+      "ndcg@5": 0.004623460458861068,
+      "ndcg@10": 0.005461302444296304,
+      "validity": 0.99785,
+      "users": 5000,
+      "seconds": 7.0,
+      "step": 30000,
+      "loss": 2.3597,
+      "elapsed": 2292
+    },
+    {
+      "recall@5": 0.0072,
+      "recall@10": 0.0122,
+      "ndcg@5": 0.004860780381208362,
+      "ndcg@10": 0.006435323269893705,
+      "validity": 0.99788,
+      "users": 5000,
+      "seconds": 7.0,
+      "step": 35000,
+      "loss": 2.3764,
+      "elapsed": 2674
+    },
+    {
+      "recall@5": 0.0074,
+      "recall@10": 0.0104,
+      "ndcg@5": 0.004333768500057582,
+      "ndcg@10": 0.005348591629626257,
+      "validity": 0.99865,
+      "users": 5000,
+      "seconds": 7.0,
+      "step": 40000,
+      "loss": 2.2829,
+      "elapsed": 3054
+    }
+  ],
+  "train_curve": [
+    {
+      "step": 500,
+      "loss": 5.2289,
+      "lr": 0.00025,
+      "steps_per_second": 13.29
+    },
+    {
+      "step": 1000,
+      "loss": 3.2094,
+      "lr": 0.0005,
+      "steps_per_second": 13.33
+    },
+    {
+      "step": 1500,
+      "loss": 3.0319,
+      "lr": 0.00075,
+      "steps_per_second": 13.39
+    },
+    {
+      "step": 2000,
+      "loss": 2.9304,
+      "lr": 0.001,
+      "steps_per_second": 13.39
+    },
+    {
+      "step": 2500,
+      "loss": 2.8502,
+      "lr": 0.0008944271909999159,
+      "steps_per_second": 13.41
+    },
+    {
+      "step": 3000,
+      "loss": 2.7806,
+      "lr": 0.0008164965809277261,
+      "steps_per_second": 13.41
+    },
+    {
+      "step": 3500,
+      "loss": 2.7305,
+      "lr": 0.0007559289460184544,
+      "steps_per_second": 13.41
+    },
+    {
+      "step": 4000,
+      "loss": 2.6897,
+      "lr": 0.0007071067811865476,
+      "steps_per_second": 13.44
+    },
+    {
+      "step": 4500,
+      "loss": 2.6578,
+      "lr": 0.0006666666666666666,
+      "steps_per_second": 13.43
+    },
+    {
+      "step": 5000,
+      "loss": 2.6293,
+      "lr": 0.0006324555320336759,
+      "steps_per_second": 13.43
+    },
+    {
+      "step": 5500,
+      "loss": 2.6082,
+      "lr": 0.0006030226891555273,
+      "steps_per_second": 13.43
+    },
+    {
+      "step": 6000,
+      "loss": 2.5897,
+      "lr": 0.0005773502691896258,
+      "steps_per_second": 13.42
+    },
+    {
+      "step": 6500,
+      "loss": 2.5708,
+      "lr": 0.0005547001962252292,
+      "steps_per_second": 13.44
+    },
+    {
+      "step": 7000,
+      "loss": 2.5544,
+      "lr": 0.0005345224838248488,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 7500,
+      "loss": 2.5414,
+      "lr": 0.0005163977794943222,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 8000,
+      "loss": 2.5279,
+      "lr": 0.0005,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 8500,
+      "loss": 2.5185,
+      "lr": 0.0004850712500726659,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 9000,
+      "loss": 2.5068,
+      "lr": 0.0004714045207910317,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 9500,
+      "loss": 2.4973,
+      "lr": 0.00045883146774112354,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 10000,
+      "loss": 2.4875,
+      "lr": 0.00044721359549995795,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 10500,
+      "loss": 2.4795,
+      "lr": 0.0004364357804719847,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 11000,
+      "loss": 2.4718,
+      "lr": 0.0004264014327112209,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 11500,
+      "loss": 2.4662,
+      "lr": 0.0004170288281141495,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 12000,
+      "loss": 2.4599,
+      "lr": 0.00040824829046386303,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 12500,
+      "loss": 2.4503,
+      "lr": 0.0004,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 13000,
+      "loss": 2.4469,
+      "lr": 0.0003922322702763681,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 13500,
+      "loss": 2.4392,
+      "lr": 0.00038490017945975053,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 14000,
+      "loss": 2.435,
+      "lr": 0.0003779644730092272,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 14500,
+      "loss": 2.4311,
+      "lr": 0.0003713906763541037,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 15000,
+      "loss": 2.4253,
+      "lr": 0.00036514837167011074,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 15500,
+      "loss": 2.4203,
+      "lr": 0.00035921060405354985,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 16000,
+      "loss": 2.4138,
+      "lr": 0.0003535533905932738,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 16500,
+      "loss": 2.412,
+      "lr": 0.0003481553119113957,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 17000,
+      "loss": 2.4095,
+      "lr": 0.0003429971702850177,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 17500,
+      "loss": 2.4044,
+      "lr": 0.0003380617018914066,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 18000,
+      "loss": 2.4007,
+      "lr": 0.0003333333333333333,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 18500,
+      "loss": 2.3976,
+      "lr": 0.0003287979746107146,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 19000,
+      "loss": 2.3933,
+      "lr": 0.0003244428422615251,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 19500,
+      "loss": 2.3902,
+      "lr": 0.00032025630761017425,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 20000,
+      "loss": 2.3874,
+      "lr": 0.00031622776601683794,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 20500,
+      "loss": 2.3831,
+      "lr": 0.0003123475237772121,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 21000,
+      "loss": 2.3801,
+      "lr": 0.00030860669992418383,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 21500,
+      "loss": 2.3769,
+      "lr": 0.00030499714066520935,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 22000,
+      "loss": 2.3732,
+      "lr": 0.00030151134457776364,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 22500,
+      "loss": 2.3727,
+      "lr": 0.00029814239699997195,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 23000,
+      "loss": 2.3688,
+      "lr": 0.0002948839123097943,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 23500,
+      "loss": 2.3666,
+      "lr": 0.0002917299829957891,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 24000,
+      "loss": 2.3632,
+      "lr": 0.0002886751345948129,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 24500,
+      "loss": 2.3614,
+      "lr": 0.0002857142857142857,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 25000,
+      "loss": 2.3599,
+      "lr": 0.000282842712474619,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 25500,
+      "loss": 2.3573,
+      "lr": 0.00028005601680560193,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 26000,
+      "loss": 2.3542,
+      "lr": 0.0002773500981126146,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 26500,
+      "loss": 2.3532,
+      "lr": 0.0002747211278973781,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 27000,
+      "loss": 2.3521,
+      "lr": 0.0002721655269759087,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 27500,
+      "loss": 2.3479,
+      "lr": 0.00026967994498529687,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 28000,
+      "loss": 2.3472,
+      "lr": 0.0002672612419124244,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 28500,
+      "loss": 2.3453,
+      "lr": 0.00026490647141300875,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 29000,
+      "loss": 2.3419,
+      "lr": 0.0002626128657194451,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 29500,
+      "loss": 2.34,
+      "lr": 0.00026037782196164773,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 30000,
+      "loss": 2.3378,
+      "lr": 0.0002581988897471611,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 30500,
+      "loss": 2.337,
+      "lr": 0.000256073759865792,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 31000,
+      "loss": 2.3374,
+      "lr": 0.000254000254000381,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 31500,
+      "loss": 2.3312,
+      "lr": 0.00025197631533948483,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 32000,
+      "loss": 2.3319,
+      "lr": 0.00025,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 32500,
+      "loss": 2.3293,
+      "lr": 0.0002480694691784169,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 33000,
+      "loss": 2.3289,
+      "lr": 0.0002461829819586655,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 33500,
+      "loss": 2.3263,
+      "lr": 0.0002443388887126105,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 34000,
+      "loss": 2.3266,
+      "lr": 0.00024253562503633296,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 34500,
+      "loss": 2.3228,
+      "lr": 0.0002407717061715384,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 35000,
+      "loss": 2.3227,
+      "lr": 0.00023904572186687873,
+      "steps_per_second": 13.45
+    },
+    {
+      "step": 35500,
+      "loss": 2.3188,
+      "lr": 0.00023735633163877068,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 36000,
+      "loss": 2.3208,
+      "lr": 0.00023570226039551585,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 36500,
+      "loss": 2.3172,
+      "lr": 0.00023408229439226112,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 37000,
+      "loss": 2.3141,
+      "lr": 0.00023249527748763857,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 37500,
+      "loss": 2.3146,
+      "lr": 0.00023094010767585034,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 38000,
+      "loss": 2.3142,
+      "lr": 0.00022941573387056177,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 38500,
+      "loss": 2.3129,
+      "lr": 0.0002279211529192759,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 39000,
+      "loss": 2.3124,
+      "lr": 0.00022645540682891916,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 39500,
+      "loss": 2.307,
+      "lr": 0.0002250175801852048,
+      "steps_per_second": 13.46
+    },
+    {
+      "step": 40000,
+      "loss": 2.3095,
+      "lr": 0.00022360679774997898,
+      "steps_per_second": 13.46
+    }
+  ],
+  "in_domain_test": {
+    "Arts_Crafts_and_Sewing": {
+      "recall@5": 0.0055,
+      "recall@10": 0.0065,
+      "ndcg@5": 0.0036925360652163082,
+      "ndcg@10": 0.004015172071929263,
+      "validity": 0.95815,
+      "users": 2000,
+      "seconds": 21.0
+    },
+    "Automotive": {
+      "recall@5": 0.004,
+      "recall@10": 0.007,
+      "ndcg@5": 0.002624102961690664,
+      "ndcg@10": 0.003536833790385488,
+      "validity": 0.9817,
+      "users": 2000,
+      "seconds": 20.3
+    },
+    "Baby_Products": {
+      "recall@5": 0.004,
+      "recall@10": 0.01,
+      "ndcg@5": 0.0020675293653079343,
+      "ndcg@10": 0.004005636746390989,
+      "validity": 0.999425,
+      "users": 2000,
+      "seconds": 20.2
+    },
+    "Cell_Phones_and_Accessories": {
+      "recall@5": 0.005,
+      "recall@10": 0.0095,
+      "ndcg@5": 0.003105159313011154,
+      "ndcg@10": 0.004509002224065822,
+      "validity": 0.99955,
+      "users": 2000,
+      "seconds": 20.2
+    },
+    "Clothing_Shoes_and_Jewelry": {
+      "recall@5": 0.0055,
+      "recall@10": 0.0065,
+      "ndcg@5": 0.0055,
+      "ndcg@10": 0.005817181664498657,
+      "validity": 0.997075,
+      "users": 2000,
+      "seconds": 19.9
+    },
+    "Electronics": {
+      "recall@5": 0.006,
+      "recall@10": 0.013,
+      "ndcg@5": 0.003769847049328205,
+      "ndcg@10": 0.006053992533357653,
+      "validity": 0.9981,
+      "users": 2000,
+      "seconds": 20.3
+    },
+    "Grocery_and_Gourmet_Food": {
+      "recall@5": 0.006,
+      "recall@10": 0.0095,
+      "ndcg@5": 0.003948459118879392,
+      "ndcg@10": 0.00503335726708883,
+      "validity": 0.99695,
+      "users": 2000,
+      "seconds": 20.2
+    },
+    "Health_and_Household": {
+      "recall@5": 0.007,
+      "recall@10": 0.0115,
+      "ndcg@5": 0.00507049759204785,
+      "ndcg@10": 0.006567262050634451,
+      "validity": 0.99945,
+      "users": 2000,
+      "seconds": 20.3
+    },
+    "Home_and_Kitchen": {
+      "recall@5": 0.0025,
+      "recall@10": 0.003,
+      "ndcg@5": 0.001724229559439696,
+      "ndcg@10": 0.0018819619978325606,
+      "validity": 0.99945,
+      "users": 2000,
+      "seconds": 20.0
+    },
+    "Industrial_and_Scientific": {
+      "recall@5": 0.006,
+      "recall@10": 0.008,
+      "ndcg@5": 0.00407938887245085,
+      "ndcg@10": 0.004741340797170186,
+      "validity": 0.94235,
+      "users": 2000,
+      "seconds": 20.3
+    },
+    "Musical_Instruments": {
+      "recall@5": 0.0185,
+      "recall@10": 0.0255,
+      "ndcg@5": 0.012207363461530125,
+      "ndcg@10": 0.014475852532345762,
+      "validity": 0.929925,
+      "users": 2000,
+      "seconds": 20.3
+    },
+    "Office_Products": {
+      "recall@5": 0.007,
+      "recall@10": 0.012,
+      "ndcg@5": 0.004994980346985611,
+      "ndcg@10": 0.006645257757638606,
+      "validity": 0.990775,
+      "users": 2000,
+      "seconds": 20.3
+    },
+    "Patio_Lawn_and_Garden": {
+      "recall@5": 0.0035,
+      "recall@10": 0.0075,
+      "ndcg@5": 0.0024523176840202704,
+      "ndcg@10": 0.003717036213496646,
+      "validity": 0.986425,
+      "users": 2000,
+      "seconds": 20.3
+    },
+    "Pet_Supplies": {
+      "recall@5": 0.009,
+      "recall@10": 0.013,
+      "ndcg@5": 0.0054662416796853915,
+      "ndcg@10": 0.006766294487903411,
+      "validity": 0.9984,
+      "users": 2000,
+      "seconds": 20.3
+    },
+    "Software": {
+      "recall@5": 0.0535,
+      "recall@10": 0.086,
+      "ndcg@5": 0.03404233927286691,
+      "ndcg@10": 0.0445768344123286,
+      "validity": 0.99985,
+      "users": 2000,
+      "seconds": 19.8
+    },
+    "Tools_and_Home_Improvement": {
+      "recall@5": 0.0015,
+      "recall@10": 0.0025,
+      "ndcg@5": 0.0009434264036172708,
+      "ndcg@10": 0.0012792624355641461,
+      "validity": 0.995925,
+      "users": 2000,
+      "seconds": 20.3
+    },
+    "Video_Games": {
+      "recall@5": 0.011,
+      "recall@10": 0.0165,
+      "ndcg@5": 0.008247948573725527,
+      "ndcg@10": 0.010003732874928102,
+      "validity": 0.995475,
+      "users": 2000,
+      "seconds": 20.1
+    }
+  },
+  "in_domain_test_mean": {
+    "recall@5": 0.009147,
+    "recall@10": 0.014559,
+    "ndcg@5": 0.006114,
+    "ndcg@10": 0.00786,
+    "validity": 0.98641
+  },
+  "zero_shot_test": {
+    "beauty": {
+      "unconstrained": {
+        "recall@5": 8.9433439162903e-05,
+        "recall@10": 8.9433439162903e-05,
+        "ndcg@5": 8.9433439162903e-05,
+        "ndcg@10": 8.9433439162903e-05,
+        "validity": 0.0006305057460984662,
+        "users": 22363,
+        "seconds": 225.9
+      },
+      "constrained": {
+        "recall@5": 0.0012967848678620936,
+        "recall@10": 0.0028171533336314447,
+        "ndcg@5": 0.0007384605702468643,
+        "ndcg@10": 0.0012238672434855503,
+        "validity": 1.0,
+        "users": 22363,
+        "seconds": 226.2
+      },
+      "most_popular": {
+        "recall@5": 0.007199391852613693,
+        "recall@10": 0.011179179895362877,
+        "ndcg@5": 0.003984413487599076,
+        "ndcg@10": 0.0052690487901601146
+      }
+    },
+    "sports": {
+      "unconstrained": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "ndcg@5": 0.0,
+        "ndcg@10": 0.0,
+        "validity": 0.00015309848867913929,
+        "users": 35598,
+        "seconds": 360.8
+      },
+      "constrained": {
+        "recall@5": 0.0007584695769425249,
+        "recall@10": 0.0016573964829484803,
+        "ndcg@5": 0.00043108933593025584,
+        "ndcg@10": 0.0007191440742531331,
+        "validity": 1.0,
+        "users": 35598,
+        "seconds": 361.2
+      },
+      "most_popular": {
+        "recall@5": 0.005534018765099163,
+        "recall@10": 0.008961177594246868,
+        "ndcg@5": 0.004007797298190265,
+        "ndcg@10": 0.005101261968455952
+      }
+    },
+    "toys": {
+      "unconstrained": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "ndcg@5": 0.0,
+        "ndcg@10": 0.0,
+        "validity": 0.01502163610138059,
+        "users": 19412,
+        "seconds": 162.4
+      },
+      "constrained": {
+        "recall@5": 0.0014939212858025963,
+        "recall@10": 0.0033484442612816815,
+        "ndcg@5": 0.0008020755403991934,
+        "ndcg@10": 0.0013734621371634434,
+        "validity": 1.0,
+        "users": 19412,
+        "seconds": 112.7
+      },
+      "most_popular": {
+        "recall@5": 0.005512054399340614,
+        "recall@10": 0.008912013187718937,
+        "ndcg@5": 0.0038160728850902977,
+        "ndcg@10": 0.004881798922348858
+      }
+    }
+  },
+  "eval_environment": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "cpu": "AMD EPYC 7J13 64-Core Processor",
+    "cpu_count": 30,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.1",
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "cuda": "12.6",
+    "gpu_driver": "570.148.08",
+    "git_commit": "0a9191c58b0713493a5592a626008461dbee09fd",
+    "git_dirty": false
+  },
+  "in_domain_most_popular": {
+    "Arts_Crafts_and_Sewing": {
+      "recall@5": 0.0045,
+      "recall@10": 0.0085,
+      "ndcg@5": 0.0030743561571887285,
+      "ndcg@10": 0.004356540508859142
+    },
+    "Automotive": {
+      "recall@5": 0.0035,
+      "recall@10": 0.005,
+      "ndcg@5": 0.0015894412407273606,
+      "ndcg@10": 0.002042221090111159
+    },
+    "Baby_Products": {
+      "recall@5": 0.0065,
+      "recall@10": 0.0165,
+      "ndcg@5": 0.003417655963056967,
+      "ndcg@10": 0.006653888006836897
+    },
+    "Cell_Phones_and_Accessories": {
+      "recall@5": 0.005,
+      "recall@10": 0.006,
+      "ndcg@5": 0.002485185328364902,
+      "ndcg@10": 0.002807821335077857
+    },
+    "Clothing_Shoes_and_Jewelry": {
+      "recall@5": 0.01,
+      "recall@10": 0.0115,
+      "ndcg@5": 0.008342138717994729,
+      "ndcg@10": 0.008848860902934743
+    },
+    "Electronics": {
+      "recall@5": 0.003,
+      "recall@10": 0.008,
+      "ndcg@5": 0.0017461414348591217,
+      "ndcg@10": 0.0033812906747570496
+    },
+    "Grocery_and_Gourmet_Food": {
+      "recall@5": 0.0095,
+      "recall@10": 0.0125,
+      "ndcg@5": 0.005888026957355785,
+      "ndcg@10": 0.006856463219953399
+    },
+    "Health_and_Household": {
+      "recall@5": 0.0085,
+      "recall@10": 0.012,
+      "ndcg@5": 0.005272815276068121,
+      "ndcg@10": 0.006433790013341495
+    },
+    "Home_and_Kitchen": {
+      "recall@5": 0.0045,
+      "recall@10": 0.007,
+      "ndcg@5": 0.003380929753571458,
+      "ndcg@10": 0.004162328194341258
+    },
+    "Industrial_and_Scientific": {
+      "recall@5": 0.007,
+      "recall@10": 0.0145,
+      "ndcg@5": 0.004344473955989482,
+      "ndcg@10": 0.006811484086153921
+    },
+    "Musical_Instruments": {
+      "recall@5": 0.0155,
+      "recall@10": 0.027,
+      "ndcg@5": 0.010534674783211039,
+      "ndcg@10": 0.014138675859037024
+    },
+    "Office_Products": {
+      "recall@5": 0.009,
+      "recall@10": 0.01,
+      "ndcg@5": 0.007789694436225425,
+      "ndcg@10": 0.008078759262543311
+    },
+    "Patio_Lawn_and_Garden": {
+      "recall@5": 0.002,
+      "recall@10": 0.009,
+      "ndcg@5": 0.0014087646826539673,
+      "ndcg@10": 0.003728165147953522
+    },
+    "Pet_Supplies": {
+      "recall@5": 0.0045,
+      "recall@10": 0.013,
+      "ndcg@5": 0.002483120839842696,
+      "ndcg@10": 0.00525414559610976
+    },
+    "Software": {
+      "recall@5": 0.0415,
+      "recall@10": 0.071,
+      "ndcg@5": 0.02604888225302742,
+      "ndcg@10": 0.03539756041269888
+    },
+    "Tools_and_Home_Improvement": {
+      "recall@5": 0.002,
+      "recall@10": 0.006,
+      "ndcg@5": 0.0011587646826539673,
+      "ndcg@10": 0.002435448381476436
+    },
+    "Video_Games": {
+      "recall@5": 0.018,
+      "recall@10": 0.0335,
+      "ndcg@5": 0.012249109324030023,
+      "ndcg@10": 0.017051941087472204
+    }
+  },
+  "in_domain_most_popular_mean": {
+    "recall@5": 0.009088,
+    "recall@10": 0.015941,
+    "ndcg@5": 0.005954,
+    "ndcg@10": 0.008143
+  }
+}

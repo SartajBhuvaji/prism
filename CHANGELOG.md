@@ -5,6 +5,21 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Cross-category pretraining data from the Amazon 2023 5-core leave-last-out files
+  (`prism.data.amazon2023_5core`, `tools/build_pretrain_data.py`): 12.1M user sequences and
+  75.0M training examples over 3.4M items in the 17 product categories that do not cover the 2014
+  benchmarks, with the v0.2 codes plus a uniqueness code (512 codes per level, since collision
+  groups reach 335 items).
+- Streamed training batches from flat arrays (`prism.train.stream`), sorted by history length,
+  and a decoder loss that projects only the labelled positions onto the vocabulary.
+- `tools/pretrain.py`: pretraining with in-domain and zero-shot tests and most-popular baselines;
+  `train_tiger.py` can start from a pretrained checkpoint (`init:`).
+- First 5M pretraining experiment (`docs/experiments/pretrain-5m.md`): in domain the model is
+  level with per-category popularity, zero-shot it is below it, and fine-tuning from it beats
+  training from scratch on Beauty, Sports and Toys by 4-10% Recall@10 (one seed).
+
 ## [0.21.1] - 2026-12-02
 
 ### Added

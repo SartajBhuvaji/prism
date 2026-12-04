@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 import math
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -27,6 +27,8 @@ from prism.train.examples import Example, encode
 if TYPE_CHECKING:
     import torch
     from transformers import PreTrainedModel
+
+Batch = tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.int64]]
 
 
 @dataclass(frozen=True)
@@ -69,6 +71,24 @@ def _batch(
     return sources, (sources != PAD).long(), labels
 
 
+def loss(
+    model: PreTrainedModel, ids: torch.Tensor, mask: torch.Tensor, labels: torch.Tensor
+) -> torch.Tensor:
+    """The model's training loss. For a decoder-only model the vocabulary projection runs only
+    at the positions that predict a label (six per example, not every position of the padded
+    row), which gives the same mean cross-entropy as the model's own loss with far less work."""
+    import torch
+
+    if not is_decoder_only(model):
+        out: torch.Tensor = model(input_ids=ids, attention_mask=mask, labels=labels).loss
+        return out
+    hidden = model.model(input_ids=ids, attention_mask=mask, use_cache=False).last_hidden_state
+    targets = labels[:, 1:]
+    keep = targets != -100
+    logits = model.lm_head(hidden[:, :-1][keep])
+    return torch.nn.functional.cross_entropy(logits.float(), targets[keep])
+
+
 def evaluate(
     model: PreTrainedModel,
     examples: Sequence[Example],
@@ -80,6 +100,22 @@ def evaluate(
     batch_size: int = 256,
     constrained: bool = False,
 ) -> dict[str, float]:
+    prompts = [encode(e, sids, vocab)[0] for e in examples]
+    targets = [e.target for e in examples]
+    return evaluate_prompts(model, prompts, targets, catalog, beams, ks, batch_size, constrained)
+
+
+def evaluate_prompts(
+    model: PreTrainedModel,
+    prompts: Sequence[Sequence[int]],
+    targets: Sequence[int],
+    catalog: Catalog,
+    beams: int,
+    ks: Sequence[int] = (5, 10),
+    batch_size: int = 256,
+    constrained: bool = False,
+) -> dict[str, float]:
+    """Recall, NDCG and validity of beam search from tokenized prompts."""
     import torch
 
     device = next(model.parameters()).device
@@ -87,21 +123,18 @@ def evaluate(
     ranked: list[list[int]] = []
     valid = total = 0
     start = time.time()
-    for i in range(0, len(examples), batch_size):
-        chunk = examples[i : i + batch_size]
-        sources = [encode(e, sids, vocab)[0] for e in chunk]
-        input_ids = torch.tensor(_pad(sources, PAD), device=device)
+    for i in range(0, len(prompts), batch_size):
+        input_ids = torch.tensor(_pad(prompts[i : i + batch_size], PAD), device=device)
         got, v, n = generate(
             model, input_ids, (input_ids != PAD).long(), catalog, beams, max(ks), constrained
         )
         ranked.extend(got)
         valid += v
         total += n
-    targets = [e.target for e in examples]
-    metrics = {f"recall@{k}": recall_at_k(ranked, targets, k) for k in ks}
-    metrics |= {f"ndcg@{k}": ndcg_at_k(ranked, targets, k) for k in ks}
+    metrics = {f"recall@{k}": recall_at_k(ranked, list(targets), k) for k in ks}
+    metrics |= {f"ndcg@{k}": ndcg_at_k(ranked, list(targets), k) for k in ks}
     metrics["validity"] = valid / total
-    metrics["users"] = len(examples)
+    metrics["users"] = len(prompts)
     metrics["seconds"] = round(time.time() - start, 1)
     return metrics
 
@@ -116,12 +149,10 @@ def train(
     config: TrainConfig,
     log: Callable[[str], None] = print,
 ) -> tuple[PreTrainedModel, list[dict[str, float]], list[dict[str, float]]]:
-    """Train; return the best model by validation Recall@10, the evaluation history and the
-    training curve (mean loss, learning rate and speed over each ``log_every`` window)."""
-    import torch
-
+    """Train on a list of examples; return the best model by validation Recall@10, the
+    evaluation history and the training curve (mean loss, learning rate and speed over each
+    ``log_every`` window)."""
     device = next(model.parameters()).device
-    torch.manual_seed(config.seed)
     rng = np.random.default_rng(config.seed)
     pairs = [encode(e, sids, vocab) for e in train_examples]
     decoder_only = is_decoder_only(model)
@@ -129,7 +160,35 @@ def train(
         len(valid_examples), min(config.eval_users, len(valid_examples)), replace=False
     )
     valid_sample = [valid_examples[i] for i in sorted(sample)]
+    prompts = [encode(e, sids, vocab)[0] for e in valid_sample]
+    targets = [e.target for e in valid_sample]
 
+    def batches() -> Iterator[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
+        while True:
+            order = rng.permutation(len(pairs))
+            for i in range(0, len(order) - config.batch_size + 1, config.batch_size):
+                yield _batch(
+                    [pairs[j] for j in order[i : i + config.batch_size]], device, decoder_only
+                )
+
+    return train_batches(model, batches(), prompts, targets, catalog, config, log)
+
+
+def train_batches(
+    model: PreTrainedModel,
+    batches: Iterator[tuple[torch.Tensor, torch.Tensor, torch.Tensor] | Batch],
+    valid_prompts: Sequence[Sequence[int]],
+    valid_targets: Sequence[int],
+    catalog: Catalog,
+    config: TrainConfig,
+    log: Callable[[str], None] = print,
+) -> tuple[PreTrainedModel, list[dict[str, float]], list[dict[str, float]]]:
+    """The training loop over any source of (input IDs, attention mask, labels) batches, as
+    tensors or numpy arrays. Validation Recall@10 on the given prompts picks the checkpoint."""
+    import torch
+
+    device = next(model.parameters()).device
+    torch.manual_seed(config.seed)
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=config.lr, weight_decay=config.weight_decay
     )
@@ -142,73 +201,72 @@ def train(
     use_amp = config.amp and device.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
+    def to_device(x: torch.Tensor | NDArray[np.int64]) -> torch.Tensor:
+        if isinstance(x, torch.Tensor):
+            return x.to(device, non_blocking=True)
+        return torch.from_numpy(x).to(device, non_blocking=True)
+
     history: list[dict[str, float]] = []
     curve: list[dict[str, float]] = []
     window_loss, window_steps = torch.zeros((), device=device), 0
     best_recall, best_state, stale = -1.0, copy.deepcopy(model.state_dict()), 0
-    step, start, train_seconds = 0, time.time(), 0.0
-    while step < config.max_steps:
-        order = rng.permutation(len(pairs))
-        for i in range(0, len(order) - config.batch_size + 1, config.batch_size):
-            model.train()
-            step_start = time.time()
-            sources, mask, labels = _batch(
-                [pairs[j] for j in order[i : i + config.batch_size]], device, decoder_only
-            )
-            with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
-                loss = model(input_ids=sources, attention_mask=mask, labels=labels).loss
-            optimizer.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            scaler.step(optimizer)
-            scaler.update()
-            scheduler.step()
-            step += 1
-            train_seconds += time.time() - step_start
-            window_loss += loss.detach().float()
-            window_steps += 1
-            if step % config.log_every == 0:
-                mean_loss = float(window_loss) / window_steps
-                curve.append(
-                    {
-                        "step": step,
-                        "loss": round(mean_loss, 4),
-                        "lr": float(scheduler.get_last_lr()[0]),
-                        "steps_per_second": round(step / train_seconds, 2),
-                    }
-                )
-                window_loss, window_steps = torch.zeros((), device=device), 0
-                log(
-                    f"step {step} loss {mean_loss:.4f} ({step / train_seconds:.1f} training steps/s)"
-                )
-
-            if step % config.eval_every == 0 or step == config.max_steps:
-                metrics = evaluate(model, valid_sample, sids, vocab, catalog, config.eval_beams)
-                metrics |= {
+    start, train_seconds = time.time(), 0.0
+    for step, (sources, mask, labels) in enumerate(batches, start=1):
+        model.train()
+        step_start = time.time()
+        sources, mask, labels = to_device(sources), to_device(mask), to_device(labels)
+        with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
+            step_loss = loss(model, sources, mask, labels)
+        optimizer.zero_grad(set_to_none=True)
+        scaler.scale(step_loss).backward()  # type: ignore[no-untyped-call,unused-ignore]
+        scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        scaler.step(optimizer)
+        scaler.update()
+        scheduler.step()
+        train_seconds += time.time() - step_start
+        window_loss += step_loss.detach().float()
+        window_steps += 1
+        if step % config.log_every == 0:
+            mean_loss = float(window_loss) / window_steps
+            curve.append(
+                {
                     "step": step,
-                    "loss": round(float(loss.detach()), 4),
-                    "elapsed": round(time.time() - start),
+                    "loss": round(mean_loss, 4),
+                    "lr": float(scheduler.get_last_lr()[0]),
+                    "steps_per_second": round(step / train_seconds, 2),
                 }
-                history.append(metrics)
-                log(
-                    f"step {step} loss {metrics['loss']} valid recall@10 {metrics['recall@10']:.4f} "
-                    f"ndcg@10 {metrics['ndcg@10']:.4f} validity {metrics['validity']:.3f} "
-                    f"({metrics['elapsed']}s)"
+            )
+            window_loss, window_steps = torch.zeros((), device=device), 0
+            log(f"step {step} loss {mean_loss:.4f} ({step / train_seconds:.1f} training steps/s)")
+
+        if step % config.eval_every == 0 or step == config.max_steps:
+            metrics = evaluate_prompts(
+                model, valid_prompts, valid_targets, catalog, config.eval_beams
+            )
+            metrics |= {
+                "step": step,
+                "loss": round(float(step_loss.detach()), 4),
+                "elapsed": round(time.time() - start),
+            }
+            history.append(metrics)
+            log(
+                f"step {step} loss {metrics['loss']} valid recall@10 {metrics['recall@10']:.4f} "
+                f"ndcg@10 {metrics['ndcg@10']:.4f} validity {metrics['validity']:.3f} "
+                f"({metrics['elapsed']}s)"
+            )
+            if metrics["recall@10"] > best_recall:
+                best_recall, best_state, stale = (
+                    metrics["recall@10"],
+                    copy.deepcopy(model.state_dict()),
+                    0,
                 )
-                if metrics["recall@10"] > best_recall:
-                    best_recall, best_state, stale = (
-                        metrics["recall@10"],
-                        copy.deepcopy(model.state_dict()),
-                        0,
-                    )
-                else:
-                    stale += 1
-                    if stale >= config.patience:
-                        log(f"stopping: no improvement in {config.patience} evaluations")
-                        model.load_state_dict(best_state)
-                        return model, history, curve
-            if step >= config.max_steps:
-                break
+            else:
+                stale += 1
+                if stale >= config.patience:
+                    log(f"stopping: no improvement in {config.patience} evaluations")
+                    break
+        if step >= config.max_steps:
+            break
     model.load_state_dict(best_state)
     return model, history, curve

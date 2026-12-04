@@ -1,0 +1,37 @@
+# The first cross-category pretraining run: the 4.9M-parameter decoder of the Phase 3
+# comparisons (decoder-beauty-dropout's shape) on the 17 pretraining categories of Amazon 2023,
+# to check the pipeline and the zero-shot test before the 100M model. No dropout: one pass over
+# about 75M examples does not overfit a model this size.
+name: decoder-5m
+data: pretrain
+seed: 0
+max_history: 20
+# Sort each run of 64 batches by history length, so rows are padded less.
+length_buckets: 64
+model:
+  arch: qwen3
+  hidden_size: 192
+  intermediate_size: 768
+  num_layers: 8
+  num_heads: 6
+  num_kv_heads: 2
+  head_dim: 32
+  attention_dropout: 0.0
+  dropout: 0.0
+  user_buckets: 2000
+train:
+  batch_size: 1024
+  lr: 0.001
+  weight_decay: 0.01
+  warmup_steps: 2000
+  max_steps: 150000
+  eval_every: 5000
+  eval_users: 5000
+  patience: 4
+  eval_beams: 20
+  log_every: 500
+  amp: true
+eval:
+  beams: 20
+  ks: [5, 10]
+  users_per_category: 2000
