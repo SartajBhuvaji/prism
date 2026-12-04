@@ -18,6 +18,10 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   the causal mask already keeps real tokens off the padding), which lets attention use the causal
   FlashAttention kernel; `train.amp_dtype: bfloat16`; `train.compile` (`torch.compile`, with
   widths padded to multiples of 16); fused AdamW and TF32 on CUDA. All on for the 100M configs.
+- `tools/pretrain.py --accumulate N` overrides the micro-batch count (recorded in the results),
+  so a GPU with room for the whole batch runs it in one pass. The 100M runbook picks it from the
+  GPU's memory, runs the from-scratch controls beside pretraining, uses CUDA MPS where available,
+  and runs fine-tuning three at a time on 120 GB or more.
 
 ## [0.22.0] - 2026-12-04
 

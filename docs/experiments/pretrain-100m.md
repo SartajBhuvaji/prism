@@ -29,7 +29,9 @@ autograd hooks, come to about 81.5 MB per row at the longest row (108 tokens: 20
 batches are full width, and a full-width batch of 1,024 needs about 84 GB, more than an H100's
 80 GB. Micro-batches of 512 need about 42 GB, plus 1.7 GB for the weights, gradients and Adam
 state and up to 11 GB of cache during validation beam search. The summed gradients equal those of
-one batch of 1,024 (a test checks this), so the recipe is unchanged.
+one batch of 1,024 (a test checks this), so the recipe is unchanged. On a GPU with 120 GB or
+more, such as an H200, the whole batch fits in one pass and step 4 runs with `--accumulate 1`,
+which gives the same result with larger kernels.
 
 Fine-tuning (`configs/pretrain/decoder-100m-{beauty,toys,sports-120k}-pretrained.yaml`) uses the
 5M recipe (dropout 0.1, batch 256, 50,000 steps for Beauty and Toys and 120,000 for Sports,
@@ -58,8 +60,13 @@ building batches, which happens in a background thread and takes a few milliseco
 far below a 104M training step. Beam search during validation is GPU work driven from Python, one
 core per process.
 
-The from-scratch controls do not need the pretrained model. If pretraining leaves the GPU
-partly idle (step 5), run them alongside it instead of afterwards.
+The from-scratch controls do not need the pretrained model, so they run beside pretraining
+(step 5): from the start on a GPU with 120 GB or more, and on an 80 GB GPU only if pretraining
+leaves it under 90% busy. Pretraining stops every 5,000 steps for validation beam search, which
+is Python-driven and leaves the GPU partly idle; a control fills those gaps. CUDA MPS, where the
+machine has it, lets the processes' kernels run at the same time rather than taking turns.
+Fine-tuning then runs three at a time on 120 GB or more (step 6). On an H200 the GPU should
+never be idle from the start of pretraining to the last fine-tuning run.
 
 ## Inputs
 
@@ -106,48 +113,77 @@ python tools/build_pretrain_data.py --download --workers $(( $(nproc) < 17 ? $(n
 # 4. Monitors, then pretraining. It trains, saves the best checkpoint to
 #    models/pretrain/decoder-100m/, runs the in-domain and zero-shot tests and writes
 #    results/pretrain/decoder-100m.json.
+#    GPU size decides two things:
+#    - Micro-batches. On a GPU with 120 GB or more (H200: 141 GB) the whole batch of 1,024 fits in
+#      one pass (about 80 GB of activations at the longest batches), so it runs with
+#      --accumulate 1: the same batch and result, with bigger kernels. On an 80 GB GPU it keeps
+#      the config's two micro-batches of 512. The flag is recorded in the results file.
+#    - CUDA MPS. Step 5 runs other jobs beside pretraining; MPS lets their kernels run at the same
+#      time instead of taking turns. Start it if the tool is there. If pretraining then fails to
+#      start, stop MPS (echo quit | nvidia-cuda-mps-control), say so in the report, and go on
+#      without it.
 export PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+command -v nvidia-cuda-mps-control >/dev/null && nvidia-cuda-mps-control -d && echo "MPS started"
 nohup nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,power.draw,temperature.gpu \
   --format=csv -l 30 > runs/gpu_monitor.csv 2>&1 &
-nohup python tools/pretrain.py --config configs/pretrain/decoder-100m.yaml > runs/decoder-100m.log 2>&1 &
+total_mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
+accumulate=$(( total_mib >= 120000 ? 1 : 2 ))
+echo "GPU memory ${total_mib} MiB: --accumulate ${accumulate}"
+nohup python tools/pretrain.py --config configs/pretrain/decoder-100m.yaml \
+  --accumulate "$accumulate" > runs/decoder-100m.log 2>&1 &
 
 # 5. After the first two "training steps/s" lines (1,000 steps), note the speed and the peak
-#    memory they print (expected at most about 45 GB). Then:
+#    memory they print: expected at most about 45 GB with --accumulate 2, about 85 GB with 1.
 #    - If it failed inside torch.compile (a traceback through torch._dynamo or torch._inductor),
 #      set compile: false in configs/pretrain/decoder-100m.yaml, commit that, and start step 4
 #      again.
-#    - If it ran out of GPU memory, set gradient_checkpointing: true there instead, commit, and
-#      start step 4 again.
-#    - Once it has passed its first validation check (step 5,000), look at GPU utilization over
-#      the last 10 minutes. If it averages below 90%, start the from-scratch controls alongside
-#      pretraining, one at a time (pretraining needs about 45 GB, a control about 25 GB):
+#    - If it ran out of GPU memory with --accumulate 1, start step 4 again with --accumulate 2.
+#      If it runs out with 2, set gradient_checkpointing: true in the config, commit, and start
+#      step 4 again.
+#    Then start the from-scratch controls beside pretraining, one after another, so the GPU is
+#    never idle while pretraining waits on validation or batches. Each needs about 25 GB:
+#    - With 120 GB or more: start them now.
+#    - With 80 GB: only after pretraining's first validation check (step 5,000), and only if GPU
+#      utilization over the last 10 minutes averages below 90%:
 python - <<'PY'
 import csv
 rows = list(csv.reader(open("runs/gpu_monitor.csv")))[1:][-20:]  # 30 s apart: last 10 minutes
 print("mean GPU utilization %:", sum(float(r[1].split()[0]) for r in rows) / len(rows))
 PY
-#      If below 90:
-#      for b in beauty toys sports-120k; do
-#        python tools/train_tiger.py --config configs/pretrain/decoder-100m-$b-scratch.yaml \
-#          > runs/decoder-100m-$b-scratch.log 2>&1
-#      done &
+nohup bash -c 'for b in beauty toys sports-120k; do
+  python tools/train_tiger.py --config configs/pretrain/decoder-100m-$b-scratch.yaml \
+    > runs/decoder-100m-$b-scratch.log 2>&1
+done' > /dev/null 2>&1 &
+echo $! > runs/controls.pid
 
-# 6. When pretraining has written its results file: fine-tune and train the controls, two at a
-#    time, each benchmark's pretrained run with its control. At batch 256 a 104M run needs about
-#    21 GB of activations on a full-width batch, plus weights, optimizer state and the allocator's
-#    cache, so three at once would not fit in 80 GB.
-#    Wait on these PIDs only: a bare `wait` would also wait for the GPU monitor, which never ends.
-#    Runs whose results file already exists (controls run in step 5) are skipped.
-for b in beauty toys sports-120k; do
-  pids=()
-  for v in pretrained scratch; do
-    [ -f results/baselines/decoder-100m-$b-$v.json ] && continue
-    nohup python tools/train_tiger.py --config configs/pretrain/decoder-100m-$b-$v.yaml \
-      > runs/decoder-100m-$b-$v.log 2>&1 &
-    pids+=($!)
+# 6. When pretraining has written its results file: fine-tune, several runs at a time. At batch
+#    256 a 104M run needs about 25 GB in all (21 GB of activations on a full-width batch, plus
+#    weights, optimizer state and cache): three at a time on 120 GB or more (four jobs with a
+#    step-5 control, about 100 GB), two on an 80 GB GPU, or one while a control is still running
+#    there. Then any control without a results
+#    file (not started, or crashed) runs the same way. Runs with a results file are skipped.
+#    A bare `wait` would also wait for the GPU monitor, which never ends; wait on PIDs only.
+total_mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
+per=$(( total_mib >= 120000 ? 3 : 2 ))
+missing() { for n in "$@"; do [ -f results/baselines/$n.json ] || echo "$n"; done; }
+run_groups() {  # run_groups SIZE NAME...: train NAMEs, SIZE at a time
+  local size=$1; shift; local names=("$@") pids i name
+  for ((i = 0; i < ${#names[@]}; i += size)); do
+    pids=()
+    for name in "${names[@]:i:size}"; do
+      nohup python tools/train_tiger.py --config configs/pretrain/$name.yaml \
+        > runs/$name.log 2>&1 &
+      pids+=($!)
+    done
+    wait "${pids[@]}"
   done
-  wait "${pids[@]}"
-done
+}
+controls_running() { [ -f runs/controls.pid ] && kill -0 "$(cat runs/controls.pid)" 2>/dev/null; }
+size=$per; controls_running && [ "$per" -lt 3 ] && size=1
+echo "fine-tuning ${size} at a time"
+run_groups "$size" $(missing decoder-100m-{beauty,toys,sports-120k}-pretrained)
+while controls_running; do sleep 60; done
+run_groups "$per" $(missing decoder-100m-{beauty,toys,sports-120k}-scratch)
 ```
 
 If a run in step 6 stops with `torch.OutOfMemoryError`, run it again alone after the others
@@ -156,9 +192,10 @@ checkpoint to `models/decoder/<name>/`.
 
 How long it takes is not known yet; measuring it is part of the run. The 5M model trained at 13.4
 steps/s on an A100 40GB and stopped after 40,000 steps. The 104M model does about 20 times the
-work per step, so expect a few steps per second on an H100 and up to 150,000 steps if it keeps
-improving: possibly most of a day. Each fine-tuning run should take one to a few hours; with
-two at a time, the six take three rounds.
+work per step, so expect a few steps per second on an H100, somewhat more on an H200, and up to
+150,000 steps if it keeps improving: possibly most of a day. Each fine-tuning run should take one
+to a few hours. On an H200 the controls finish during pretraining and the three fine-tuning runs
+go together afterwards; on an 80 GB GPU the six take about three rounds.
 
 ## Sanity checks
 
@@ -189,14 +226,14 @@ Nothing under `data/`, `models/` or `runs/`. If `HF_TOKEN` can write to the arti
 `models/pretrain/decoder-100m/` to `2026-12-04-pretrain-100m-outputs/models/pretrain/decoder-100m/`
 in it, with a `SHA256SUMS` manifest; otherwise leave it on the machine and say where it is.
 
-`handoff/REPORT.md` gives: the GPU, driver, torch and transformers versions; wall time of the
-build, pretraining (training and tests separately) and each fine-tuning run; training speed and
-peak memory; mean GPU utilization during pretraining (from `runs/gpu_monitor.csv`); whether
-`compile: false` or gradient checkpointing was needed, and whether the controls ran alongside
-pretraining; the step pretraining stopped at and its
-best validation step; every sanity check with pass or fail; any out-of-memory reruns; and the
-headline numbers (in-domain mean against popularity, zero-shot constrained against popularity,
-and the six fine-tuning test Recall@10 values).
+`handoff/REPORT.md` gives: the GPU, driver, torch and transformers versions; wall time of the build,
+pretraining (training and tests separately) and each fine-tuning run; training speed and peak
+memory; mean GPU utilization during pretraining (from `runs/gpu_monitor.csv`); whether `compile:
+false`, `--accumulate 2` (on a large GPU) or gradient checkpointing was needed; whether MPS was on;
+and whether the controls ran alongside pretraining; the step pretraining stopped at and its best
+validation step; every sanity check with pass or fail; any out-of-memory reruns; and the headline
+numbers (in-domain mean against popularity, zero-shot constrained against popularity, and the six
+fine-tuning test Recall@10 values).
 
 ## Results
 

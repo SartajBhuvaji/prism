@@ -20,19 +20,21 @@ Setup
 - The runbook's step 1 downloads the inputs and checks them against SHA256SUMS. Stop if a check
   fails.
 
-Speed and utilization
+Speed and utilization (this machine has an H200, 141 GB; we want it fully used)
 - The configs already turn on the fast paths: causal FlashAttention (no padding mask), bfloat16,
-  torch.compile, fused AdamW, two micro-batches of 512 per step. The runbook's "Speed and
-  utilization" section explains them.
-- Use every CPU core where the runbook says (the data build). Keep the GPU busy: if pretraining
-  averages below 90% GPU utilization after its first validation check, run the from-scratch
-  controls alongside it, as step 5 describes. Fine-tuning runs go two at a time (step 6).
-- Fallbacks, in this order, each a one-line config change you commit: if torch.compile fails, set
-  compile: false; if training runs out of GPU memory, set gradient_checkpointing: true. Report
-  which, if any, you needed.
+  torch.compile, fused AdamW. The runbook's "Speed and utilization" section explains them.
+- The runbook adapts to the GPU's memory; follow its commands as written. On an H200 that means:
+  pretraining with --accumulate 1 (the whole batch of 1,024 in one pass); CUDA MPS started if
+  the machine has it; the three from-scratch controls running beside pretraining from the start,
+  one after another; then the three fine-tuning runs together.
+- Use every CPU core where the runbook says (the data build).
+- Fallbacks, in this order: if torch.compile fails, set compile: false in the config and commit;
+  if pretraining runs out of memory with --accumulate 1, rerun with --accumulate 2; if it still
+  does, set gradient_checkpointing: true and commit. If pretraining fails to start under MPS,
+  stop MPS and go on without it. Report which, if any, you needed.
 
 Rules
-- Don't change code or configs beyond those two fallbacks.
+- Don't change code or configs beyond those fallbacks.
 - If anything else fails (a test, a checksum, a crash that isn't one of the above, a sanity
   check), stop and write it up in handoff/REPORT.md rather than working around it.
 - Start long jobs with nohup, as the runbook shows. Check in on them periodically; don't sit in a
@@ -56,7 +58,8 @@ When done
   - the GPU;
   - wall times;
   - training speed (steps/s) and peak memory;
-  - mean GPU utilization during pretraining;
+  - mean GPU utilization during pretraining and during fine-tuning;
+  - whether MPS was on and whether the controls ran beside pretraining;
   - which fallbacks, if any, you needed;
   - pass or fail for each sanity check;
   - the headline numbers from REPORT.md.
