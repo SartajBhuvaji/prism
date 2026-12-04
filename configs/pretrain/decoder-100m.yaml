@@ -1,0 +1,39 @@
+# The 100M pretraining run: decoder-5m's data, vocabulary and tests with a 20x larger model.
+# decoder-5m stopped improving after a quarter of an epoch and ended level with per-category
+# popularity (docs/experiments/pretrain-5m.md), which fits a model too small for 3.4M items.
+# Same query to KV head ratio as decoder-5m (3:1). Lower learning rate and longer warm-up for the
+# larger model; patience 6 because a larger model can plateau for longer before improving.
+name: decoder-100m
+data: pretrain
+seed: 0
+max_history: 20
+length_buckets: 64
+# Set to true only if training runs out of GPU memory; record it in the report if so.
+gradient_checkpointing: false
+model:
+  arch: qwen3
+  hidden_size: 768
+  intermediate_size: 2048
+  num_layers: 16
+  num_heads: 12
+  num_kv_heads: 4
+  head_dim: 64
+  attention_dropout: 0.0
+  dropout: 0.0
+  user_buckets: 2000
+train:
+  batch_size: 1024
+  lr: 0.0003
+  weight_decay: 0.01
+  warmup_steps: 4000
+  max_steps: 150000
+  eval_every: 5000
+  eval_users: 5000
+  patience: 6
+  eval_beams: 20
+  log_every: 500
+  amp: true
+eval:
+  beams: 20
+  ks: [5, 10]
+  users_per_category: 2000
