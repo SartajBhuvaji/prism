@@ -242,3 +242,60 @@ def test_loss_matches_the_model_loss(decoder_only: bool) -> None:
     ids, mask, labels = _batch(pairs, torch.device("cpu"), decoder_only)
     expected = model(input_ids=ids, attention_mask=mask, labels=labels).loss
     assert torch.allclose(loss(model, ids, mask, labels), expected, atol=1e-6)
+
+
+def test_accumulated_micro_batches_match_one_batch() -> None:
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers")
+    from prism.decode.beam import Catalog
+    from prism.models.decoder import DecoderConfig, build_decoder
+    from prism.train.tiger import TrainConfig, train_batches
+
+    stream = SequenceExamples(data(), VOCAB)
+    rows = np.arange(8) % len(stream)
+    prompts, targets = stream.evaluation("valid", np.arange(1))
+    catalog = Catalog(SIDS.astype(np.int64), VOCAB)
+    params, losses = [], []
+    for accumulate, groups in ((1, [rows]), (2, [rows[:4], rows[4:]])):
+        torch.manual_seed(0)
+        model = build_decoder(
+            VOCAB,
+            DecoderConfig(
+                hidden_size=16,
+                intermediate_size=32,
+                num_layers=2,
+                num_heads=2,
+                num_kv_heads=1,
+                head_dim=8,
+                attention_dropout=0.0,
+            ),
+        )
+        cfg = TrainConfig(
+            batch_size=8,
+            accumulate=accumulate,
+            max_steps=1,
+            warmup_steps=1,
+            eval_beams=2,
+            amp=False,
+        )
+        model, history, _ = train_batches(
+            model,
+            iter([stream.batch(g) for g in groups]),
+            prompts,
+            targets,
+            catalog,
+            cfg,
+            log=lambda _: None,
+        )
+        params.append(torch.cat([p.detach().flatten() for p in model.parameters()]))
+        losses.append(history[0]["loss"])
+    assert losses[0] == pytest.approx(losses[1], abs=1e-4)
+    assert torch.allclose(params[0], params[1], atol=1e-6)
+
+
+def test_micro_batch_size_must_divide() -> None:
+    from prism.train.tiger import TrainConfig
+
+    assert TrainConfig(batch_size=1024, accumulate=2).micro_batch_size() == 512
+    with pytest.raises(ValueError):
+        TrainConfig(batch_size=1000, accumulate=3).micro_batch_size()

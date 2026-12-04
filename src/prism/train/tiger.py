@@ -9,11 +9,12 @@ best checkpoint is kept.
 from __future__ import annotations
 
 import copy
+import itertools
 import math
 import time
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -45,6 +46,14 @@ class TrainConfig:
     log_every: int = 200
     amp: bool = True
     seed: int = 0
+    # Micro-batches per optimizer step: each holds batch_size / accumulate examples and their
+    # gradients are summed, so a step sees batch_size examples with a fraction of the memory.
+    accumulate: int = 1
+
+    def micro_batch_size(self) -> int:
+        if self.batch_size % self.accumulate:
+            raise ValueError(f"batch_size {self.batch_size} is not a multiple of {self.accumulate}")
+        return self.batch_size // self.accumulate
 
 
 def _pad(rows: Sequence[Sequence[int]], value: int) -> list[list[int]]:
@@ -166,10 +175,9 @@ def train(
     def batches() -> Iterator[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
         while True:
             order = rng.permutation(len(pairs))
-            for i in range(0, len(order) - config.batch_size + 1, config.batch_size):
-                yield _batch(
-                    [pairs[j] for j in order[i : i + config.batch_size]], device, decoder_only
-                )
+            size = config.micro_batch_size()
+            for i in range(0, len(order) - size + 1, size):
+                yield _batch([pairs[j] for j in order[i : i + size]], device, decoder_only)
 
     return train_batches(model, batches(), prompts, targets, catalog, config, log)
 
@@ -211,14 +219,25 @@ def train_batches(
     window_loss, window_steps = torch.zeros((), device=device), 0
     best_recall, best_state, stale = -1.0, copy.deepcopy(model.state_dict()), 0
     start, train_seconds = time.time(), 0.0
-    for step, (sources, mask, labels) in enumerate(batches, start=1):
+
+    def steps() -> Iterator[list[tuple[Any, Any, Any]]]:
+        source = iter(batches)
+        while len(group := list(itertools.islice(source, config.accumulate))) == config.accumulate:
+            yield group
+
+    for step, group in enumerate(steps(), start=1):
         model.train()
         step_start = time.time()
-        sources, mask, labels = to_device(sources), to_device(mask), to_device(labels)
-        with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
-            step_loss = loss(model, sources, mask, labels)
         optimizer.zero_grad(set_to_none=True)
-        scaler.scale(step_loss).backward()  # type: ignore[no-untyped-call,unused-ignore]
+        step_loss = torch.zeros((), device=device)
+        for micro in group:
+            sources, mask, labels = (to_device(x) for x in micro)
+            with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
+                # Every example has the same number of labelled tokens, so the mean over the
+                # micro-batches is the mean over the whole batch.
+                micro_loss = loss(model, sources, mask, labels) / config.accumulate
+            scaler.scale(micro_loss).backward()  # type: ignore[no-untyped-call,unused-ignore]
+            step_loss += micro_loss.detach().float()
         scaler.unscale_(optimizer)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         scaler.step(optimizer)

@@ -131,8 +131,8 @@ def main() -> int:
         valid_prompts, valid_targets = stream.evaluation("valid", valid_seqs)
         batches = stream.epochs(
             np.random.default_rng(cfg["seed"] + 1),
-            train_cfg.batch_size,
-            length_buckets=cfg.get("length_buckets", 1),
+            train_cfg.micro_batch_size(),
+            length_buckets=cfg.get("length_buckets", 1) * train_cfg.accumulate,
         )
         start = time.time()
         model, history, curve = train_batches(
