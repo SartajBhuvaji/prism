@@ -134,7 +134,7 @@ def main() -> int:
         model, history, curve = train_batches(
             model, batches, valid_prompts, valid_targets, catalog, train_cfg
         )
-        batches.close()  # type: ignore[attr-defined]
+        batches.close()
         train_seconds = time.time() - start
         examples_seen = (history[-1]["step"] if history else 0) * train_cfg.batch_size
         save(model, out_dir)

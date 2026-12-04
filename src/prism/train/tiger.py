@@ -218,7 +218,7 @@ def train_batches(
         with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
             step_loss = loss(model, sources, mask, labels)
         optimizer.zero_grad(set_to_none=True)
-        scaler.scale(step_loss).backward()  # type: ignore[no-untyped-call]
+        scaler.scale(step_loss).backward()  # type: ignore[no-untyped-call,unused-ignore]
         scaler.unscale_(optimizer)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         scaler.step(optimizer)

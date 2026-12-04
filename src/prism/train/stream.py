@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import queue
 import threading
-from collections.abc import Iterator
+from collections.abc import Generator
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -111,7 +111,7 @@ class SequenceExamples:
         batch_size: int,
         prefetch: int = 8,
         length_buckets: int = 1,
-    ) -> Iterator[Batch]:
+    ) -> Generator[Batch, None, None]:
         """Batches over shuffled examples, epoch after epoch, built in a background thread.
 
         With ``length_buckets`` above 1, each run of that many batches of shuffled examples is
