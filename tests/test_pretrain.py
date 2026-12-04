@@ -299,3 +299,16 @@ def test_micro_batch_size_must_divide() -> None:
     assert TrainConfig(batch_size=1024, accumulate=2).micro_batch_size() == 512
     with pytest.raises(ValueError):
         TrainConfig(batch_size=1000, accumulate=3).micro_batch_size()
+
+
+def test_pad_width_pads_on_the_right_to_a_multiple() -> None:
+    torch = pytest.importorskip("torch")
+    from prism.train.tiger import pad_width
+
+    ids = torch.ones(2, 5, dtype=torch.long)
+    mask, labels = torch.ones_like(ids), torch.full_like(ids, 7)
+    p_ids, p_mask, p_labels = pad_width(ids, mask, labels, 16)
+    assert p_ids.shape == (2, 16)
+    assert (p_ids[:, 5:] == 0).all() and (p_mask[:, 5:] == 0).all()
+    assert (p_labels[:, 5:] == -100).all() and (p_labels[:, :5] == 7).all()
+    assert pad_width(p_ids, p_mask, p_labels, 16)[0] is p_ids
