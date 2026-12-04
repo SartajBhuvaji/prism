@@ -5,6 +5,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Configs and runbook for the 100M pretraining run (`configs/pretrain/decoder-100m*.yaml`,
+  `docs/experiments/pretrain-100m.md`): a 104M-parameter decoder on the 5M run's data and tests,
+  then fine-tuning on Beauty, Sports and Toys against the same model trained from scratch.
+- `gradient_checkpointing:` in pretraining configs, and peak GPU memory in the training curve.
+
 ## [0.22.0] - 2026-12-04
 
 ### Added
