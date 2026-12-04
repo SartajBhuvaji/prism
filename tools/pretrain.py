@@ -107,6 +107,10 @@ def main() -> int:
         model = AutoModelForCausalLM.from_pretrained(out_dir).to(device)
     else:
         model = build(vocab, model_cfg).to(device)
+        if cfg.get("gradient_checkpointing", False):
+            # Recompute each layer's activations in the backward pass: same result, less memory,
+            # about a third slower. For a model whose activations do not fit at the batch size.
+            model.gradient_checkpointing_enable()
     print(
         f"{cfg['name']}: {count_parameters(model):,} parameters, vocab {vocab.size}, "
         f"device {device}; {len(data):,} sequences, {len(stream):,} training examples, "

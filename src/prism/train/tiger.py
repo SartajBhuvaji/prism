@@ -229,16 +229,22 @@ def train_batches(
         window_steps += 1
         if step % config.log_every == 0:
             mean_loss = float(window_loss) / window_steps
-            curve.append(
-                {
-                    "step": step,
-                    "loss": round(mean_loss, 4),
-                    "lr": float(scheduler.get_last_lr()[0]),
-                    "steps_per_second": round(step / train_seconds, 2),
-                }
-            )
+            point = {
+                "step": step,
+                "loss": round(mean_loss, 4),
+                "lr": float(scheduler.get_last_lr()[0]),
+                "steps_per_second": round(step / train_seconds, 2),
+            }
+            peak = ""
+            if device.type == "cuda":
+                point["peak_memory_gb"] = round(torch.cuda.max_memory_allocated(device) / 1e9, 2)
+                peak = f", peak {point['peak_memory_gb']} GB"
+            curve.append(point)
             window_loss, window_steps = torch.zeros((), device=device), 0
-            log(f"step {step} loss {mean_loss:.4f} ({step / train_seconds:.1f} training steps/s)")
+            log(
+                f"step {step} loss {mean_loss:.4f} "
+                f"({step / train_seconds:.1f} training steps/s{peak})"
+            )
 
         if step % config.eval_every == 0 or step == config.max_steps:
             metrics = evaluate_prompts(
