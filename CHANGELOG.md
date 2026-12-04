@@ -14,6 +14,10 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   a fraction of the activation memory. The 100M run uses two micro-batches of 512, since a
   full-width batch of 1,024 needs about 84 GB.
 - `gradient_checkpointing:` in pretraining configs, and peak GPU memory in the training curve.
+- Faster training step: decoder batches drop the padding mask (they are padded on the right, so
+  the causal mask already keeps real tokens off the padding), which lets attention use the causal
+  FlashAttention kernel; `train.amp_dtype: bfloat16`; `train.compile` (`torch.compile`, with
+  widths padded to multiples of 16); fused AdamW and TF32 on CUDA. All on for the 100M configs.
 
 ## [0.22.0] - 2026-12-04
 

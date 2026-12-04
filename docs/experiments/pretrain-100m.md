@@ -18,10 +18,10 @@ This run asks the same three questions with a 104M-parameter decoder:
 
 `configs/pretrain/decoder-100m.yaml`: Qwen3 blocks, hidden size 768, 16 layers, 12 query and 4 KV
 heads of width 64, MLP width 2,048, 104,194,304 parameters with the 4,562-token vocabulary. No
-dropout. Batch 1,024 as two accumulated micro-batches of 512, learning rate 3e-4 with 4,000
-warm-up steps and inverse square root decay, up to 150,000 steps (about two epochs), validation
-Recall@10 with 20 beams on 5,000 sequences every 5,000 steps, stopping after 6 checks without
-improvement.
+dropout. Batch 1,024 as two accumulated micro-batches of 512, bfloat16, learning rate 3e-4 with
+4,000 warm-up steps and inverse square root decay, up to 150,000 steps (about two epochs),
+validation Recall@10 with 20 beams on 5,000 sequences every 5,000 steps, stopping after 6 checks
+without improvement.
 
 Why two micro-batches: the activations kept for the backward pass, counted on the CPU with
 autograd hooks, come to about 81.5 MB per row at the longest row (108 tokens: 20 history items),
@@ -35,6 +35,31 @@ Fine-tuning (`configs/pretrain/decoder-100m-{beauty,toys,sports-120k}-pretrained
 5M recipe (dropout 0.1, batch 256, 50,000 steps for Beauty and Toys and 120,000 for Sports,
 patience 5 and 8) at learning rate 3e-4. The controls (`decoder-100m-*-scratch.yaml`) are the
 same runs from random weights.
+
+## Speed and utilization
+
+The run is long, so the training step uses what the GPU offers (`prism.train.tiger`):
+
+- **Causal FlashAttention.** Batches are padded on the right, so under the causal mask no real
+  token attends to padding and the padding mask can be dropped without changing the loss (a test
+  checks it against the model's own masked loss). With no mask, scaled-dot-product attention
+  takes PyTorch's built-in FlashAttention kernel instead of the slower masked one, and stores no
+  attention matrix for the backward pass.
+- **bfloat16** autocast (`amp_dtype: bfloat16`), with no loss scaling.
+- **`torch.compile`** of the training step (`compile: true`), which fuses the norms, SwiGLU and
+  rotary embeddings into fewer kernels. Widths are padded to multiples of 16, so it compiles
+  about seven shapes; the first steps of each are slow.
+- **Fused AdamW** and TF32 for the float32 matrix products.
+- **Only labelled positions** go through the vocabulary projection, and batches are sorted by
+  length within runs of 128 micro-batches, so most of the padding is gone.
+
+The CPU's jobs are building the dataset (one process per category, so use every core) and
+building batches, which happens in a background thread and takes a few milliseconds per batch,
+far below a 104M training step. Beam search during validation is GPU work driven from Python, one
+core per process.
+
+The from-scratch controls do not need the pretrained model. If pretraining leaves the GPU
+partly idle (step 5), run them alongside it instead of afterwards.
 
 ## Inputs
 
@@ -70,11 +95,13 @@ sha256sum -c --quiet ~/pretrain-inputs/2026-12-04-pretrain-100m-inputs/SHA256SUM
 # 2. Tests. All must pass.
 pytest -q
 
-# 3. Download the 5-core files and build the pretraining data, about 2 minutes on 8 workers once
+# 3. Download the 5-core files and build the pretraining data with one worker per category (up
+#    to 17; each holds one category's ratings, Clothing's needing several GB), about 2 minutes once
 #    downloaded. The last line must read "collision rate 0.2804, largest group 335, 74,952,614
 #    training examples".
 mkdir -p runs
-python tools/build_pretrain_data.py --download --workers 8 | tee runs/build.log
+python tools/build_pretrain_data.py --download --workers $(( $(nproc) < 17 ? $(nproc) : 17 )) \
+  | tee runs/build.log
 
 # 4. Monitors, then pretraining. It trains, saves the best checkpoint to
 #    models/pretrain/decoder-100m/, runs the in-domain and zero-shot tests and writes
@@ -85,18 +112,36 @@ nohup nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory
 nohup python tools/pretrain.py --config configs/pretrain/decoder-100m.yaml > runs/decoder-100m.log 2>&1 &
 
 # 5. After the first two "training steps/s" lines (1,000 steps), note the speed and the peak
-#    memory they print (expected about 45 GB). If it ran out of GPU memory instead, set
-#    gradient_checkpointing: true in configs/pretrain/decoder-100m.yaml, commit that one-line
-#    change, and start step 4 again.
+#    memory they print (expected at most about 45 GB). Then:
+#    - If it failed inside torch.compile (a traceback through torch._dynamo or torch._inductor),
+#      set compile: false in configs/pretrain/decoder-100m.yaml, commit that, and start step 4
+#      again.
+#    - If it ran out of GPU memory, set gradient_checkpointing: true there instead, commit, and
+#      start step 4 again.
+#    - Once it has passed its first validation check (step 5,000), look at GPU utilization over
+#      the last 10 minutes. If it averages below 90%, start the from-scratch controls alongside
+#      pretraining, one at a time (pretraining needs about 45 GB, a control about 25 GB):
+python - <<'PY'
+import csv
+rows = list(csv.reader(open("runs/gpu_monitor.csv")))[1:][-20:]  # 30 s apart: last 10 minutes
+print("mean GPU utilization %:", sum(float(r[1].split()[0]) for r in rows) / len(rows))
+PY
+#      If below 90:
+#      for b in beauty toys sports-120k; do
+#        python tools/train_tiger.py --config configs/pretrain/decoder-100m-$b-scratch.yaml \
+#          > runs/decoder-100m-$b-scratch.log 2>&1
+#      done &
 
 # 6. When pretraining has written its results file: fine-tune and train the controls, two at a
 #    time, each benchmark's pretrained run with its control. At batch 256 a 104M run needs about
 #    21 GB of activations on a full-width batch, plus weights, optimizer state and the allocator's
 #    cache, so three at once would not fit in 80 GB.
 #    Wait on these PIDs only: a bare `wait` would also wait for the GPU monitor, which never ends.
+#    Runs whose results file already exists (controls run in step 5) are skipped.
 for b in beauty toys sports-120k; do
   pids=()
   for v in pretrained scratch; do
+    [ -f results/baselines/decoder-100m-$b-$v.json ] && continue
     nohup python tools/train_tiger.py --config configs/pretrain/decoder-100m-$b-$v.yaml \
       > runs/decoder-100m-$b-$v.log 2>&1 &
     pids+=($!)
@@ -146,7 +191,9 @@ in it, with a `SHA256SUMS` manifest; otherwise leave it on the machine and say w
 
 `handoff/REPORT.md` gives: the GPU, driver, torch and transformers versions; wall time of the
 build, pretraining (training and tests separately) and each fine-tuning run; training speed and
-peak memory; whether gradient checkpointing was needed; the step pretraining stopped at and its
+peak memory; mean GPU utilization during pretraining (from `runs/gpu_monitor.csv`); whether
+`compile: false` or gradient checkpointing was needed, and whether the controls ran alongside
+pretraining; the step pretraining stopped at and its
 best validation step; every sanity check with pass or fail; any out-of-memory reruns; and the
 headline numbers (in-domain mean against popularity, zero-shot constrained against popularity,
 and the six fine-tuning test Recall@10 values).

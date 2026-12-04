@@ -30,6 +30,10 @@ train:
   patience: 5
   eval_beams: 20
   amp: true
+  # bfloat16 needs no loss scaling; compile fuses small kernels. If torch.compile fails on the
+  # machine, set compile: false and note it in the report.
+  amp_dtype: bfloat16
+  compile: true
 eval:
   beams: 20
   ks: [5, 10]
