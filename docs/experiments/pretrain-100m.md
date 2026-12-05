@@ -89,9 +89,11 @@ pip install -e ".[dev,hub,embed]"
 
 # 1. Fetch the inputs (needs a read token for the artifacts repo in HF_TOKEN), put them in place
 #    and check them. Both sha256sum commands must print nothing.
+#    One --include per pattern: newer hf CLIs take a single value per flag and would fetch only
+#    part of the inputs.
 hf download sartajbhuvaji/prism-experiment-artifacts --repo-type model \
-  --include "2026-11-29-all-amazon/codes/*" "2026-11-29-all-amazon/SHA256SUMS" \
-  "2026-12-04-pretrain-100m-inputs/*" --local-dir ~/pretrain-inputs
+  --include "2026-11-29-all-amazon/codes/*" --include "2026-11-29-all-amazon/SHA256SUMS" \
+  --include "2026-12-04-pretrain-100m-inputs/*" --local-dir ~/pretrain-inputs
 mkdir -p data/processed/amazon2023-full-codes
 cp -r ~/pretrain-inputs/2026-11-29-all-amazon/codes data/processed/amazon2023-full-codes/
 (cd data/processed/amazon2023-full-codes && \
