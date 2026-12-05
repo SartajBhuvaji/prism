@@ -158,7 +158,7 @@ Test Recall@10 on every test user of the 2014 benchmarks:
 
 Unconstrained, 0.02% to 1.5% of the generated IDs exist in the benchmark's catalog: only 15% of
 Beauty and Toys items and 24% of Sports items share their first three codes with any pretraining
-item, and under 2% share all four, so the model rarely produces a benchmark item. Constrained to
+item, and at most 2% share all four, so the model rarely produces a benchmark item. Constrained to
 the benchmark's catalog every beam is a real item, but recall stays at a third or less of the
 popularity baseline. At this size, pretraining alone gives no usable zero-shot retrieval.
 

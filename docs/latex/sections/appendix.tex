@@ -37,7 +37,8 @@ Beauty, Sports and Toys are unseen during fitting.}
 \label{app:compute}
 
 \Cref{tab:compute} lists the GPU time behind the results in this paper. Runs on one machine ran
-side by side, so the summed run times exceed the machine time. The baseline benchmark ran alone
+side by side, so the summed run times exceed the machine time. The pretraining machines also ran the
+fine-tuning runs and their controls; on the H200 the controls ran beside pretraining. The baseline benchmark ran alone
 on its machine; the rest of its machine time went to setup, smoke runs and checks. Fitting each
 tokenizer runs on the CPU and takes minutes.
 
