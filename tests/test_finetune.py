@@ -33,6 +33,13 @@ def _write(path: Path, header: str, rows: list[str]) -> Path:
     return path
 
 
+def test_cpu_accumulate_caps_micro_batches_at_16_rows() -> None:
+    assert ft.cpu_accumulate(256) == 16
+    assert ft.cpu_accumulate(8) == 1
+    assert ft.cpu_accumulate(24) == 2  # micro-batches of 12
+    assert ft.cpu_accumulate(17) == 17  # prime: micro-batches of 1
+
+
 def test_read_semantic_ids(tmp_path: Path) -> None:
     good = _write(tmp_path / "ids.csv", "id,semantic_id", ["a,1-2-0", "b,1-2-1"])
     catalog = ft.read_semantic_ids(good)

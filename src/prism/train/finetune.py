@@ -52,6 +52,14 @@ class FinetuneConfig:
     patience: int = 8  # checks without improvement before stopping
     beams: int = 20
     test_users: int = 10_000  # users in the final validation and test; 0 for all
+    # Users decoded at once in evaluation, each with ``beams`` sequences: by default 256 on a GPU
+    # and 16 on a CPU, where a large batch's KV cache would take gigabytes.
+    eval_batch_size: int | None = None
+    # Micro-batches per step, whose gradients are summed: the same batch in less memory. By
+    # default 1 on a GPU; on a CPU, enough for micro-batches of at most 16 rows
+    # (``cpu_accumulate``), because attention there keeps its full weights and dropout masks for
+    # the backward pass: a micro-batch of 64 full-length rows peaks near 2 GB.
+    accumulate: int | None = None
     max_history: int = MAX_HISTORY
     seed: int = 0
     compile: bool = False
@@ -65,6 +73,14 @@ class Catalog:
     @property
     def index(self) -> dict[str, int]:
         return {item: i for i, item in enumerate(self.ids)}
+
+
+def cpu_accumulate(batch_size: int, rows: int = 16) -> int:
+    """Micro-batches per step so that each holds at most ``rows`` rows and divides the batch."""
+    micro = min(rows, batch_size)
+    while batch_size % micro:
+        micro -= 1
+    return batch_size // micro
 
 
 def read_semantic_ids(path: Path) -> Catalog:
@@ -253,6 +269,10 @@ def finetune(
     net.load_state_dict(AutoModelForCausalLM.from_pretrained(model_dir).state_dict())
     net = net.to(device)
     bf16 = device.type == "cuda" and torch.cuda.is_bf16_supported()
+    eval_batch = config.eval_batch_size or (256 if device.type == "cuda" else 16)
+    accumulate = config.accumulate or (
+        1 if device.type == "cuda" else cpu_accumulate(config.batch_size)
+    )
     train_cfg = TrainConfig(
         batch_size=config.batch_size,
         lr=config.lr,
@@ -263,6 +283,8 @@ def finetune(
         eval_users=config.eval_users,
         patience=config.patience,
         eval_beams=config.beams,
+        eval_batch_size=eval_batch,
+        accumulate=accumulate,
         amp=device.type == "cuda",
         amp_dtype="bfloat16" if bf16 else "float16",
         compile=config.compile,
@@ -283,7 +305,9 @@ def finetune(
     results: dict[str, Any] = {}
     for split, examples in (("valid", valid), ("test", test)):
         examples = _sample(examples, config.test_users, config.seed + 1)
-        results[split] = evaluate(net, examples, catalog.sids, vocab, beam_catalog, config.beams)
+        results[split] = evaluate(
+            net, examples, catalog.sids, vocab, beam_catalog, config.beams, batch_size=eval_batch
+        )
         results[f"{split}_most_popular"] = popularity(sequences, examples, len(catalog.ids), 10)
         m, p = results[split], results[f"{split}_most_popular"]
         log(

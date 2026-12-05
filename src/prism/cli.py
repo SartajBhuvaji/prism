@@ -99,6 +99,20 @@ def finetune(
     test_users: Annotated[
         int, typer.Option(help="Users in the final validation and test (0 for all).")
     ] = FinetuneDefaults.test_users,
+    eval_batch_size: Annotated[
+        int | None,
+        typer.Option(
+            help="Users decoded at once in evaluation (default 256 on a GPU, 16 on a CPU). "
+            "Lower it, and --batch-size, if memory runs out."
+        ),
+    ] = FinetuneDefaults.eval_batch_size,
+    accumulate: Annotated[
+        int | None,
+        typer.Option(
+            help="Split each batch into this many micro-batches: the same training in less "
+            "memory (default 1 on a GPU; on a CPU, micro-batches of at most 16 rows)."
+        ),
+    ] = FinetuneDefaults.accumulate,
     seed: Annotated[int, typer.Option()] = FinetuneDefaults.seed,
     compile: Annotated[
         bool, typer.Option(help="torch.compile the training step (faster on a GPU).")
@@ -116,6 +130,8 @@ def finetune(
         eval_every=eval_every,
         patience=patience,
         test_users=test_users,
+        eval_batch_size=eval_batch_size,
+        accumulate=accumulate,
         seed=seed,
         compile=compile,
     )

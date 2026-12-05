@@ -14,6 +14,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   recipe and test results next to a most-popular baseline (`prism.train.finetune`). The recipe's
   defaults are provisional until the 100M fine-tuning sweep.
 - README: the pretraining results so far and how to fine-tune on your own logs.
+- `train.eval_batch_size`: users decoded at once in validation (default 256).
+
+### Fixed
+
+- `prism finetune` on a CPU no longer runs out of memory: it splits each batch into
+  micro-batches of at most 16 rows and decodes 16 users at a time, so fine-tuning the 5M model on Beauty peaks at
+  2.1 GB instead of passing 3.5 GB. On a GPU the defaults stay at one pass and 256 users.
 
 ## [0.23.1] - 2026-12-05
 
