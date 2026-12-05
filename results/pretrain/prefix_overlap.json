@@ -1,0 +1,58 @@
+{
+  "tokenizer": "a23-products-L4",
+  "pretraining_categories": [
+    "Arts_Crafts_and_Sewing",
+    "Automotive",
+    "Baby_Products",
+    "Cell_Phones_and_Accessories",
+    "Clothing_Shoes_and_Jewelry",
+    "Electronics",
+    "Grocery_and_Gourmet_Food",
+    "Health_and_Household",
+    "Home_and_Kitchen",
+    "Industrial_and_Scientific",
+    "Musical_Instruments",
+    "Office_Products",
+    "Patio_Lawn_and_Garden",
+    "Pet_Supplies",
+    "Software",
+    "Tools_and_Home_Improvement",
+    "Video_Games"
+  ],
+  "pretraining_items_with_codes": 3362571,
+  "distinct_prefixes": {
+    "1": 256,
+    "2": 61876,
+    "3": 1484474,
+    "4": 2739023
+  },
+  "benchmarks": {
+    "beauty": {
+      "items": 12101,
+      "share_with_prefix": {
+        "1": 1.0,
+        "2": 0.8947,
+        "3": 0.1467,
+        "4": 0.0085
+      }
+    },
+    "sports": {
+      "items": 18357,
+      "share_with_prefix": {
+        "1": 1.0,
+        "2": 0.9725,
+        "3": 0.2364,
+        "4": 0.0202
+      }
+    },
+    "toys": {
+      "items": 11924,
+      "share_with_prefix": {
+        "1": 1.0,
+        "2": 0.9746,
+        "3": 0.1467,
+        "4": 0.0086
+      }
+    }
+  }
+}
