@@ -37,6 +37,36 @@ request in about 9 ms, against 33-39 ms under `generate`, at the same recall
 (`results/bench/phase3.json`). Constrained to real items, every beam it returns is an item, at no
 measurable cost (`results/bench/phase3-constrained.json`).
 
+Phase 6 has started. A 104M-parameter decoder pretrained on 111M purchases across 17 Amazon
+categories beats per-category best sellers in domain (mean Recall@10 0.0274 against 0.0159), and
+fine-tuned on Beauty, Toys and Sports it beats the same model trained from scratch by 28-51%
+Recall@10 (`results/pretrain/decoder-100m.json`, `docs/experiments/pretrain-100m.md`). The model
+to publish, pretrained on all 21 categories, is next.
+
+## Fine-tune on your own logs
+
+`prism tokenize` gives each catalog item a semantic ID; `prism finetune` adapts a pretrained
+generator to your interaction logs.
+
+```bash
+# catalog.csv: id plus any of title, brand, category, description
+prism tokenize catalog.csv --tokenizer sartajbhuvaji/prism-ads-semantic-id-tokenizer \
+  --out semantic_ids.csv
+
+# logs.csv (or .parquet): user_id, item_id, timestamp, and optionally event_type
+prism finetune logs.csv --semantic-ids semantic_ids.csv --model <pretrained checkpoint> \
+  --out my-model
+```
+
+Each user's interactions in time order form one sequence; the last item is held out for test and
+the one before it for validation, and users with fewer than three catalog items are dropped.
+Training keeps the checkpoint with the best validation Recall@10. `my-model/` holds the model,
+the catalog it serves (`items.txt`, `semantic_ids.npy`), the recipe (`prism_config.yaml`) and
+`metrics.json`, which reports validation and test recall next to recommending your most popular
+items, so you can see what fine-tuning bought. The recipe's defaults (`prism finetune --help`)
+are provisional until the 100M fine-tuning sweep (`docs/experiments/finetune-and-release.md`)
+picks them. The pretrained checkpoint is not public yet.
+
 ## Baseline benchmark
 
 Hugging Face `generate` in float16 on one H100 80GB, for the three per-dataset generators
