@@ -113,6 +113,16 @@ serving. The history is now part of the sequence each beam extends, so an engine
 sequence to every beam processes the history, and stores its key-value cache, once per beam
 instead of once per request (\cref{sec:method-serving}).
 
+The Phase 6 generator is the same decoder, pretrained on many catalogs at once and then
+fine-tuned on one, as a language model is pretrained on broad text and fine-tuned on a task. A
+pretraining sequence is one user's history in one catalog, laid out as above, so a single model
+learns to continue histories in all of them through one vocabulary. Items take their IDs from
+tokenizer v0.2, which already covers every product category, and the uniqueness code is assigned
+over the combined catalog. Far more items share their four codes across many catalogs than
+within one, so that code needs more than 256 values; we give every level of the vocabulary
+\PreCodebook{} codes, so that a model fine-tuned on any catalog has the same vocabulary as the
+pretrained one and loads its weights unchanged.
+
 \subsection{Constrained beam search}
 \label{sec:method-constrained}
 

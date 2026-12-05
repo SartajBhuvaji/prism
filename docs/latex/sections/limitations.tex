@@ -14,4 +14,9 @@ Revenue-weighted recall uses synthetic bids drawn independently of the items
 about revenue. We study retrieval only; ranking, auctions and pricing come after it and are
 not modelled.
 
-% TODO: the pretrained generator is a starting point, not a production model.
+The pretrained generator is a starting point, not a production model. It is pretrained on
+product reviews, it transfers to a new catalog only through fine-tuning, and its gains are
+measured with one seed per run and a fine-tuning recipe carried over from a model twenty times
+smaller, which lets the larger model overfit within the first validation check
+(\cref{sec:results-pretraining}). Its held-out catalogs come from the same release and
+tokenizer as its training data; catalogs from other sources are untested.

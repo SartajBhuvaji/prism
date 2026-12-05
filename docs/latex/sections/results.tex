@@ -246,4 +246,62 @@ unconstrained run's largest batch was an outlier.
 
 \subsection{Pretraining and fine-tuning}
 \label{sec:results-pretraining}
-% TODO (phase 6): zero-shot and fine-tuned recall on a held-out dataset.
+
+\begin{table}[t]
+\caption{The pretrained generators (\cref{sec:setup-pretraining}). In domain: the mean over the
+categories of test Recall@10 with \PreEvalUsers{} users each, against each category's most popular
+items, and the number of categories where the model is above, level with or below that baseline.
+Zero-shot: every test user of each benchmark, decoding constrained to its catalog, against its
+most popular items.}
+\label{tab:pretraining}
+\centering
+\small
+\resizebox{\columnwidth}{!}{\input{tables/pretraining}}
+\end{table}
+
+\begin{table}[t]
+\caption{Test Recall@10 on each benchmark of the decoder fine-tuned from each pretrained model,
+and of the same model trained from scratch, with the change against scratch. Every user,
+unconstrained, one seed per run.}
+\label{tab:finetune}
+\centering
+\small
+\resizebox{\columnwidth}{!}{\input{tables/finetune}}
+\end{table}
+
+\Cref{tab:pretraining,tab:finetune} ask three questions of the pretrained generators: does one
+model learn every catalog it is trained on, does it serve an unseen catalog without training,
+and does it make a better starting point for training on one.
+
+\paragraph{In domain, scale decides.} The \PreSmallParams-million-parameter model stopped
+early after \PreSmallEpochs{} epochs and ends level with recommending each category's best
+sellers: above them in \PreSmallWins{} categories, level in \PreSmallTies{} and below in
+\PreSmallLosses. At \PreLargeParams{} million parameters, the model scores \PreLargeRatio{} times
+the baseline's mean Recall@10 and is above it in \PreLargeWins{} of the \PreCategories{}
+categories, level in \PreLargeTies{} and narrowly below in \PreLargeLosses, while searching all
+\PreItems{} million items at once against a baseline that knows the category. Software lifts both
+means, but without it they are \PreLargeMeanOthers{} and \PrePopularMeanOthers. \PreLargeValidity\%
+of its beams are items. It used its whole budget of \PreLargeSteps{} steps (\PreLargeEpochs{}
+epochs, \PreLargeHours{} hours of training) without early stopping; its best validation check was
+its last, and training loss was still falling (\PreLargeLossEarly{} at step 10{,}000,
+\PreLargeLossLate{} at the end), so a longer run would likely do better.
+
+\paragraph{Zero-shot, it does not.} Unconstrained, at most \ZeroShotValidityMax\% of the IDs
+either model writes are benchmark items, and recall is close to zero. The cause is the IDs: only
+\PrefixThreeMin--\PrefixThreeMax\% of each benchmark's items share their first three codes with
+any pretraining item, and at most \PrefixFourMax\% share all four, so the benchmark items sit in
+regions of the code space that pretraining never visits. Constrained to the benchmark's catalog,
+every beam is an item, but recall stays at \ZeroShotShareMin--\ZeroShotShareMax\% of the
+popularity baseline at both sizes.
+
+\paragraph{As a starting point, it helps, and more with scale.} Fine-tuning from the pretrained
+model beats training from scratch on all three benchmarks at both sizes, by
+\FtSmallGainMin--\FtSmallGainMax\% Recall@10 at 5M and \FtLargeGainMin--\FtLargeGainMax\% at
+100M. At 100M the gaps are \FtZMin--\FtZMax{} standard errors of the difference, treating the two
+runs' users as independent; each arm is one seed. Part of the gain at 100M is a weak control:
+trained from scratch, the 100M model is below the 5M one on \FtWeakerCount{} of the three
+benchmarks, and \FtEarlyPeaks{} of the six 100M runs had their best validation score at the first
+check, after 5{,}000 steps, so a model this size overfits these benchmarks within the first check
+and both arms may peak earlier still. Against the better from-scratch model of the two sizes, the
+fine-tuned 100M model is still \FtBestScratchGainMin--\FtBestScratchGainMax\% ahead, and it is
+the best generator in this paper on every benchmark.

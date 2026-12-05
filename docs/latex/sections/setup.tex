@@ -72,6 +72,43 @@ improvement. Evaluation decodes with beam search over 20 beams, unconstrained, a
 generated IDs that match no item, as TIGER does; at least \ValidityMin\% of generated IDs are
 valid in every run. All runs use seed 0.
 
+\subsection{Pretraining}
+\label{sec:setup-pretraining}
+
+We pretrain on the 5-core leave-last-out split of the Amazon Reviews 2023
+release~\cite{hou2024blair}: per user and category, the user's reviewed items in time order, the
+last held out for test and the second to last for validation. We take every product category with
+a 5-core split except the four the benchmarks come from (All Beauty, Beauty and Personal Care,
+Sports and Outdoors, Toys and Games): \PreCategories{} categories, \PreRatings{} million ratings in
+\PreSequences{} million user-category sequences over \PreItems{} million items. Leaving those
+four out makes the benchmarks held-out domains: the pretrained model has seen none of their
+interactions, though tokenizer v0.2 has seen their items' text (\cref{sec:setup-datasets}). Each
+item takes its v0.2 ID; \PreCollision\% of items share their four codes with another item, and
+the largest such group holds \PreLargestGroup{} items. We keep sequences with at least three items
+whose validation and test items have IDs. Every training item after the first is one example,
+with up to 20 items of history: \PreExamples{} million examples.
+
+Two sizes use the decoder of \cref{sec:method-generators}. The small one has the Phase 3 shape,
+\PreSmallParams{} million parameters with the wider vocabulary. The large one has 16 layers of
+width 768, 12 query heads and 4 key-value heads of width 64, and a feed-forward width of
+2{,}048: \PreLargeParams{} million parameters. Both train without dropout, at batch size 1{,}024,
+with AdamW (weight decay 0.01, warm-up and then inverse square root decay) for up to 150{,}000
+steps: learning rate $10^{-3}$ and 2{,}000 warm-up steps for the small model, $3 \times 10^{-4}$ and
+4{,}000 for the large, which trains in bfloat16. Every 5{,}000 steps we measure Recall@10 on
+\PreValidUsers{} validation sequences drawn across the categories, keep the best checkpoint, and
+stop after four checks without improvement (six for the large model).
+
+In domain, we test on \PreEvalUsers{} test sequences per category, generating over the whole
+pretraining catalog with 20 beams, against recommending the category's most popular training
+items. Zero-shot, the pretrained model reads each benchmark's test histories in the benchmark's
+v0.2 IDs, and we decode both unconstrained and constrained to the benchmark's catalog
+(\cref{sec:method-constrained}). The baseline is the benchmark's most popular training items, so
+unlike the model it has seen the benchmark. To test transfer, we fine-tune each pretrained model
+on each benchmark with the recipe of the Phase 3 decoder (dropout 0.1, batch size 256, and the
+steps and early stopping of \cref{sec:setup-models}), at the pretraining learning rate, and train
+the same model from random weights with the same recipe as the control. Tests use every user,
+unconstrained, as in \cref{sec:setup-models}, with one seed per run.
+
 \subsection{Benchmark}
 \label{sec:setup-benchmark}
 

@@ -5,6 +5,20 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `tools/check_prefix_overlap.py`: the share of each 2014 benchmark's items whose first k codes
+  match a pretraining item (`results/pretrain/prefix_overlap.json`). 15-24% share three codes and
+  at most 2.0% all four, which is why zero-shot decoding rarely writes a benchmark item.
+- Paper: cross-category pretraining in the method and setup, the results section on pretraining
+  and fine-tuning (two generated tables), the pretrained generator's limitations, and the
+  pretraining machines in the compute appendix.
+
+### Fixed
+
+- The 5M write-up said under 2% of benchmark items share all four codes with a pretraining item;
+  on Sports it is 2.0%.
+
 ## [0.23.0] - 2026-12-05
 
 ### Added

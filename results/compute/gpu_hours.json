@@ -1,5 +1,5 @@
 {
-  "note": "Machine time for the Phase 1-2 experiments and the baseline serving benchmark, by GPU model. wall_hours is from start to shutdown of each machine; runs on one machine ran side by side, so per-run times (train_seconds in results/baselines) add up to more than the wall time. The tokenizer v0.1 content was encoded on a local RTX 2060; see results/data/amazon2023.json.",
+  "note": "Machine time by GPU model for the Phase 1-2 experiments, the baseline serving benchmark and the cross-category pretraining runs. wall_hours is from start to shutdown of each machine (for the H200, from the input download to the last GPU sample after the final run); runs on one machine ran side by side, so per-run times (train_seconds in results/) add up to more than the wall time. The tokenizer v0.1 content was encoded on a local RTX 2060; see results/data/amazon2023.json.",
   "machines": [
     {
       "gpu": "NVIDIA A100-SXM4-40GB",
@@ -47,6 +47,40 @@
         73.65
       ],
       "runs": []
+    },
+    {
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "sessions": 2,
+      "wall_hours": 6.23,
+      "purpose": "5M cross-category pretraining with its in-domain and zero-shot tests (plus a rerun of the tests with constrained decoding and popularity baselines), and its three fine-tunes and three from-scratch controls",
+      "pretrain_runs": [
+        "decoder-5m"
+      ],
+      "runs": [
+        "decoder-beauty-pretrained",
+        "decoder-toys-pretrained",
+        "decoder-sports-120k-pretrained",
+        "decoder-beauty-products",
+        "decoder-toys-products",
+        "decoder-sports-120k-products"
+      ]
+    },
+    {
+      "gpu": "NVIDIA H200",
+      "sessions": 1,
+      "wall_hours": 8.79,
+      "purpose": "100M cross-category pretraining with its tests, the three from-scratch controls beside it, then the three fine-tunes together",
+      "pretrain_runs": [
+        "decoder-100m"
+      ],
+      "runs": [
+        "decoder-100m-beauty-pretrained",
+        "decoder-100m-toys-pretrained",
+        "decoder-100m-sports-120k-pretrained",
+        "decoder-100m-beauty-scratch",
+        "decoder-100m-toys-scratch",
+        "decoder-100m-sports-120k-scratch"
+      ]
     }
   ]
 }
