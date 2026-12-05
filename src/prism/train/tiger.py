@@ -9,11 +9,12 @@ best checkpoint is kept.
 from __future__ import annotations
 
 import copy
+import itertools
 import math
 import time
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -45,6 +46,21 @@ class TrainConfig:
     log_every: int = 200
     amp: bool = True
     seed: int = 0
+    # Micro-batches per optimizer step: each holds batch_size / accumulate examples and their
+    # gradients are summed, so a step sees batch_size examples with a fraction of the memory.
+    accumulate: int = 1
+    # float16 with loss scaling, or bfloat16 (no scaling; for GPUs that support it, such as A100
+    # and H100).
+    amp_dtype: str = "float16"
+    # torch.compile the training step: fuses the many small operations (norms, activations,
+    # rotary embeddings) into fewer kernels. Batch widths are padded to a multiple of 16 so it
+    # compiles a handful of shapes instead of one per width.
+    compile: bool = False
+
+    def micro_batch_size(self) -> int:
+        if self.batch_size % self.accumulate:
+            raise ValueError(f"batch_size {self.batch_size} is not a multiple of {self.accumulate}")
+        return self.batch_size // self.accumulate
 
 
 def _pad(rows: Sequence[Sequence[int]], value: int) -> list[list[int]]:
@@ -71,18 +87,39 @@ def _batch(
     return sources, (sources != PAD).long(), labels
 
 
+def pad_width(
+    ids: torch.Tensor, mask: torch.Tensor, labels: torch.Tensor, multiple: int
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Pad a batch on the right to a width that is a multiple of ``multiple``."""
+    import torch
+
+    extra = -ids.shape[1] % multiple
+    if not extra:
+        return ids, mask, labels
+    pad = torch.nn.functional.pad
+    return (
+        pad(ids, (0, extra), value=PAD),
+        pad(mask, (0, extra)),
+        pad(labels, (0, extra), value=-100),
+    )
+
+
 def loss(
     model: PreTrainedModel, ids: torch.Tensor, mask: torch.Tensor, labels: torch.Tensor
 ) -> torch.Tensor:
     """The model's training loss. For a decoder-only model the vocabulary projection runs only
     at the positions that predict a label (six per example, not every position of the padded
-    row), which gives the same mean cross-entropy as the model's own loss with far less work."""
+    row), which gives the same mean cross-entropy as the model's own loss with far less work.
+
+    Decoder-only batches are padded on the right, so under the causal mask no real token can
+    attend to padding and the padding mask changes nothing at the positions the loss reads. It is
+    left out, which lets scaled-dot-product attention use its causal FlashAttention kernel."""
     import torch
 
     if not is_decoder_only(model):
         out: torch.Tensor = model(input_ids=ids, attention_mask=mask, labels=labels).loss
         return out
-    hidden = model.model(input_ids=ids, attention_mask=mask, use_cache=False).last_hidden_state
+    hidden = model.model(input_ids=ids, use_cache=False).last_hidden_state
     targets = labels[:, 1:]
     keep = targets != -100
     logits = model.lm_head(hidden[:, :-1][keep])
@@ -166,10 +203,9 @@ def train(
     def batches() -> Iterator[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
         while True:
             order = rng.permutation(len(pairs))
-            for i in range(0, len(order) - config.batch_size + 1, config.batch_size):
-                yield _batch(
-                    [pairs[j] for j in order[i : i + config.batch_size]], device, decoder_only
-                )
+            size = config.micro_batch_size()
+            for i in range(0, len(order) - size + 1, size):
+                yield _batch([pairs[j] for j in order[i : i + size]], device, decoder_only)
 
     return train_batches(model, batches(), prompts, targets, catalog, config, log)
 
@@ -188,18 +224,27 @@ def train_batches(
     import torch
 
     device = next(model.parameters()).device
+    cuda = device.type == "cuda"
     torch.manual_seed(config.seed)
+    if cuda:
+        # TF32 for whatever matrix products run outside autocast (the loss's float32 parts).
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
     optimizer = torch.optim.AdamW(
-        model.parameters(), lr=config.lr, weight_decay=config.weight_decay
+        model.parameters(), lr=config.lr, weight_decay=config.weight_decay, fused=cuda
     )
+    loss_fn = torch.compile(loss, dynamic=False) if config.compile and cuda else loss
 
     def lr_scale(step: int) -> float:
         step = max(step, 1)
         return min(step / config.warmup_steps, math.sqrt(config.warmup_steps / step))
 
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_scale)
-    use_amp = config.amp and device.type == "cuda"
-    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    if config.amp_dtype not in ("float16", "bfloat16"):
+        raise ValueError(f"amp_dtype must be float16 or bfloat16, not {config.amp_dtype}")
+    use_amp = config.amp and cuda
+    amp_dtype = torch.bfloat16 if config.amp_dtype == "bfloat16" else torch.float16
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp and amp_dtype == torch.float16)
 
     def to_device(x: torch.Tensor | NDArray[np.int64]) -> torch.Tensor:
         if isinstance(x, torch.Tensor):
@@ -211,14 +256,27 @@ def train_batches(
     window_loss, window_steps = torch.zeros((), device=device), 0
     best_recall, best_state, stale = -1.0, copy.deepcopy(model.state_dict()), 0
     start, train_seconds = time.time(), 0.0
-    for step, (sources, mask, labels) in enumerate(batches, start=1):
+
+    def steps() -> Iterator[list[tuple[Any, Any, Any]]]:
+        source = iter(batches)
+        while len(group := list(itertools.islice(source, config.accumulate))) == config.accumulate:
+            yield group
+
+    for step, group in enumerate(steps(), start=1):
         model.train()
         step_start = time.time()
-        sources, mask, labels = to_device(sources), to_device(mask), to_device(labels)
-        with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
-            step_loss = loss(model, sources, mask, labels)
         optimizer.zero_grad(set_to_none=True)
-        scaler.scale(step_loss).backward()  # type: ignore[no-untyped-call,unused-ignore]
+        step_loss = torch.zeros((), device=device)
+        for micro in group:
+            sources, mask, labels = (to_device(x) for x in micro)
+            if config.compile:
+                sources, mask, labels = pad_width(sources, mask, labels, 16)
+            with torch.autocast(device.type, dtype=amp_dtype, enabled=use_amp):
+                # Every example has the same number of labelled tokens, so the mean over the
+                # micro-batches is the mean over the whole batch.
+                micro_loss = loss_fn(model, sources, mask, labels) / config.accumulate
+            scaler.scale(micro_loss).backward()  # type: ignore[no-untyped-call,unused-ignore]
+            step_loss += micro_loss.detach().float()
         scaler.unscale_(optimizer)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         scaler.step(optimizer)
@@ -229,16 +287,22 @@ def train_batches(
         window_steps += 1
         if step % config.log_every == 0:
             mean_loss = float(window_loss) / window_steps
-            curve.append(
-                {
-                    "step": step,
-                    "loss": round(mean_loss, 4),
-                    "lr": float(scheduler.get_last_lr()[0]),
-                    "steps_per_second": round(step / train_seconds, 2),
-                }
-            )
+            point = {
+                "step": step,
+                "loss": round(mean_loss, 4),
+                "lr": float(scheduler.get_last_lr()[0]),
+                "steps_per_second": round(step / train_seconds, 2),
+            }
+            peak = ""
+            if device.type == "cuda":
+                point["peak_memory_gb"] = round(torch.cuda.max_memory_allocated(device) / 1e9, 2)
+                peak = f", peak {point['peak_memory_gb']} GB"
+            curve.append(point)
             window_loss, window_steps = torch.zeros((), device=device), 0
-            log(f"step {step} loss {mean_loss:.4f} ({step / train_seconds:.1f} training steps/s)")
+            log(
+                f"step {step} loss {mean_loss:.4f} "
+                f"({step / train_seconds:.1f} training steps/s{peak})"
+            )
 
         if step % config.eval_every == 0 or step == config.max_steps:
             metrics = evaluate_prompts(

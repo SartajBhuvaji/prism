@@ -5,6 +5,34 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Configs and runbook for the 100M pretraining run (`configs/pretrain/decoder-100m*.yaml`,
+  `docs/experiments/pretrain-100m.md`): a 104M-parameter decoder on the 5M run's data and tests,
+  then fine-tuning on Beauty, Sports and Toys against the same model trained from scratch.
+- `train.accumulate`: gradient accumulation over micro-batches, so a step sees the full batch with
+  a fraction of the activation memory. The 100M run uses two micro-batches of 512, since a
+  full-width batch of 1,024 needs about 84 GB.
+- `gradient_checkpointing:` in pretraining configs, and peak GPU memory in the training curve.
+- Faster training step: decoder batches drop the padding mask (they are padded on the right, so
+  the causal mask already keeps real tokens off the padding), which lets attention use the causal
+  FlashAttention kernel; `train.amp_dtype: bfloat16`; `train.compile` (`torch.compile`, with
+  widths padded to multiples of 16); fused AdamW and TF32 on CUDA. All on for the 100M configs.
+- `tools/pretrain.py --accumulate N` overrides the micro-batch count (recorded in the results),
+  so a GPU with room for the whole batch runs it in one pass. The 100M runbook picks it from the
+  GPU's memory, runs the from-scratch controls beside pretraining, uses CUDA MPS where available,
+  and runs fine-tuning three at a time on 120 GB or more.
+- Results of the 100M run (`results/pretrain/decoder-100m.json`,
+  `results/baselines/decoder-100m-*.json`, written up in `docs/experiments/pretrain-100m.md`): in
+  domain the model beats per-category popularity (mean Recall@10 0.0274 against 0.0159);
+  zero-shot stays far below popularity; fine-tuning it beats the same model from scratch on
+  Beauty, Toys and Sports (Recall@10 0.0604 / 0.0513 / 0.0371 against 0.0466 / 0.0339 / 0.0291).
+
+### Fixed
+
+- The 100M runbook's input download passes one `--include` per pattern; newer `hf` CLIs read
+  only the first value of a flag given several.
+
 ## [0.22.0] - 2026-12-04
 
 ### Added
