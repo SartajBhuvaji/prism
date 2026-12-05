@@ -5,6 +5,16 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `prism finetune`: fine-tune a pretrained generator on a CSV or Parquet log of user, item and
+  time (optionally filtered by `event_type`) with the catalog's semantic IDs from
+  `prism tokenize`. It builds leave-one-out sequences, matches the checkpoint's vocabulary,
+  trains with early stopping on validation Recall@10, and writes the model, its catalog, the
+  recipe and test results next to a most-popular baseline (`prism.train.finetune`). The recipe's
+  defaults are provisional until the 100M fine-tuning sweep.
+- README: the pretraining results so far and how to fine-tune on your own logs.
+
 ## [0.23.1] - 2026-12-05
 
 ### Added
