@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-05
+
 ### Added
 
 - Configs and runbook for the 100M pretraining run (`configs/pretrain/decoder-100m*.yaml`,
