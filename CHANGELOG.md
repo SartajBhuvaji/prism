@@ -22,6 +22,16 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   so a GPU with room for the whole batch runs it in one pass. The 100M runbook picks it from the
   GPU's memory, runs the from-scratch controls beside pretraining, uses CUDA MPS where available,
   and runs fine-tuning three at a time on 120 GB or more.
+- Results of the 100M run (`results/pretrain/decoder-100m.json`,
+  `results/baselines/decoder-100m-*.json`, written up in `docs/experiments/pretrain-100m.md`): in
+  domain the model beats per-category popularity (mean Recall@10 0.0274 against 0.0159);
+  zero-shot stays far below popularity; fine-tuning it beats the same model from scratch on
+  Beauty, Toys and Sports (Recall@10 0.0604 / 0.0513 / 0.0371 against 0.0466 / 0.0339 / 0.0291).
+
+### Fixed
+
+- The 100M runbook's input download passes one `--include` per pattern; newer `hf` CLIs read
+  only the first value of a flag given several.
 
 ## [0.22.0] - 2026-12-04
 

@@ -239,4 +239,123 @@ fine-tuning test Recall@10 values).
 
 ## Results
 
-Pending.
+All numbers are from `results/pretrain/decoder-100m.json` and
+`results/baselines/decoder-100m-{beauty,toys,sports-120k}-{pretrained,scratch}.json`, every one run
+at commit `0428cd4` with a clean tree, on one H200 (torch 2.14.1+cu126, transformers 5.26.0). No
+fallback was needed: `torch.compile` worked, pretraining ran the whole batch in one pass
+(`--accumulate 1`, recorded in the results file) at a peak of 57.6 GB, and nothing ran out of
+memory. GPU utilization averaged 98.5% during pretraining and 98.0% during fine-tuning
+(30-second samples). From the start of pretraining to the last fine-tuning run took 8 h 23 min.
+
+One runbook fix came out of the run: step 1's download passed three patterns to one `--include`,
+which the installed `hf` CLI reads as one, so it fetched 8 of the 60 input files. The checksums
+caught it, and the command now uses one `--include` per pattern.
+
+### Pretraining
+
+Pretraining ran all 150,000 steps (153.6M examples, 2.05 epochs, 6 h 16 min of training at 6.9
+steps/s) without early stopping. Validation Recall@10 on 5,000 sequences, every other check:
+
+| step | 5k | 15k | 25k | 35k | 45k | 55k | 65k | 75k | 85k | 95k | 105k | 115k | 125k | 135k | 145k | 150k |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Recall@10 | 0.0088 | 0.0118 | 0.0148 | 0.0182 | 0.0170 | 0.0184 | 0.0188 | 0.0186 | 0.0204 | 0.0166 | 0.0212 | 0.0212 | 0.0222 | 0.0204 | 0.0216 | 0.0232 |
+
+The best check was the last one, and training loss was still falling (2.27 at 10k, 2.00 at 40k,
+1.89 at 100k, 1.86 at 150k), so the model had not finished learning when the step budget ran
+out. The 5M model stopped at 0.0124 after a quarter of an epoch.
+
+### In domain
+
+Test Recall@10 on 2,000 sequences per category, against the full 3.4M-item catalog, with the
+category's most popular training items as the baseline:
+
+| category | 100M | most popular | 5M |
+|---|---:|---:|---:|
+| Arts_Crafts_and_Sewing | 0.0185 | 0.0085 | 0.0065 |
+| Automotive | 0.0110 | 0.0050 | 0.0070 |
+| Baby_Products | 0.0165 | 0.0165 | 0.0100 |
+| Cell_Phones_and_Accessories | 0.0165 | 0.0060 | 0.0095 |
+| Clothing_Shoes_and_Jewelry | 0.0110 | 0.0115 | 0.0065 |
+| Electronics | 0.0235 | 0.0080 | 0.0130 |
+| Grocery_and_Gourmet_Food | 0.0230 | 0.0125 | 0.0095 |
+| Health_and_Household | 0.0190 | 0.0120 | 0.0115 |
+| Home_and_Kitchen | 0.0060 | 0.0070 | 0.0030 |
+| Industrial_and_Scientific | 0.0200 | 0.0145 | 0.0080 |
+| Musical_Instruments | 0.0345 | 0.0270 | 0.0255 |
+| Office_Products | 0.0205 | 0.0100 | 0.0120 |
+| Patio_Lawn_and_Garden | 0.0155 | 0.0090 | 0.0075 |
+| Pet_Supplies | 0.0250 | 0.0130 | 0.0130 |
+| Software | 0.1545 | 0.0710 | 0.0860 |
+| Tools_and_Home_Improvement | 0.0100 | 0.0060 | 0.0025 |
+| Video_Games | 0.0400 | 0.0335 | 0.0165 |
+| **mean** | **0.0274** | **0.0159** | **0.0146** |
+
+**Question 1: yes.** The 100M model beats the baseline in 14 categories, ties in one (Baby) and
+loses narrowly in two (Clothing and Home, by 0.0005 and 0.0010). Software lifts the mean, but
+without it the means are still 0.0194 against 0.0125, and the medians are 0.0190 against 0.0115.
+99.996% of its beams are real items. The 5M model was level with popularity; the 100M model is
+1.7 times it, while searching all 17 categories' items at once against a per-category baseline.
+
+### Zero-shot
+
+Test Recall@10 on every test user of the 2014 benchmarks:
+
+| | unconstrained | constrained | 5M constrained | most popular (benchmark's own counts) |
+|---|---:|---:|---:|---:|
+| Beauty | 0.0000 | 0.0024 | 0.0028 | 0.0112 |
+| Sports | 0.0000 | 0.0027 | 0.0017 | 0.0090 |
+| Toys | 0.0000 | 0.0031 | 0.0033 | 0.0089 |
+
+**Question 2: no.** Unconstrained, under 0.6% of generated IDs are benchmark items, as at 5M.
+Constrained, the scores barely move from 5M and stay at a fifth to a third of popularity. The
+5M write-up's reading holds: benchmark items sit in code prefixes the pretraining catalog barely
+uses, and a larger model does not change that.
+
+### Fine-tuning against training from scratch
+
+Test on every user, unconstrained, one seed each:
+
+| benchmark | start | Recall@5 | Recall@10 | NDCG@10 | best validation step |
+|---|---|---:|---:|---:|---:|
+| Beauty | pretrained | 0.0418 | 0.0604 | 0.0351 | 5k |
+| Beauty | random | 0.0316 | 0.0466 | 0.0265 | 5k |
+| Toys | pretrained | 0.0361 | 0.0513 | 0.0307 | 5k |
+| Toys | random | 0.0232 | 0.0339 | 0.0202 | 35k |
+| Sports | pretrained | 0.0244 | 0.0371 | 0.0203 | 5k |
+| Sports | random | 0.0194 | 0.0291 | 0.0157 | 5k |
+
+**Question 3: yes, and by far more than at 5M.** Recall@10 rises by +0.0138 (+29.6%) on Beauty,
++0.0174 (+51.1%) on Toys and +0.0080 (+27.6%) on Sports, against +4 to +10% at 5M. Treating the
+two runs as independent samples of users, the gaps are 6.5, 8.5 and 6.0 standard errors of the
+difference. Each arm is still one seed, but seed-to-seed variation would have to be several times
+what the 5M runs showed to close gaps this size.
+
+Two things temper the size of the gain:
+
+- **The 104M control is weak.** Trained from scratch it scores below the 5M control on Beauty
+  (0.0466 against 0.0529) and Toys (0.0339 against 0.0403), and above it only on Sports (0.0291
+  against 0.0263). Five of the six runs peaked at the first validation check (step 5,000) and
+  declined after: a 104M model overfits these small benchmarks fast, so the true peak may come
+  before step 5,000 and both arms may be under-tuned. Against the best from-scratch model of
+  either size, the pretrained 100M model is still ahead by 14.0% on Beauty, 27.4% on Toys and
+  27.6% on Sports.
+- **Validation was coarse.** With checks every 5,000 steps on 2,000 users, the two Sports runs
+  share a best validation score (0.0430 at 5k) while their test scores differ clearly.
+
+The pretrained 100M model is the best this repo has produced on all three benchmarks: the
+previous best Recall@10 were 0.0564 on Beauty (the 5M pretrained decoder), and 0.0482 on Toys and
+0.0321 on Sports (the Phase 2 T5 on per-dataset IDs, `results/baselines/tiger-*.json`). The TIGER
+paper reports 0.0648, 0.0712 and 0.0400; Sports is now within 0.003 of it, Toys is furthest off.
+
+### What this says
+
+- Scale was the missing piece in domain: 104M parameters turn a model level with popularity into
+  one 1.7 times it, and it was still improving when it stopped. A longer run would likely gain
+  more.
+- Pretraining transfers through fine-tuning, not zero-shot. Starting from the pretrained model
+  gives a large, consistent gain on every benchmark; scoring benchmark items without fine-tuning
+  does not work with these IDs.
+- The fine-tuning recipe needs work at this size: earlier and more frequent validation (or a
+  lower learning rate or more dropout) would show whether the from-scratch control, and the
+  pretrained run, can do better than their step-5,000 checkpoints. Seeds would put an error bar
+  on the gain.
