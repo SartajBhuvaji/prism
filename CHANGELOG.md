@@ -5,6 +5,27 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Runbook and configs for the 100M fine-tuning sweep and the release pretrain
+  (`docs/experiments/finetune-and-release.md`): 36 fine-tuning runs crossing learning rate and
+  dropout for the pretrained and the from-scratch start, checked every 1,000 steps
+  (`configs/finetune/`, written by `tools/make_finetune_sweep.py`); one recipe per start picked on
+  validation, then three seeds each (`tools/pick_finetune_recipe.py`); and the generator to
+  publish, pretrained on all 21 product categories with 5-core data
+  (`configs/pretrain/decoder-100m-release.yaml`).
+- `tools/build_pretrain_data.py --set release` builds every product category with 5-core data
+  (`RELEASE_CATEGORIES`).
+- `tools/train_tiger.py --seed N` reruns a config with another seed as `<name>-seed<N>`, and a
+  config's `results_dir` keeps a sweep's results apart.
+- `tools/run_finetune_queue.sh` runs fine-tuning jobs a few at a time, fewer while pretraining
+  runs, skipping finished ones.
+
+### Changed
+
+- `tools/pretrain.py` skips the zero-shot test when the data includes a benchmark's domain.
+- A fine-tuned checkpoint's `prism_config.yaml` is the config as run, with overrides applied.
+
 ## [0.23.1] - 2026-12-05
 
 ### Added
