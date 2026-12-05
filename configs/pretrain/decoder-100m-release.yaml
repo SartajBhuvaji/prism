@@ -1,0 +1,46 @@
+# The generator to publish: decoder-100m's model and recipe on every product category with
+# 5-core data (21, the benchmarks' domains included; data built with
+# tools/build_pretrain_data.py --set release). decoder-100m was still improving at its 150,000-step
+# budget, so this one may run twice as long, with patience 8. It has seen the benchmarks' domains,
+# so tools/pretrain.py skips the zero-shot test; the in-domain test covers all 21 categories.
+name: decoder-100m-release
+data: release
+seed: 0
+max_history: 20
+length_buckets: 64
+# Set to true only if training still runs out of GPU memory; record it in the report if so.
+gradient_checkpointing: false
+model:
+  arch: qwen3
+  hidden_size: 768
+  intermediate_size: 2048
+  num_layers: 16
+  num_heads: 12
+  num_kv_heads: 4
+  head_dim: 64
+  attention_dropout: 0.0
+  dropout: 0.0
+  user_buckets: 2000
+train:
+  batch_size: 1024
+  # Two micro-batches of 512 per step: a batch of 1,024 full-length rows needs about 84 GB of
+  # activations (measured on the CPU), more than an H100 has; 512 needs about 42 GB.
+  accumulate: 2
+  lr: 0.0003
+  weight_decay: 0.01
+  warmup_steps: 4000
+  max_steps: 300000
+  eval_every: 5000
+  eval_users: 5000
+  patience: 8
+  eval_beams: 20
+  log_every: 500
+  amp: true
+  # bfloat16 needs no loss scaling; compile fuses small kernels. If torch.compile fails on the
+  # machine, set compile: false and note it in the report.
+  amp_dtype: bfloat16
+  compile: true
+eval:
+  beams: 20
+  ks: [5, 10]
+  users_per_category: 2000

@@ -1,9 +1,11 @@
 """Build the cross-category pretraining data from the Amazon 2023 5-core files.
 
     python tools/build_pretrain_data.py --download --workers 8
+    python tools/build_pretrain_data.py --set release --download --workers 8
 
 Downloads the leave-last-out files of the pretraining categories (every product category with
-5-core data except those covering the 2014 benchmarks) into data/raw/amazon2023/, and writes the
+5-core data except those covering the 2014 benchmarks; with --set release, every product category
+with 5-core data, named release by default) into data/raw/amazon2023/, and writes the
 dataset to data/processed/amazon2023-5core/<name>/ (see prism.data.amazon2023_5core). Needs the
 v0.2 codes of every 2023 product in data/processed/amazon2023-full-codes/codes/, from the
 experiment artefacts repo. Memory grows with --workers: the largest category, Clothing, takes
@@ -23,7 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--name", default="pretrain")
+    parser.add_argument("--set", choices=("pretrain", "release"), default="pretrain")
+    parser.add_argument("--name", help="output folder name; defaults to the --set value")
     parser.add_argument(
         "--categories",
         help="comma-separated categories instead of the pretraining set, for tests",
@@ -39,13 +42,13 @@ def main() -> int:
     args = parser.parse_args()
     sys.stdout.reconfigure(line_buffering=True)  # type: ignore[union-attr]
 
-    categories = (
-        args.categories.split(",") if args.categories else list(fivecore.PRETRAIN_CATEGORIES)
-    )
+    sets = {"pretrain": fivecore.PRETRAIN_CATEGORIES, "release": fivecore.RELEASE_CATEGORIES}
+    categories = args.categories.split(",") if args.categories else list(sets[args.set])
+    name = args.name or args.set
     if args.download:
         fivecore.download(categories, args.raw)
     stats = fivecore.build(
-        categories, args.raw, args.codes, args.out / args.name, args.user_buckets, args.workers
+        categories, args.raw, args.codes, args.out / name, args.user_buckets, args.workers
     )
     print(
         f"collision rate {stats['collision_rate']}, largest group "
