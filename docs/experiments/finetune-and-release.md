@@ -101,7 +101,7 @@ cp -r ~/inputs/2026-12-04-pretrain-100m-outputs/models/pretrain/decoder-100m mod
 pytest -q
 
 # 3. Download the 5-core files and build the release data, one worker per category (up to 21).
-#    The last line must report largest group 335.
+#    The last line must read "collision rate 0.2741, largest group 335, ...".
 mkdir -p runs
 python tools/build_pretrain_data.py --set release --download \
   --workers $(( $(nproc) < 21 ? $(nproc) : 21 )) | tee runs/build.log
@@ -176,7 +176,9 @@ finish (finished runs are skipped); that costs time, not correctness. Fine-tunin
 
 ## Sanity checks
 
-- `runs/build.log` reports 21 categories' worth of data and largest group 335.
+- `runs/build.log` reports collision rate 0.2741 and largest group 335, and
+  `data/processed/amazon2023-5core/release/stats.json` 3,888,823 items (measured locally from
+  the same files and codes).
 - The pretraining log's first line reports 104,194,304 parameters and vocab 4562, and it prints
   `no zero-shot test: pretrained on All_Beauty, Beauty_and_Personal_Care, Sports_and_Outdoors,
   Toys_and_Games`.
