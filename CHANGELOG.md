@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-05
+
 ### Added
 
 - `tools/check_prefix_overlap.py`: the share of each 2014 benchmark's items whose first k codes

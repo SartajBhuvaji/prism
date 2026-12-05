@@ -1,6 +1,6 @@
 [project]
 name = "prism"
-version = "0.23.0"
+version = "0.23.1"
 description = "Generative ad retrieval with semantic IDs: tokenizer, generator, serving and benchmark"
 readme = "README.md"
 license = { text = "MIT" }
