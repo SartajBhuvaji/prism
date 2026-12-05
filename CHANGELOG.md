@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-05
+
 ### Added
 
 - `prism finetune`: fine-tune a pretrained generator on a CSV or Parquet log of user, item and
