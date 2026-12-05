@@ -1,0 +1,4 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+read 17 categories in 45s
+wrote ~/prism/data/processed/amazon2023-5core/pretrain: 3,362,571 items, 12,073,759 sequences, 111,173,891 ratings in 62s
+collision rate 0.2804, largest group 335, 74,952,614 training examples
