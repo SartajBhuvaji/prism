@@ -11,6 +11,9 @@ from typing import Annotated, Any
 
 import typer
 
+# Only the recipe's defaults; the module imports torch only when a run starts.
+from prism.train.finetune import FinetuneConfig as FinetuneDefaults
+
 app = typer.Typer(help="Generative ad retrieval with semantic IDs.", no_args_is_help=True)
 
 
@@ -60,9 +63,67 @@ def tokenize(
 
 
 @app.command()
-def finetune() -> None:
+def finetune(
+    logs: Annotated[
+        Path,
+        typer.Argument(
+            help="CSV or Parquet of interactions with columns user_id, item_id and timestamp "
+            "(numbers, or ISO 8601 text), and optionally event_type."
+        ),
+    ],
+    semantic_ids: Annotated[
+        Path, typer.Option(help="The catalog's semantic IDs, as written by prism tokenize.")
+    ],
+    model: Annotated[
+        str, typer.Option(help="Pretrained checkpoint: a local folder or a Hugging Face repo ID.")
+    ],
+    out: Annotated[Path, typer.Option(help="Folder for the fine-tuned model.")] = Path(
+        "prism-finetuned"
+    ),
+    event_type: Annotated[
+        str | None, typer.Option(help="Keep only interactions with this event_type.")
+    ] = None,
+    revision: Annotated[
+        str | None, typer.Option(help="Hub revision of the pretrained model.")
+    ] = None,
+    lr: Annotated[float, typer.Option(help="Peak learning rate.")] = FinetuneDefaults.lr,
+    dropout: Annotated[float, typer.Option()] = FinetuneDefaults.dropout,
+    batch_size: Annotated[int, typer.Option()] = FinetuneDefaults.batch_size,
+    max_steps: Annotated[int, typer.Option()] = FinetuneDefaults.max_steps,
+    eval_every: Annotated[
+        int, typer.Option(help="Steps between validation checks.")
+    ] = FinetuneDefaults.eval_every,
+    patience: Annotated[
+        int, typer.Option(help="Checks without improvement before stopping.")
+    ] = FinetuneDefaults.patience,
+    test_users: Annotated[
+        int, typer.Option(help="Users in the final validation and test (0 for all).")
+    ] = FinetuneDefaults.test_users,
+    seed: Annotated[int, typer.Option()] = FinetuneDefaults.seed,
+    compile: Annotated[
+        bool, typer.Option(help="torch.compile the training step (faster on a GPU).")
+    ] = FinetuneDefaults.compile,
+) -> None:
     """Fine-tune the pretrained generator on interaction logs."""
-    _not_ready("finetune", 6)
+    from prism.train.finetune import FinetuneConfig
+    from prism.train.finetune import finetune as run
+
+    config = FinetuneConfig(
+        lr=lr,
+        dropout=dropout,
+        batch_size=batch_size,
+        max_steps=max_steps,
+        eval_every=eval_every,
+        patience=patience,
+        test_users=test_users,
+        seed=seed,
+        compile=compile,
+    )
+    try:
+        run(logs, semantic_ids, model, out, config, event_type, revision, log=typer.echo)
+    except ValueError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from e
 
 
 @app.command()
