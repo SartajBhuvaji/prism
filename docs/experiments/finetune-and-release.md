@@ -49,15 +49,24 @@ sweep beside the release pretrain:
 - Pretraining needs about 58 GB with the whole batch of 1,024 in one pass (`--accumulate 1`, on a
   GPU with 120 GB or more) and about 45 GB with two micro-batches of 512 (80 GB GPUs).
 - A fine-tuning run needs about 28 GB.
-- `tools/run_finetune_queue.sh` runs jobs from a list, skipping any whose results exist. On a GPU
-  with 120 GB or more it runs 2 jobs at a time while pretraining runs and 4 once it has finished;
-  on an 80 GB GPU, 1 and 2.
+- `tools/run_finetune_queue.sh` runs jobs from a list, skipping any whose results exist, and
+  starts them two minutes apart so they don't all compile at once; later runs then reuse the
+  kernels the first ones compiled. Step 4 sizes the number of jobs from the GPU's memory, leaving
+  about 10 GB free: 1 beside pretraining and 2 after it on an 80 GB GPU, 2 and 4 on an H200, 4
+  and 8 on a B300. Beside pretraining it runs at most 4, because pretraining is the longest job
+  and every job beside it slows it down.
 - CUDA MPS, where the machine has it, lets the processes' kernels run at the same time.
+- `tools/check_gpu.py` (step 2) compiles the 100M model and runs a few training steps before
+  anything long starts, so a torch build without kernels for the GPU, a missing C compiler or a
+  compile failure shows up in a minute, with the real error.
 
 On the 100M run's H200 a fine-tuning run beside pretraining did about 15 steps/s, and validation
-on 2,000 users took about 18 s. A sweep run should take 20-60 minutes, depending on how long it
-keeps improving. Expect the sweep and the seeds to finish within the release pretrain, which at
-the 100M run's 6.9 steps/s would take about 12 hours for 300,000 steps.
+on 2,000 users took about 18 s. A sweep run should take 20-60 minutes there, depending on how long
+it keeps improving. Expect the sweep and the seeds to finish within the release pretrain, which at
+the 100M run's 6.9 steps/s would take about 12 hours for 300,000 steps on an H200. A B300 should
+be faster, but by less than its peak compute suggests: a model this small is limited by kernel
+launches and memory traffic more than by matrix throughput. Its first log lines give the real
+rate.
 
 ## Inputs
 
@@ -75,10 +84,17 @@ The 5-core rating files come from the public release; step 3 downloads them.
 ## Steps
 
 ```bash
-# 0. Environment: Python 3.11-3.13 in a fresh venv and a CUDA build of torch for the machine's
-#    driver (the 100M run used torch 2.14.1+cu126 and transformers 5.26.0), then, from the clone,
-#    on this branch:
-pip install -e ".[dev,hub,embed]"
+# 0. Environment: Python 3.11-3.13 in a fresh venv, a C compiler and the Python headers (for
+#    torch.compile), and the torch and transformers versions of the 100M run. Blackwell GPUs
+#    (B200, B300; compute capability 10 and up) need torch's CUDA 13.0 build, which needs driver
+#    580 or newer; older GPUs use the CUDA 12.6 build the 100M run used. From the clone, on this
+#    branch:
+command -v gcc >/dev/null || sudo apt-get install -y build-essential python3-dev
+cap=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -1)
+cuda=$([ "${cap%%.*}" -ge 10 ] && echo cu130 || echo cu126)
+echo "compute capability $cap: torch build $cuda"
+pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/$cuda
+pip install -e ".[dev,hub,embed]" transformers==5.26.0
 
 # 1. Fetch the inputs (HF_TOKEN must be able to write to the artifacts repo: step 8 uploads),
 #    put them in place and check them. The three sha256sum commands must print nothing.
@@ -97,8 +113,10 @@ sha256sum -c --quiet ~/inputs/2026-12-04-pretrain-100m-inputs/SHA256SUMS
 cp -r ~/inputs/2026-12-04-pretrain-100m-outputs/models/pretrain/decoder-100m models/pretrain/
 (cd models/pretrain/decoder-100m && sha256sum -c --quiet SHA256SUMS)
 
-# 2. Tests. All must pass.
+# 2. Tests, then the GPU check. All tests must pass, and the check must end with "GPU check
+#    passed". If it fails, stop and put its output in the report.
 pytest -q
+python tools/check_gpu.py
 
 # 3. Download the 5-core files and build the release data, one worker per category (up to 21).
 #    The last line must read "collision rate 0.2741, largest group 335, ...".
@@ -115,9 +133,14 @@ export PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 command -v nvidia-cuda-mps-control >/dev/null && nvidia-cuda-mps-control -d && echo "MPS started"
 nohup nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,power.draw,temperature.gpu \
   --format=csv -l 30 > runs/gpu_monitor.csv 2>&1 &
+# Job counts from the GPU's memory: pretraining about 58 GB (45 GB with --accumulate 2), each
+# fine-tune about 28 GB, 10 GB left free; at least 1 and at most 4 beside pretraining, at most 8
+# after it.
 total_mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
-big=$(( total_mib >= 120000 ))
-accumulate=$(( big ? 1 : 2 )); during=$(( big ? 2 : 1 )); after=$(( big ? 4 : 2 ))
+accumulate=$(( total_mib >= 120000 ? 1 : 2 ))
+during=$(( (total_mib - (accumulate == 1 ? 60000 : 47000) - 10000) / 28000 ))
+during=$(( during < 1 ? 1 : during > 4 ? 4 : during ))
+after=$(( (total_mib - 10000) / 28000 )); after=$(( after > 8 ? 8 : after ))
 echo "GPU memory ${total_mib} MiB: --accumulate ${accumulate}, ${during} fine-tunes beside" \
   "pretraining, ${after} after"
 nohup python tools/pretrain.py --config configs/pretrain/decoder-100m-release.yaml \
@@ -142,8 +165,11 @@ echo $! > runs/sweep.pid
 # 6. When the sweep queue log says "queue done" and results/finetune/ holds 36 ft-100m-*.json
 #    files: pick the recipes and run their seeds.
 ls results/finetune/ft-100m-*.json | wc -l    # must be 36
+# The same job counts as step 4 (pretraining may still be running).
 total_mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
-big=$(( total_mib >= 120000 )); during=$(( big ? 2 : 1 )); after=$(( big ? 4 : 2 ))
+during=$(( (total_mib - (total_mib >= 120000 ? 60000 : 47000) - 10000) / 28000 ))
+during=$(( during < 1 ? 1 : during > 4 ? 4 : during ))
+after=$(( (total_mib - 10000) / 28000 )); after=$(( after > 8 ? 8 : after ))
 python tools/pick_finetune_recipe.py --configs > runs/chosen.txt
 cat runs/chosen.txt                             # six configs: three per start
 awk '{print $1, 1; print $1, 2}' runs/chosen.txt > runs/seed_jobs.txt
@@ -203,7 +229,8 @@ finish (finished runs are skipped); that costs time, not correctness. Fine-tunin
 
 Nothing under `data/`, `models/` or `runs/`; the checkpoints go to the artifacts repo in step 8.
 
-`handoff/REPORT.md` gives: the GPU, driver, torch and transformers versions; wall times of the
+`handoff/REPORT.md` gives: the GPU, driver, torch and transformers versions, and the output of
+`tools/check_gpu.py`; the job counts step 4 chose; wall times of the
 build, the release pretrain (training and tests separately), the sweep, the seeds and the
 uploads; training speed and peak memory of pretraining and of a fine-tuning run; mean GPU
 utilization over the whole session and during pretraining (from `runs/gpu_monitor.csv`); whether
