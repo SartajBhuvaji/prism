@@ -137,3 +137,14 @@ def test_pick_finetune_recipe_weighs_benchmarks_equally() -> None:
     assert table is not None
     assert table["beauty"]["pretrained"]["mean"] == 0.05
     assert table["beauty"]["gain"] == round(0.05 / 0.03 - 1, 4)
+
+
+def test_check_gpu_fails_clearly_without_a_gpu(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    torch = pytest.importorskip("torch")
+    import check_gpu
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    assert check_gpu.main([]) == 1
+    assert "no CUDA GPU" in capsys.readouterr().err
