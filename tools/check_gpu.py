@@ -48,12 +48,22 @@ def main(argv: list[str] | None = None) -> int:
         f"CUDA {torch.version.cuda}, builds for {' '.join(torch.cuda.get_arch_list())}"
     )
     if arch not in torch.cuda.get_arch_list():
-        print(
-            f"this torch build has no kernels for {arch}: install the build for the GPU "
-            "(cu130 for Blackwell GPUs, see step 0 of the runbook)",
-            file=sys.stderr,
-        )
-        return 1
+        # The arch list can omit a GPU whose family's cubins still run on it: the B300
+        # reports sm_103 while the CUDA 13.0 build lists sm_100, and those kernels work.
+        # Probe with a real op and only fail when the kernels truly cannot execute.
+        try:
+            probe = torch.randn(256, 256, device="cuda", dtype=torch.bfloat16)
+            probe = probe @ probe
+            torch.cuda.synchronize()
+            del probe
+        except RuntimeError as exc:
+            print(
+                f"this torch build has no kernels for {arch}: install the build for the GPU "
+                f"(cu130 for Blackwell GPUs, see step 0 of the runbook): {exc}",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"note: {arch} is not in the arch list, but the build's kernels run on it")
     if not (shutil.which("cc") or shutil.which("gcc")):
         print(
             "no C compiler: torch.compile needs one (apt install build-essential)", file=sys.stderr
