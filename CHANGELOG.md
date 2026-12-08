@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-08
+
 ### Changed
 
 - The pretrained generator's Hub repo is renamed from `sartajbhuvaji/prism-gen-100m` to
