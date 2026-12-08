@@ -38,11 +38,12 @@ MIN_ITEMS = 3  # a training item, the validation target and the test target
 
 @dataclass(frozen=True)
 class FinetuneConfig:
-    """The fine-tuning recipe. The defaults are the 100M run's recipe with validation every
-    1,000 steps; they will be replaced by the recipe the 100M fine-tuning sweep picks."""
+    """The fine-tuning recipe. The learning rate and dropout are the ones the 100M fine-tuning
+    sweep picked on validation, the best for both the pretrained and the from-scratch start
+    (``results/finetune/recipe.json``)."""
 
-    lr: float = 3e-4
-    dropout: float = 0.1
+    lr: float = 1e-4
+    dropout: float = 0.2
     batch_size: int = 256
     warmup_steps: int = 1000
     weight_decay: float = 0.01
