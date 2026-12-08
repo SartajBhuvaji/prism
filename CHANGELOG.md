@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-08
+
 ### Added
 
 - Runbook and configs for the 100M fine-tuning sweep and the release pretrain
