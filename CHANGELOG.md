@@ -5,6 +5,12 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The pretrained generator's Hub repo is renamed from `sartajbhuvaji/prism-gen-100m` to
+  `sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m`, after the tokenizer's name and
+  the words people search for, and its card gains the ads, advertising and recommendation tags.
+
 ## [0.26.1] - 2026-12-08
 
 ## [0.26.0] - 2026-12-08

@@ -3,8 +3,14 @@
 datasets:
 - McAuley-Lab/Amazon-Reviews-2023
 tags:
+- prism
+- ads
+- advertising
+- ad-retrieval
 - generative-retrieval
+- semantic-id
 - semantic-ids
+- recommendation
 - sequential-recommendation
 - recommender-system
 - tiger

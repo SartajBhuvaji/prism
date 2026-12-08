@@ -12,7 +12,9 @@ RESULT = json.loads((ROOT / "results/pretrain/decoder-100m-release.json").read_t
 
 
 def test_card_is_filled_from_the_results() -> None:
-    card = gen.render_card("sartajbhuvaji/prism-gen-100m", "none", "0", RESULT)
+    card = gen.render_card(
+        "sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m", "none", "0", RESULT
+    )
     assert "{{" not in card
     assert "license:" not in card
     assert "educational use only" in card
@@ -26,7 +28,7 @@ def test_card_is_filled_from_the_results() -> None:
     snippet = re.search(r"```python\n(.*?)```", card, re.S)
     assert snippet is not None
     ast.parse(snippet.group(1))
-    assert "sartajbhuvaji/prism-gen-100m" in snippet.group(1)
+    assert "sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m" in snippet.group(1)
 
 
 def test_card_with_a_licence_declares_it() -> None:

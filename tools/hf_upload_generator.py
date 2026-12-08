@@ -2,7 +2,8 @@
 
     python tools/hf_upload_generator.py --checkpoint models/pretrain/decoder-100m-release \\
         --data data/processed/amazon2023-5core/release \\
-        --repo sartajbhuvaji/prism-gen-100m --out build/hf/prism-gen-100m
+        --repo sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m \\
+        --out build/hf/prism-ads-semantic-id-generative-retrieval-100m
 
 Without --upload this writes the release into --out (the checkpoint, the catalog's semantic IDs,
 item ASINs and categories, and README.md, the card filled in from results/pretrain/<name>.json
