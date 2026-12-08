@@ -251,8 +251,9 @@ unconstrained run's largest batch was an outlier.
 \caption{The pretrained generators (\cref{sec:setup-pretraining}). In domain: the mean over the
 categories of test Recall@10 with \PreEvalUsers{} users each, against each category's most popular
 items, and the number of categories where the model is above, level with or below that baseline.
-Zero-shot: every test user of each benchmark, decoding constrained to its catalog, against its
-most popular items.}
+The release model is pretrained on all \RelCategories{} categories, so its means cover more
+categories and it has no zero-shot test. Zero-shot: every test user of each benchmark, decoding
+constrained to its catalog; the benchmark's most popular items in brackets.}
 \label{tab:pretraining}
 \centering
 \small
@@ -262,12 +263,32 @@ most popular items.}
 \begin{table}[t]
 \caption{Test Recall@10 on each benchmark of the decoder fine-tuned from each pretrained model,
 and of the same model trained from scratch, with the change against scratch. Every user,
-unconstrained, one seed per run.}
+unconstrained. Inherited recipe: one seed per run. Tuned recipe: chosen on validation for each
+start, mean and standard deviation over three seeds.}
 \label{tab:finetune}
 \centering
 \small
 \resizebox{\columnwidth}{!}{\input{tables/finetune}}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/pretraining_curves}
+\caption{Recall@10 on \PreValidUsers{} validation sequences while pretraining the 100M model,
+checked every 5{,}000 steps; the dot marks each run's best check. The 100M model is pretrained on
+\PreCategories{} categories, the release model on all \RelCategories{}, and each is validated on
+sequences from its own categories, so the two curves are not on the same set.}
+\label{fig:pretraining-curves}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/finetune_curves}
+\caption{Recall@10 on 2{,}000 validation users while fine-tuning the 100M model, checked every
+1{,}000 steps, with the tuned recipe and the one inherited from the 5M model; the dot marks each
+run's best check, and each run stops eight checks after it. Seed 0.}
+\label{fig:finetune-curves}
+\end{figure*}
 
 \Cref{tab:pretraining,tab:finetune} ask three questions of the pretrained generators: does one
 model learn every catalog it is trained on, does it serve an unseen catalog without training,
@@ -284,7 +305,12 @@ means, but without it they are \PreLargeMeanOthers{} and \PrePopularMeanOthers. 
 of its beams are items. It used its whole budget of \PreLargeSteps{} steps (\PreLargeEpochs{}
 epochs, \PreLargeHours{} hours of training) without early stopping; its best validation check was
 its last, and training loss was still falling (\PreLargeLossEarly{} at step 10{,}000,
-\PreLargeLossLate{} at the end), so a longer run would likely do better.
+\PreLargeLossLate{} at the end; \cref{fig:pretraining-curves}). The release model, with twice the budget and four more
+categories, stopped on its own at step \RelSteps, its best at \RelBestStep. On the
+\RelShared{} categories both models cover it scores \RelSharedMean{} against \HeldSharedMean, so
+the longer run added little. Over all \RelCategories{} categories it scores \RelRatio{} times the
+baseline and is above it in \RelWins; the exception is \RelLost{}, with \RelLostUsers{} test
+users.
 
 \paragraph{Zero-shot, it does not.} Unconstrained, at most \ZeroShotValidityMax\% of the IDs
 either model writes are benchmark items, and recall is close to zero. The cause is the IDs: only
@@ -294,14 +320,22 @@ regions of the code space that pretraining never visits. Constrained to the benc
 every beam is an item, but recall stays at \ZeroShotShareMin--\ZeroShotShareMax\% of the
 popularity baseline at both sizes.
 
-\paragraph{As a starting point, it helps, and more with scale.} Fine-tuning from the pretrained
-model beats training from scratch on all three benchmarks at both sizes, by
-\FtSmallGainMin--\FtSmallGainMax\% Recall@10 at 5M and \FtLargeGainMin--\FtLargeGainMax\% at
-100M. At 100M the gaps are \FtZMin--\FtZMax{} standard errors of the difference, treating the two
-runs' users as independent; each arm is one seed. Part of the gain at 100M is a weak control:
-trained from scratch, the 100M model is below the 5M one on \FtWeakerCount{} of the three
-benchmarks, and \FtEarlyPeaks{} of the six 100M runs had their best validation score at the first
-check, after 5{,}000 steps, so a model this size overfits these benchmarks within the first check
-and both arms may peak earlier still. Against the better from-scratch model of the two sizes, the
-fine-tuned 100M model is still \FtBestScratchGainMin--\FtBestScratchGainMax\% ahead, and it is
-the best generator in this paper on every benchmark.
+\paragraph{As a starting point, it helps, and more with scale.} With the inherited recipe,
+fine-tuning from the pretrained model beats training from scratch on all three benchmarks at both
+sizes, by \FtSmallGainMin--\FtSmallGainMax\% Recall@10 at 5M and
+\FtInheritedGainMin--\FtInheritedGainMax\% at 100M (\FtZMin--\FtZMax{} standard errors of the
+difference, treating the two runs' users as independent). Part of the gain at 100M is a weak
+control: trained from scratch, the 100M model is below the 5M one on \FtWeakerCount{} of the
+three benchmarks, and \FtEarlyPeaks{} of the six 100M runs had their best validation score at the
+first check, after 5{,}000 steps. Checked every 1{,}000 steps, both starts peak within the first
+few thousand steps under that recipe and then decline (\cref{fig:finetune-curves}). Tuning the
+recipe fixes the control. The sweep picks
+learning rate \FtChosenLr{} with dropout \FtChosenDropout{} for both starts, and the chosen runs
+peak between steps \FtPeakMin{} and \FtPeakMax. It raises the control by
+\FtScratchLiftMin--\FtScratchLiftMax\% and the pretrained model by
+\FtPretrainedLiftMin--\FtPretrainedLiftMax\%, and the 100M control is no longer below the 5M
+one on any benchmark. Over three seeds, pretraining adds \FtLargeGainMin--\FtLargeGainMax\%,
+each gap \FtGapSdMin--\FtGapSdMax{} times the larger of the two seed standard deviations. That
+is less than with the inherited recipe, and it is the fair figure. The fine-tuned 100M model is
+the best generator in this paper on every benchmark, and on \FtAboveTiger{} it is above the TIGER
+paper's number.

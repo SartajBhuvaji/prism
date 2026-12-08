@@ -109,6 +109,24 @@ steps and early stopping of \cref{sec:setup-models}), at the pretraining learnin
 the same model from random weights with the same recipe as the control. Tests use every user,
 unconstrained, as in \cref{sec:setup-models}, with one seed per run.
 
+This inherited recipe suits the small model but not the large one
+(\cref{sec:results-pretraining}), so at 100M we also tune it. On each benchmark and from each
+start, we cross learning rates $3 \times 10^{-4}$, $10^{-4}$ and $3 \times 10^{-5}$ with dropout
+0.1 and 0.2 (\FtSweepRuns{} runs), validate every 1{,}000 steps on 2{,}000 users, and stop eight
+checks after the best. For each start we choose the recipe whose Recall@10 on every validation user, divided by
+that start's best on each benchmark, is highest on average over the benchmarks; test results play
+no part. The chosen recipe then runs with two more seeds (\FtSeedRuns{} runs), and we report test
+Recall@10 as mean and standard deviation over the three.
+
+The generator we release is the large model pretrained again on every product category with a
+5-core split, the benchmarks' four included: \RelCategories{} categories, \RelRatings{} million
+ratings in \RelSequences{} million sequences over \RelItems{} million items, of which
+\RelCollision\% share their four codes with another item (the largest group holds
+\RelLargestGroup), and \RelExamples{} million examples. It keeps the large model's recipe, with a
+budget of \RelBudget{} steps and stopping after eight checks without improvement. It has seen the
+benchmarks' domains, and the 2023 release holds many of the 2014 reviews, so we test it in domain
+only.
+
 \subsection{Benchmark}
 \label{sec:setup-benchmark}
 

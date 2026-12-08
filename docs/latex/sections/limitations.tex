@@ -1,7 +1,8 @@
 \section{Limitations}
 \label{sec:limitations}
 
-Each configuration so far is trained once, with one seed. Refitting and retraining one
+Most configurations are trained once, with one seed; only the 100M fine-tuning comparison has
+three. Refitting and retraining one
 configuration on different hardware moved test Recall@10 by \NoiseFloor\%, so smaller
 differences between runs are not conclusive. Our generator recipe stays below the numbers in the
 TIGER paper (\cref{sec:results-baseline}). Tokenizer v0.2 has seen the text of most benchmark
@@ -15,8 +16,8 @@ about revenue. We study retrieval only; ranking, auctions and pricing come after
 not modelled.
 
 The pretrained generator is a starting point, not a production model. It is pretrained on
-product reviews, it transfers to a new catalog only through fine-tuning, and its gains are
-measured with one seed per run and a fine-tuning recipe carried over from a model twenty times
-smaller, which lets the larger model overfit within the first validation check
-(\cref{sec:results-pretraining}). Its held-out catalogs come from the same release and
-tokenizer as its training data; catalogs from other sources are untested.
+product reviews, and it transfers to a new catalog only through fine-tuning. Its fine-tuning
+recipe is chosen from six settings, on three benchmarks from one source, with three seeds
+(\cref{sec:results-pretraining}). The released model has seen the benchmarks' domains, so it is
+tested in domain only. The held-out catalogs come from the same release and tokenizer as the
+training data; catalogs from other sources are untested.

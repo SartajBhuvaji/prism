@@ -45,6 +45,20 @@ THEMES = {
         "series": ("#338ced", "#e76624", "#00a888"),
     },
 }
+PRETRAIN = ROOT / "results/pretrain"
+FINETUNE = ROOT / "results/finetune"
+PRETRAIN_RUNS = {
+    "100M": "decoder-100m",
+    "100M release": "decoder-100m-release",
+}
+FINETUNE_BENCHMARKS = {"Beauty": "beauty", "Sports": "sports-120k", "Toys": "toys"}
+# (start, recipe) -> (label, colour, line style): colour is the start, line style the recipe.
+FINETUNE_SERIES = {
+    ("pre", "lr1e-4-d20"): ("Pretrained, tuned recipe", BLUE, "-"),
+    ("scratch", "lr1e-4-d20"): ("Scratch, tuned recipe", ORANGE, "-"),
+    ("pre", "lr3e-4-d10"): ("Pretrained, inherited recipe", BLUE, "--"),
+    ("scratch", "lr3e-4-d10"): ("Scratch, inherited recipe", ORANGE, "--"),
+}
 BENCH_MODELS = {"Beauty": "tiger-beauty", "Sports": "tiger-sports-120k", "Toys": "tiger-toys"}
 
 TOKENIZER_RUNS = {
@@ -116,6 +130,103 @@ def validation_curves() -> bool:
     fig.savefig(FIGURES / "validation_curves.pdf", bbox_inches="tight")
     plt.close(fig)
     print(f"wrote {FIGURES / 'validation_curves.pdf'}")
+    return True
+
+
+def _json(path: Path) -> dict[str, Any] | None:
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def pretraining_curves() -> bool:
+    """Validation Recall@10 over pretraining for the 100M generator and the release generator."""
+    import matplotlib.pyplot as plt
+
+    runs = {label: _json(PRETRAIN / f"{name}.json") for label, name in PRETRAIN_RUNS.items()}
+    if any(r is None for r in runs.values()):
+        print("skipping pretraining_curves: results missing")
+        return False
+    fig, ax = plt.subplots(figsize=(3.25, 2.0))
+    for (label, report), color in zip(runs.items(), (BLUE, ORANGE), strict=True):
+        assert report is not None
+        steps = [h["step"] / 1000 for h in report["history"]]
+        recall = [h["recall@10"] for h in report["history"]]
+        ax.plot(steps, recall, color=color, linewidth=1.5, label=label)
+        best = max(report["history"], key=lambda h: h["recall@10"])
+        ax.plot(
+            best["step"] / 1000,
+            best["recall@10"],
+            "o",
+            color=color,
+            markersize=4,
+            markeredgecolor="white",
+            markeredgewidth=0.8,
+        )
+        ax.annotate(
+            label,
+            (steps[-1], recall[-1]),
+            xytext=(4, 0),
+            textcoords="offset points",
+            va="center",
+            fontsize=7,
+            color=TEXT,
+        )
+    ax.set_xlabel("Training steps (thousands)")
+    ax.set_ylabel("Validation Recall@10")
+    ax.set_xlim(0, 240)
+    ax.set_ylim(bottom=0)
+    ax.legend(loc="lower right", fontsize=7)
+    fig.tight_layout()
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIGURES / "pretraining_curves.pdf", bbox_inches="tight")
+    plt.close(fig)
+    print(f"wrote {FIGURES / 'pretraining_curves.pdf'}")
+    return True
+
+
+def finetune_curves() -> bool:
+    """Validation Recall@10 over fine-tuning the 100M model, pretrained against from scratch,
+    with the tuned recipe and the one inherited from the 5M model (seed 0, checks every 1,000)."""
+    import matplotlib.pyplot as plt
+
+    runs = {
+        title: {
+            key: _json(FINETUNE / f"ft-100m-{bench}-{key[0]}-{key[1]}.json")
+            for key in FINETUNE_SERIES
+        }
+        for title, bench in FINETUNE_BENCHMARKS.items()
+    }
+    if any(r is None for series in runs.values() for r in series.values()):
+        print("skipping finetune_curves: results missing")
+        return False
+    fig, axes = plt.subplots(1, 3, figsize=(6.75, 1.9))
+    for ax, (title, series) in zip(axes, runs.items(), strict=True):
+        for key, report in series.items():
+            assert report is not None
+            label, color, style = FINETUNE_SERIES[key]
+            steps = [h["step"] / 1000 for h in report["history"]]
+            recall = [h["recall@10"] for h in report["history"]]
+            ax.plot(steps, recall, color=color, linestyle=style, linewidth=1.3, label=label)
+            best = max(report["history"], key=lambda h: h["recall@10"])
+            ax.plot(
+                best["step"] / 1000,
+                best["recall@10"],
+                "o",
+                color=color,
+                markersize=4,
+                markeredgecolor="white",
+                markeredgewidth=0.8,
+            )
+        ax.set_title(title, fontsize=8, color=TEXT)
+        ax.set_xlabel("Training steps (thousands)")
+        ax.set_ylim(bottom=0)
+    axes[0].set_ylabel("Validation Recall@10")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.1))
+    fig.tight_layout()
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIGURES / "finetune_curves.pdf", bbox_inches="tight")
+    plt.close(fig)
+    print(f"wrote {FIGURES / 'finetune_curves.pdf'}")
     return True
 
 
@@ -500,6 +611,8 @@ def engine_speed(theme: str = "light", out: Path | None = None) -> bool:
 def main() -> int:
     _style()
     validation_curves()
+    pretraining_curves()
+    finetune_curves()
     code_sunburst()
     if recall_throughput():
         for theme in ("light", "dark"):
