@@ -200,7 +200,7 @@ class Catalog:
             hi = int(np.searchsorted(self.sorted_keys, low + width, side="left"))
             items = self.order[lo:hi]
             counts = np.bincount(self.item_category[items], minlength=len(self.categories))
-            top = int(counts.argmax())
+            top = int(np.argmax(counts))
             steps.append(
                 Step(
                     level,
