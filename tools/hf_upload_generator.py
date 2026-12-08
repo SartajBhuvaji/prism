@@ -167,8 +167,8 @@ def stage(
         raise SystemExit("semantic IDs do not fit the vocabulary's levels and codebook")
 
     out.mkdir(parents=True, exist_ok=True)
-    for f in CHECKPOINT_FILES:
-        shutil.copyfile(checkpoint / f, out / f)
+    for name in CHECKPOINT_FILES:
+        shutil.copyfile(checkpoint / name, out / name)
     np.save(out / "semantic_ids.npy", sids)
     shutil.copyfile(data / "catalog_asins.txt.gz", out / "item_asins.txt.gz")
     np.save(out / "item_categories.npy", category)
