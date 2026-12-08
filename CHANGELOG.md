@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-08
+
 ### Added
 
 - `tools/hf_upload_generator.py` and `model_cards/generator.md`: stage the pretrained generator
