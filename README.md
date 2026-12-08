@@ -38,10 +38,13 @@ request in about 9 ms, against 33-39 ms under `generate`, at the same recall
 measurable cost (`results/bench/phase3-constrained.json`).
 
 Phase 6 has started. A 104M-parameter decoder pretrained on 111M purchases across 17 Amazon
-categories beats per-category best sellers in domain (mean Recall@10 0.0274 against 0.0159), and
-fine-tuned on Beauty, Toys and Sports it beats the same model trained from scratch by 28-51%
-Recall@10 (`results/pretrain/decoder-100m.json`, `docs/experiments/pretrain-100m.md`). The model
-to publish, pretrained on all 21 categories, is next.
+categories beats per-category best sellers in domain (mean Recall@10 0.0274 against 0.0159)
+(`results/pretrain/decoder-100m.json`, `docs/experiments/pretrain-100m.md`). Fine-tuned on Beauty,
+Toys and Sports, with each start given its best recipe and three seeds, it beats the same model
+trained from scratch by 14-28% test Recall@10 (`results/finetune/recipe.json`). The model to
+publish, pretrained on all 21 categories with 5-core data (125M ratings), scores mean in-domain
+Recall@10 0.0257 against 0.0135 for best sellers (`results/pretrain/decoder-100m-release.json`,
+`docs/experiments/finetune-and-release.md`); its model card is next.
 
 ## Fine-tune on your own logs
 
@@ -63,9 +66,9 @@ the one before it for validation, and users with fewer than three catalog items 
 Training keeps the checkpoint with the best validation Recall@10. `my-model/` holds the model,
 the catalog it serves (`items.txt`, `semantic_ids.npy`), the recipe (`prism_config.yaml`) and
 `metrics.json`, which reports validation and test recall next to recommending your most popular
-items, so you can see what fine-tuning bought. The recipe's defaults (`prism finetune --help`)
-are provisional until the 100M fine-tuning sweep (`docs/experiments/finetune-and-release.md`)
-picks them. The pretrained checkpoint is not public yet.
+items, so you can see what fine-tuning bought. The recipe's defaults (`prism finetune --help`:
+learning rate 1e-4, dropout 0.2) are the ones the 100M fine-tuning sweep picked on validation
+(`docs/experiments/finetune-and-release.md`). The pretrained checkpoint is not public yet.
 
 ## Baseline benchmark
 

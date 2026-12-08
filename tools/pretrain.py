@@ -37,6 +37,7 @@ from prism import env as env_module
 from prism.bench.metrics import ndcg_at_k, recall_at_k
 from prism.data import amazon
 from prism.data import amazon2023_5core as fivecore
+from prism.data.amazon2023 import BENCHMARK_DOMAINS
 from prism.decode.beam import Catalog
 from prism.models.decoder import build, save
 from prism.models.tiger import count_parameters
@@ -246,7 +247,12 @@ def test(
         "in_domain_most_popular": baseline,
         "in_domain_most_popular_mean": mean(baseline, metric_names),
     }
-    if no_zero_shot:
+    seen = [c for d in BENCHMARK_DOMAINS.values() for c in d if c in data.stats["categories"]]
+    if no_zero_shot or seen:
+        # A model pretrained on a benchmark's domain is not zero-shot on it, and the 2023 release
+        # holds many of the 2014 benchmarks' reviews, so the test would leak.
+        if seen and not no_zero_shot:
+            print(f"no zero-shot test: pretrained on {', '.join(seen)}")
         return out
     zero_shot: dict[str, Any] = {}
     for bench in BENCHMARKS:

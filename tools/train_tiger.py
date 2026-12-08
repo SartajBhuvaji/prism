@@ -10,6 +10,9 @@ models/tiger/<name>/ (models/decoder/<name>/ for the decoder) and writes results
 and test metrics on all users with the best checkpoint, both unconstrained (TIGER's setup, invalid
 IDs dropped) and constrained to real items.
 
+``--seed N`` reruns a config with another seed, as <name>-seed<N>. A config may set
+``results_dir`` (default results/baselines) to keep a sweep's results apart.
+
 With ``init: models/pretrain/<name>`` the model starts from a pretrained checkpoint
 (tools/pretrain.py) instead of random weights. The model section must then give the checkpoint's
 shape, and ``levels`` and ``codebook_size`` so the vocabulary matches it.
@@ -59,9 +62,12 @@ def main() -> int:
     parser.add_argument(
         "--eval-users", type=int, help="evaluate on this many users only, for smoke tests"
     )
+    parser.add_argument("--seed", type=int, help="override seed; the run is named <name>-seed<N>")
     args = parser.parse_args()
     sys.stdout.reconfigure(line_buffering=True)  # type: ignore[union-attr]
     cfg = yaml.safe_load(args.config.read_text())
+    if args.seed is not None:
+        cfg = {**cfg, "seed": args.seed, "name": f"{cfg['name']}-seed{args.seed}"}
 
     data_dir = ROOT / "data/processed/amazon2014" / cfg["dataset"]
     sequences = amazon.load_sequences(data_dir)
@@ -122,7 +128,8 @@ def main() -> int:
     family = "decoder" if model_cfg.get("arch") == "qwen3" else "tiger"
     out_dir = ROOT / "models" / family / cfg["name"]
     save(model, out_dir)
-    (out_dir / "prism_config.yaml").write_text(args.config.read_text())
+    # The config as run, with any seed override applied.
+    (out_dir / "prism_config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     # The IDs the model was trained on: rebuilding them on another GPU can move a few items.
     np.save(out_dir / "semantic_ids.npy", sids)
 
@@ -132,6 +139,7 @@ def main() -> int:
         "config": cfg,
         "max_steps_override": args.max_steps,
         "eval_users_override": args.eval_users,
+        "seed_override": args.seed,
         "parameters": count_parameters(model),
         "vocab_size": vocab.size,
         "train_examples": len(train_examples),
@@ -145,7 +153,7 @@ def main() -> int:
             k: round(final["test_unconstrained"][k] - v, 4) for k, v in paper.items()
         },
     }
-    path = ROOT / "results/baselines" / f"{cfg['name']}.json"
+    path = ROOT / cfg.get("results_dir", "results/baselines") / f"{cfg['name']}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2) + "\n")
     print(f"wrote {path}")

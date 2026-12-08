@@ -43,7 +43,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from prism.data.amazon2023 import BROAD_CATEGORIES, REPO, REVISION
+from prism.data.amazon2023 import BROAD_CATEGORIES, PRODUCT_CATEGORIES, REPO, REVISION
 
 SPLITS = ("train", "valid", "test")
 TOKENIZER_LEVELS = 4
@@ -62,6 +62,9 @@ NO_5CORE = (
 # Pretraining categories: every product category with 5-core data except those covering the 2014
 # Beauty, Sports and Toys benchmarks, which stay unseen for the zero-shot test.
 PRETRAIN_CATEGORIES = tuple(c for c in BROAD_CATEGORIES if c not in NO_5CORE)
+# Release categories: every product category with 5-core data, for the generator that is
+# published. It has seen the benchmarks' domains, so it is never tested zero-shot on them.
+RELEASE_CATEGORIES = tuple(c for c in PRODUCT_CATEGORIES if c not in NO_5CORE)
 
 
 def raw_path(raw_dir: Path, category: str, split: str) -> Path:

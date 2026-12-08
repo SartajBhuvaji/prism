@@ -165,3 +165,13 @@ def test_finetune_reports_bad_inputs(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, args)
     assert result.exit_code == 1
     assert "no user" in result.output
+
+
+def test_defaults_are_the_sweeps_choice() -> None:
+    path = Path(__file__).resolve().parent.parent / "results/finetune/recipe.json"
+    recipe = json.loads(path.read_text())["selection"]
+    for start in ("pretrained", "scratch"):
+        assert (recipe[start]["lr"], recipe[start]["dropout"]) == (
+            ft.FinetuneConfig.lr,
+            ft.FinetuneConfig.dropout,
+        )

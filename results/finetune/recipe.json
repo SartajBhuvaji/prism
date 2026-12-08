@@ -1,0 +1,243 @@
+{
+  "selection": {
+    "pretrained": {
+      "lr": 0.0001,
+      "dropout": 0.2,
+      "score": 1.0,
+      "runs": [
+        "ft-100m-beauty-pre-lr1e-4-d20",
+        "ft-100m-sports-120k-pre-lr1e-4-d20",
+        "ft-100m-toys-pre-lr1e-4-d20"
+      ],
+      "all": [
+        {
+          "lr": 0.0001,
+          "dropout": 0.2,
+          "score": 1.0,
+          "valid_recall@10": {
+            "beauty": 0.08867325493001833,
+            "sports": 0.0511545592449014,
+            "toys": 0.08087780754172677
+          }
+        },
+        {
+          "lr": 3e-05,
+          "dropout": 0.1,
+          "score": 0.9803,
+          "valid_recall@10": {
+            "beauty": 0.08764477037964495,
+            "sports": 0.048991516377324566,
+            "toys": 0.08046569132495364
+          }
+        },
+        {
+          "lr": 3e-05,
+          "dropout": 0.2,
+          "score": 0.9731,
+          "valid_recall@10": {
+            "beauty": 0.08572195143764254,
+            "sports": 0.05042418113377156,
+            "toys": 0.07819905213270142
+          }
+        },
+        {
+          "lr": 0.0001,
+          "dropout": 0.1,
+          "score": 0.9723,
+          "valid_recall@10": {
+            "beauty": 0.08706345302508608,
+            "sports": 0.049693803022641723,
+            "toys": 0.07794147949721822
+          }
+        },
+        {
+          "lr": 0.0003,
+          "dropout": 0.2,
+          "score": 0.9588,
+          "valid_recall@10": {
+            "beauty": 0.08523006752224657,
+            "sports": 0.048317321197820104,
+            "toys": 0.07850813929528128
+          }
+        },
+        {
+          "lr": 0.0003,
+          "dropout": 0.1,
+          "score": 0.9196,
+          "valid_recall@10": {
+            "beauty": 0.08388856593480302,
+            "sports": 0.04399123546266644,
+            "toys": 0.07706573253657531
+          }
+        }
+      ]
+    },
+    "scratch": {
+      "lr": 0.0001,
+      "dropout": 0.2,
+      "score": 0.9972,
+      "runs": [
+        "ft-100m-beauty-scratch-lr1e-4-d20",
+        "ft-100m-sports-120k-scratch-lr1e-4-d20",
+        "ft-100m-toys-scratch-lr1e-4-d20"
+      ],
+      "all": [
+        {
+          "lr": 0.0001,
+          "dropout": 0.2,
+          "score": 0.9972,
+          "valid_recall@10": {
+            "beauty": 0.07762822519339982,
+            "sports": 0.0410416315523344,
+            "toys": 0.06593859468370081
+          }
+        },
+        {
+          "lr": 0.0003,
+          "dropout": 0.2,
+          "score": 0.9858,
+          "valid_recall@10": {
+            "beauty": 0.0743191879443724,
+            "sports": 0.04112590594977246,
+            "toys": 0.06635071090047394
+          }
+        },
+        {
+          "lr": 0.0001,
+          "dropout": 0.1,
+          "score": 0.9583,
+          "valid_recall@10": {
+            "beauty": 0.07418503778562804,
+            "sports": 0.04090117422327097,
+            "toys": 0.06135380177209973
+          }
+        },
+        {
+          "lr": 0.0003,
+          "dropout": 0.1,
+          "score": 0.9531,
+          "valid_recall@10": {
+            "beauty": 0.0728435361981845,
+            "sports": 0.038710039889881455,
+            "toys": 0.06501133319596127
+          }
+        },
+        {
+          "lr": 3e-05,
+          "dropout": 0.2,
+          "score": 0.953,
+          "valid_recall@10": {
+            "beauty": 0.07575012297097884,
+            "sports": 0.038429125231754596,
+            "toys": 0.06295075211209561
+          }
+        },
+        {
+          "lr": 3e-05,
+          "dropout": 0.1,
+          "score": 0.9108,
+          "valid_recall@10": {
+            "beauty": 0.06975808254706435,
+            "sports": 0.0388224057531322,
+            "toys": 0.059035648052750876
+          }
+        }
+      ]
+    }
+  },
+  "test": {
+    "beauty": {
+      "pretrained": {
+        "runs": [
+          "ft-100m-beauty-pre-lr1e-4-d20",
+          "ft-100m-beauty-pre-lr1e-4-d20-seed1",
+          "ft-100m-beauty-pre-lr1e-4-d20-seed2"
+        ],
+        "test_recall@10": [
+          0.06600187810222242,
+          0.06609131154138533,
+          0.06573357778473371
+        ],
+        "mean": 0.0659,
+        "sd": 0.0002
+      },
+      "scratch": {
+        "runs": [
+          "ft-100m-beauty-scratch-lr1e-4-d20",
+          "ft-100m-beauty-scratch-lr1e-4-d20-seed1",
+          "ft-100m-beauty-scratch-lr1e-4-d20-seed2"
+        ],
+        "test_recall@10": [
+          0.059249653445423246,
+          0.05531458212225551,
+          0.05808701873630551
+        ],
+        "mean": 0.0576,
+        "sd": 0.002
+      },
+      "gain": 0.1441
+    },
+    "sports": {
+      "pretrained": {
+        "runs": [
+          "ft-100m-sports-120k-pre-lr1e-4-d20",
+          "ft-100m-sports-120k-pre-lr1e-4-d20-seed1",
+          "ft-100m-sports-120k-pre-lr1e-4-d20-seed2"
+        ],
+        "test_recall@10": [
+          0.03907522894544637,
+          0.040732625428394856,
+          0.03795157031293893
+        ],
+        "mean": 0.0393,
+        "sd": 0.0014
+      },
+      "scratch": {
+        "runs": [
+          "ft-100m-sports-120k-scratch-lr1e-4-d20",
+          "ft-100m-sports-120k-scratch-lr1e-4-d20-seed1",
+          "ft-100m-sports-120k-scratch-lr1e-4-d20-seed2"
+        ],
+        "test_recall@10": [
+          0.029664587898196527,
+          0.03202427102646216,
+          0.030029776953761446
+        ],
+        "mean": 0.0306,
+        "sd": 0.0013
+      },
+      "gain": 0.2843
+    },
+    "toys": {
+      "pretrained": {
+        "runs": [
+          "ft-100m-toys-pre-lr1e-4-d20",
+          "ft-100m-toys-pre-lr1e-4-d20-seed1",
+          "ft-100m-toys-pre-lr1e-4-d20-seed2"
+        ],
+        "test_recall@10": [
+          0.05939624974242737,
+          0.05888110447146095,
+          0.058056872037914695
+        ],
+        "mean": 0.0588,
+        "sd": 0.0007
+      },
+      "scratch": {
+        "runs": [
+          "ft-100m-toys-scratch-lr1e-4-d20",
+          "ft-100m-toys-scratch-lr1e-4-d20-seed1",
+          "ft-100m-toys-scratch-lr1e-4-d20-seed2"
+        ],
+        "test_recall@10": [
+          0.04847516999793942,
+          0.04569338553472079,
+          0.04389037708633835
+        ],
+        "mean": 0.046,
+        "sd": 0.0023
+      },
+      "gain": 0.2783
+    }
+  }
+}
