@@ -1,0 +1,6 @@
+configs/finetune/ft-100m-beauty-pre-lr1e-4-d20.yaml
+configs/finetune/ft-100m-sports-120k-pre-lr1e-4-d20.yaml
+configs/finetune/ft-100m-toys-pre-lr1e-4-d20.yaml
+configs/finetune/ft-100m-beauty-scratch-lr1e-4-d20.yaml
+configs/finetune/ft-100m-sports-120k-scratch-lr1e-4-d20.yaml
+configs/finetune/ft-100m-toys-scratch-lr1e-4-d20.yaml

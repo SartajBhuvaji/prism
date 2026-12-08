@@ -1,0 +1,86 @@
+ft-100m-beauty-scratch-lr3e-4-d10: 104,194,304 parameters, vocab 4562, device cuda
+131,413 training examples, 22,363 validation and test users
+step 200 loss 4.8438 (5.9 training steps/s, peak 16.69 GB)
+step 400 loss 2.7162 (6.6 training steps/s, peak 16.69 GB)
+step 600 loss 2.1922 (6.9 training steps/s, peak 16.69 GB)
+step 800 loss 1.8663 (7.0 training steps/s, peak 16.69 GB)
+step 1000 loss 1.6974 (7.2 training steps/s, peak 16.69 GB)
+[W1208 06:01:03.383563139 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 3473408, total: 287428640768).
+[W1208 06:01:06.282748451 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 3473408, total: 287428640768).
+[W1208 06:01:09.014564389 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 3473408, total: 287428640768).
+step 1000 loss 1.688 valid recall@10 0.0360 ndcg@10 0.0192 validity 0.997 (348s)
+step 1200 loss 1.5406 (7.3 training steps/s, peak 28.17 GB)
+step 1400 loss 1.4749 (7.4 training steps/s, peak 28.17 GB)
+step 1600 loss 1.4065 (7.5 training steps/s, peak 28.17 GB)
+step 1800 loss 1.3508 (7.5 training steps/s, peak 28.17 GB)
+step 2000 loss 1.3442 (7.6 training steps/s, peak 28.17 GB)
+[W1208 06:06:44.564835322 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 20250624, total: 287428640768).
+[W1208 06:06:47.344828441 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 22347776, total: 287428640768).
+[W1208 06:06:53.624502822 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 22347776, total: 287428640768).
+[W1208 06:06:55.363074318 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 22347776, total: 287428640768).
+step 2000 loss 1.3325 valid recall@10 0.0500 ndcg@10 0.0262 validity 1.000 (690s)
+step 2200 loss 1.2730 (7.6 training steps/s, peak 28.17 GB)
+step 2400 loss 1.2647 (7.6 training steps/s, peak 28.17 GB)
+step 2600 loss 1.2453 (7.7 training steps/s, peak 28.17 GB)
+step 2800 loss 1.1512 (7.7 training steps/s, peak 28.17 GB)
+step 3000 loss 1.1801 (7.7 training steps/s, peak 28.17 GB)
+step 3000 loss 1.22 valid recall@10 0.0715 ndcg@10 0.0408 validity 0.998 (1030s)
+step 3200 loss 1.0698 (7.7 training steps/s, peak 28.17 GB)
+step 3400 loss 1.0253 (7.7 training steps/s, peak 28.17 GB)
+step 3600 loss 1.0403 (7.8 training steps/s, peak 28.17 GB)
+step 3800 loss 0.8165 (7.8 training steps/s, peak 28.17 GB)
+step 4000 loss 0.8538 (7.8 training steps/s, peak 28.17 GB)
+[W1208 06:18:06.802754549 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 20250624, total: 287428640768).
+[W1208 06:18:08.499861350 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 22347776, total: 287428640768).
+[W1208 06:18:14.744324160 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 22347776, total: 287428640768).
+[W1208 06:18:16.501407014 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 22347776, total: 287428640768).
+[W1208 06:18:19.192238965 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 22347776, total: 287428640768).
+step 4000 loss 0.9013 valid recall@10 0.0680 ndcg@10 0.0386 validity 0.999 (1371s)
+step 4200 loss 0.7404 (7.8 training steps/s, peak 28.17 GB)
+step 4400 loss 0.6329 (7.8 training steps/s, peak 28.17 GB)
+step 4600 loss 0.6658 (7.8 training steps/s, peak 28.17 GB)
+step 4800 loss 0.4457 (7.8 training steps/s, peak 28.17 GB)
+step 5000 loss 0.4656 (7.8 training steps/s, peak 28.17 GB)
+[W1208 06:23:49.089862070 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 22347776, total: 287428640768).
+step 5000 loss 0.4846 valid recall@10 0.0595 ndcg@10 0.0333 validity 0.997 (1711s)
+step 5200 loss 0.4181 (7.8 training steps/s, peak 28.17 GB)
+step 5400 loss 0.3085 (7.8 training steps/s, peak 28.17 GB)
+step 5600 loss 0.3408 (7.8 training steps/s, peak 28.17 GB)
+step 5800 loss 0.2364 (7.8 training steps/s, peak 28.17 GB)
+step 6000 loss 0.2328 (7.8 training steps/s, peak 28.17 GB)
+step 6000 loss 0.2274 valid recall@10 0.0550 ndcg@10 0.0316 validity 0.992 (2075s)
+step 6200 loss 0.2321 (7.7 training steps/s, peak 28.17 GB)
+step 6400 loss 0.1621 (7.7 training steps/s, peak 28.17 GB)
+step 6600 loss 0.1891 (7.6 training steps/s, peak 28.17 GB)
+step 6800 loss 0.1467 (7.6 training steps/s, peak 28.17 GB)
+step 7000 loss 0.1388 (7.6 training steps/s, peak 28.17 GB)
+step 7000 loss 0.1489 valid recall@10 0.0570 ndcg@10 0.0340 validity 0.988 (2477s)
+step 7200 loss 0.1485 (7.6 training steps/s, peak 28.17 GB)
+step 7400 loss 0.1036 (7.6 training steps/s, peak 28.17 GB)
+step 7600 loss 0.1221 (7.6 training steps/s, peak 28.17 GB)
+step 7800 loss 0.1065 (7.7 training steps/s, peak 28.17 GB)
+step 8000 loss 0.0968 (7.7 training steps/s, peak 28.17 GB)
+step 8000 loss 0.0958 valid recall@10 0.0550 ndcg@10 0.0328 validity 0.983 (2817s)
+step 8200 loss 0.1094 (7.7 training steps/s, peak 28.17 GB)
+step 8400 loss 0.0781 (7.7 training steps/s, peak 28.17 GB)
+step 8600 loss 0.0895 (7.7 training steps/s, peak 28.17 GB)
+step 8800 loss 0.0831 (7.7 training steps/s, peak 28.17 GB)
+step 9000 loss 0.0740 (7.7 training steps/s, peak 28.17 GB)
+step 9000 loss 0.09 valid recall@10 0.0540 ndcg@10 0.0330 validity 0.983 (3158s)
+step 9200 loss 0.0826 (7.7 training steps/s, peak 28.17 GB)
+step 9400 loss 0.0647 (7.7 training steps/s, peak 28.17 GB)
+step 9600 loss 0.0707 (7.7 training steps/s, peak 28.17 GB)
+step 9800 loss 0.0707 (7.7 training steps/s, peak 28.17 GB)
+step 10000 loss 0.0577 (7.7 training steps/s, peak 28.17 GB)
+step 10000 loss 0.0618 valid recall@10 0.0505 ndcg@10 0.0306 validity 0.979 (3499s)
+step 10200 loss 0.0660 (7.7 training steps/s, peak 28.17 GB)
+step 10400 loss 0.0565 (7.7 training steps/s, peak 28.17 GB)
+step 10600 loss 0.0573 (7.7 training steps/s, peak 28.17 GB)
+step 10800 loss 0.0589 (7.7 training steps/s, peak 28.17 GB)
+step 11000 loss 0.0481 (7.7 training steps/s, peak 28.17 GB)
+step 11000 loss 0.0595 valid recall@10 0.0560 ndcg@10 0.0342 validity 0.979 (3894s)
+stopping: no improvement in 8 evaluations
+valid_unconstrained: recall@5 0.0507 recall@10 0.0728 ndcg@10 0.0430 validity 0.999
+test_unconstrained: recall@5 0.0387 recall@10 0.0565 ndcg@10 0.0323 validity 0.999
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  1.86it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  1.86it/s]
+wrote ~/prism/results/finetune/ft-100m-beauty-scratch-lr3e-4-d10.json

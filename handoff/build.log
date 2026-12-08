@@ -1,0 +1,3 @@
+read 21 categories in 47s
+wrote ~/prism/data/processed/amazon2023-5core/release: 3,888,823 items, 13,645,568 sequences, 125,134,097 ratings in 67s
+collision rate 0.2741, largest group 335, 84,197,393 training examples
