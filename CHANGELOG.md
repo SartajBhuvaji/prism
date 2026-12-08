@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-08
+
 ### Changed
 
 - Paper: the fine-tuning sweep and the release generator. The fine-tuning table adds the tuned
