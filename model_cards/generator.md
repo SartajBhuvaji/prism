@@ -59,7 +59,8 @@ item. This model applies that to many catalogs at once, as a language model is p
 broad text before it is fine-tuned on a task.
 
 - **Model:** a decoder-only transformer in the Qwen3 architecture
-  ([Yang et al., 2025](https://arxiv.org/abs/2505.09388)), loaded with Hugging Face
+  ([Yang et al., 2025](https://arxiv.org/abs/2505.09388);
+  [code](https://github.com/QwenLM/Qwen3)), loaded with Hugging Face
   `AutoModelForCausalLM` and trained from random weights: 16 layers of width 768, 12 query heads
   and 4 key-value heads of width 64, feed-forward width 2,048. {{parameters}} parameters, stored in
   float32, vocabulary of {{vocab_size}} tokens. Nothing of the Qwen3 language models is used.
@@ -88,8 +89,13 @@ Item text, reviews and user IDs are not included.
 
 ## Use
 
-Needs `torch`, `transformers`, `huggingface_hub` and `numpy`. This recommends the next items for
-a short purchase history given as ASINs.
+Needs `torch`, `transformers`, `huggingface_hub` and `numpy`:
+
+```bash
+pip install torch transformers huggingface_hub numpy
+```
+
+This recommends the next items for a short purchase history given as ASINs.
 
 ```python
 import gzip
@@ -149,6 +155,36 @@ for seq in out[:, len(ids) :].tolist():  # best first
 Beam search here is not constrained to real items, so a beam can end on codes no item has; drop
 those, as above. In testing, {{validity_pct}}% of beams were items.
 
+**Only one category.** To keep to one category, as an ad slot often does, search wider and keep
+the items in it. This continues the example above. It works for categories the history already
+points to: beams rarely leave them, and for this all-Video-Games history, 100 beams held no
+Electronics items.
+
+```python
+categories = open(f"{path}/categories.txt").read().split()
+item_category = np.load(f"{path}/item_categories.npy")
+wanted = categories.index("Video_Games")
+
+with torch.no_grad():
+    out = model.generate(
+        torch.tensor([ids]),
+        attention_mask=torch.ones(1, len(ids), dtype=torch.long),
+        num_beams=100,
+        num_return_sequences=100,
+        max_new_tokens=LEVELS + 1,
+        do_sample=False,
+        pad_token_id=0,
+        eos_token_id=1,
+    )
+picked = []
+for seq in out[:, len(ids) :].tolist():  # best first
+    codes = np.array([t - CODE - level * SIZE for level, t in enumerate(seq[:LEVELS])])
+    j = np.searchsorted(keys[order], key(codes))
+    if j < len(order) and keys[order[j]] == key(codes) and item_category[order[j]] == wanted:
+        picked.append(asins[order[j]])
+print(picked[:10])
+```
+
 **Fine-tuning on your catalog.** Give your items their four codes with the Prism tokenizer, add
 the fifth code that numbers items sharing all four, then fine-tune on your users' sequences in
 the same format. The recipe that worked best in our sweep:
@@ -182,9 +218,12 @@ model has seen those categories and would leak into the test. On the Amazon 2014
 TIGER uses, test Recall@10 on every user, mean and standard deviation over three seeds, each
 start with the recipe chosen on validation. From `{{recipe_file}}`.
 
-| Benchmark | Fine-tuned from pretrained | Same model from scratch | Gain | TIGER paper |
-| --- | --- | --- | --- | --- |
+| Benchmark | Fine-tuned from pretrained | Same model from scratch | Gain | TIGER paper | GenRec's TIGER |
+| --- | --- | --- | --- | --- | --- |
 {{finetune_rows}}
+
+[GenRec](https://github.com/phonism/genrec) is an independent open reproduction of TIGER; its
+column is the mean of its three seeds, from its published results.
 
 ## Training
 
@@ -212,8 +251,9 @@ picks the checkpoint; training stops after 8 checks without improvement. It stop
 
 ## Training data
 
-The Amazon Reviews 2023 release ([Hou et al., 2024](https://arxiv.org/abs/2403.03952)), the
-5-core leave-last-out benchmark files of every category that has them: {{category_list}}. It
+The Amazon Reviews 2023 release ([Hou et al., 2024](https://arxiv.org/abs/2403.03952);
+[on the Hub](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023);
+[scripts](https://github.com/hyp1231/AmazonReviews2023)), the 5-core leave-last-out benchmark files of every category that has them: {{category_list}}. It
 holds {{ratings}} million ratings over {{items}} million items. The data states no licence. The
 semantic IDs come from the items' text; the model itself saw only code sequences.
 

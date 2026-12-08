@@ -26,6 +26,7 @@ from typing import Any
 
 import numpy as np
 import yaml
+from hf_upload_tiger import GENREC
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "model_cards/generator.md"
@@ -70,7 +71,7 @@ def _finetune_rows(recipe: dict[str, Any]) -> str:
         rows.append(
             f"| {name} | {pre['mean']:.4f} ± {pre['sd']:.4f} | "
             f"{scratch['mean']:.4f} ± {scratch['sd']:.4f} | +{test['gain']:.0%} | "
-            f"{run['tiger_table1']['recall@10']:.4f} |"
+            f"{run['tiger_table1']['recall@10']:.4f} | {GENREC[key][1]:.4f} |"
         )
     return "\n".join(rows)
 

@@ -25,10 +25,11 @@ def test_card_is_filled_from_the_results() -> None:
     assert card.count("\n| Video Games |") == 1
     assert card.count("\n| **Mean** |") == 1
     assert all(card.count(f"\n| {b} |") == 1 for b in ("Beauty", "Sports", "Toys"))
-    snippet = re.search(r"```python\n(.*?)```", card, re.S)
-    assert snippet is not None
-    ast.parse(snippet.group(1))
-    assert "sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m" in snippet.group(1)
+    snippets = re.findall(r"```python\n(.*?)```", card, re.S)
+    assert len(snippets) == 2  # the example, then the one-category continuation
+    ast.parse("\n".join(snippets))
+    assert "sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m" in snippets[0]
+    assert card.count("](https://github.com/") == 3
 
 
 def test_card_with_a_licence_declares_it() -> None:

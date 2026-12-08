@@ -5,6 +5,13 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The generator's model card gains an install line, an example that keeps recommendations to one
+  category, links to the Qwen3 code, the dataset's Hub page and scripts, and a column for GenRec's
+  open TIGER reproduction. These follow the model-card study behind the release checklist
+  (Wu et al., arXiv 2611.20227).
+
 ## [0.26.2] - 2026-12-08
 
 ### Changed
