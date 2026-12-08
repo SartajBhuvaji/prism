@@ -5,6 +5,17 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `spaces/generator_demo`, a Gradio demo of the pretrained generator written for people new to
+  recommendation. Visitors search 3.9M products by name, build a purchase history, and see the
+  suggestions by name with the model's probability for each. Under the suggestions, the page
+  explains what the model reads, how beam search ranks its guesses, and how the top suggestion's
+  code narrows the catalog down to one product. It runs on CPU in about 3 GB.
+- `tools/build_item_titles.py` looks up every catalog item's title and rating count in the Amazon
+  Reviews 2023 metadata, streaming each category's file once and resuming dropped connections.
+- `tools/hf_upload_space.py` stages the demo and, only when asked, uploads it as a private Space.
+
 ## [0.26.4] - 2026-12-08
 
 ### Changed

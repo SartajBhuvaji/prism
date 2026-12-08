@@ -59,7 +59,7 @@ packages = ["src/prism"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "tools"]
+pythonpath = ["src", "tools", "spaces/generator_demo"]
 addopts = "-q --strict-markers --strict-config"
 
 [tool.coverage.run]
@@ -101,14 +101,15 @@ indent-style = "space"
 
 [tool.mypy]
 python_version = "3.11"
-files = ["src", "tests", "tools"]
+files = ["src", "tests", "tools", "spaces/generator_demo"]
 strict = true
 warn_unreachable = true
 pretty = true
 
 [[tool.mypy.overrides]]
-# Only installed with the embed and hub extras; CI type-checks without them.
-module = ["torch", "torch.*", "transformers", "transformers.*", "huggingface_hub", "huggingface_hub.*", "yaml"]
+# Only installed with the embed and hub extras, or only on the Space (gradio); CI type-checks
+# without them.
+module = ["torch", "torch.*", "transformers", "transformers.*", "huggingface_hub", "huggingface_hub.*", "yaml", "gradio", "gradio.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

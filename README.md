@@ -47,6 +47,22 @@ Recall@10 0.0257 against 0.0135 for best sellers (`results/pretrain/decoder-100m
 `docs/experiments/finetune-and-release.md`). It is public on the Hugging Face Hub as
 [`sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m`](https://huggingface.co/sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m).
 
+### Try the generator
+
+`spaces/generator_demo` is a demo for people new to recommendation: pick products someone
+bought, see what the generator suggests next by name, and read how it got there (the product codes
+it reads, how beam search ranks its guesses, and how a code narrows 3.9M products down to one).
+It needs the catalog's titles, about 75 GB of metadata streamed once (`build/titles`, ~2 hours):
+
+```bash
+python tools/build_item_titles.py --release <staged release> --out build/titles
+pip install gradio==6.33.0
+TITLES_DIR=build/titles python spaces/generator_demo/app.py
+```
+
+It runs on CPU in about 3 GB of memory. `tools/hf_upload_space.py` uploads it as a Hugging Face
+Space; it is not hosted yet.
+
 ## Fine-tune on your own logs
 
 `prism tokenize` gives each catalog item a semantic ID; `prism finetune` adapts a pretrained
