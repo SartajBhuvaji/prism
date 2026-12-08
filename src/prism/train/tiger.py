@@ -43,6 +43,9 @@ class TrainConfig:
     eval_users: int = 4_000
     patience: int = 5  # evaluations without improvement before stopping
     eval_beams: int = 20
+    # Users decoded at once in validation. Each brings eval_beams sequences and their KV cache,
+    # so on a CPU this needs to be far smaller than on a GPU.
+    eval_batch_size: int = 256
     log_every: int = 200
     amp: bool = True
     seed: int = 0
@@ -306,7 +309,12 @@ def train_batches(
 
         if step % config.eval_every == 0 or step == config.max_steps:
             metrics = evaluate_prompts(
-                model, valid_prompts, valid_targets, catalog, config.eval_beams
+                model,
+                valid_prompts,
+                valid_targets,
+                catalog,
+                config.eval_beams,
+                batch_size=config.eval_batch_size,
             )
             metrics |= {
                 "step": step,
