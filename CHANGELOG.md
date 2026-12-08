@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.26.3] - 2026-12-08
+
 ### Changed
 
 - The generator's model card gains an install line, an example that keeps recommendations to one
