@@ -44,7 +44,8 @@ Toys and Sports, with each start given its best recipe and three seeds, it beats
 trained from scratch by 14-28% test Recall@10 (`results/finetune/recipe.json`). The model to
 publish, pretrained on all 21 categories with 5-core data (125M ratings), scores mean in-domain
 Recall@10 0.0257 against 0.0135 for best sellers (`results/pretrain/decoder-100m-release.json`,
-`docs/experiments/finetune-and-release.md`); its model card is next.
+`docs/experiments/finetune-and-release.md`). It is on the Hugging Face Hub as
+`sartajbhuvaji/prism-gen-100m`, private for now.
 
 ## Fine-tune on your own logs
 
