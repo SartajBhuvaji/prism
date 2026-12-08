@@ -278,11 +278,14 @@ def compute_table() -> str:
         for name in machine.get("pretrain_runs", []):
             report = json.loads((ROOT / "results/pretrain" / f"{name}.json").read_text())
             rows.append(
-                f"Pretrain the {report['parameters'] / 1e6:.0f}M generator & {gpu} & "
+                f"Pretrain the {report['parameters'] / 1e6:.0f}M generator"
+                f"{', release' if name.endswith('-release') else ''} & {gpu} & "
                 f"{report['train_seconds'] / 3600:.1f} \\\\"
             )
-        if runs := machine["runs"]:
-            seconds = sum(_baseline(r)["train_seconds"] for r in runs)
+        reports = [_baseline(r) for r in machine["runs"]]
+        reports += [_finetuned(r) for r in machine.get("finetune_runs", [])]
+        if runs := reports:
+            seconds = sum(r["train_seconds"] for r in runs)
             what = "Fine-tune or train" if machine.get("pretrain_runs") else "Train"
             rows.append(
                 f"{what} {len(runs)} generators (sum of runs) & {gpu} & {seconds / 3600:.1f} \\\\"
@@ -725,7 +728,7 @@ def _serving_numbers() -> dict[str, str]:
 
 # Cross-category pretraining (Phase 6): the pretrained generators, and per benchmark the
 # fine-tuned run and its from-scratch control at each size.
-PRETRAINED = {"5M": "decoder-5m", "100M": "decoder-100m"}
+PRETRAINED = {"5M": "decoder-5m", "100M": "decoder-100m", "release": "decoder-100m-release"}
 BENCH_RUN = {"beauty": "beauty", "sports": "sports-120k", "toys": "toys"}
 FINETUNE = {
     "5M": {c: (f"decoder-{b}-pretrained", f"decoder-{b}-products") for c, b in BENCH_RUN.items()},
@@ -734,6 +737,25 @@ FINETUNE = {
         for c, b in BENCH_RUN.items()
     },
 }
+
+
+def _recipe() -> dict[str, Any]:
+    """The 100M fine-tuning sweep: each start's chosen recipe and its test results over seeds."""
+    report: dict[str, Any] = json.loads((ROOT / "results/finetune/recipe.json").read_text())
+    return report
+
+
+def _finetuned(name: str) -> dict[str, Any]:
+    report: dict[str, Any] = json.loads((ROOT / "results/finetune" / f"{name}.json").read_text())
+    return report
+
+
+def _power_of_ten(value: float) -> str:
+    """1e-4 as $10^{-4}$, 3e-5 as $3 \\times 10^{-5}$."""
+    exponent = math.floor(math.log10(value))
+    mantissa = round(value / 10**exponent)
+    prefix = "" if mantissa == 1 else f"{mantissa} \\times "
+    return f"${prefix}10^{{{exponent}}}$"
 
 
 def _pretrained(size: str) -> dict[str, Any]:
@@ -756,7 +778,8 @@ def _in_domain_record(size: str) -> tuple[int, int, int]:
 
 
 def pretraining_table() -> str:
-    small, large = _pretrained("5M"), _pretrained("100M")
+    sizes = ("5M", "100M", "release")
+    reports = [_pretrained(size) for size in sizes]
 
     def best(report: dict[str, Any]) -> float:
         return float(max(h["recall@10"] for h in report["history"]))
@@ -765,47 +788,77 @@ def pretraining_table() -> str:
         wins, ties, losses = _in_domain_record(size)
         return f"{wins} / {ties} / {losses}"
 
+    def row(label: str, cells: list[str]) -> str:
+        return f"{label} & " + " & ".join(cells) + " \\\\"
+
     rows = [
-        f"Training steps & {small['history'][-1]['step']:,} & {large['history'][-1]['step']:,} & -- \\\\",
-        f"Epochs & {small['epochs_seen']:.2f} & {large['epochs_seen']:.2f} & -- \\\\",
-        f"Best validation Recall@10 & {best(small):.4f} & {best(large):.4f} & -- \\\\",
+        row("Categories", [str(len(r["data"]["categories"])) for r in reports]),
+        row("Training steps", [f"{r['history'][-1]['step']:,}" for r in reports]),
+        row("Epochs", [f"{r['epochs_seen']:.2f}" for r in reports]),
+        row("Best validation Recall@10", [f"{best(r):.4f}" for r in reports]),
         "\\midrule",
-        "\\multicolumn{4}{l}{\\emph{In domain, test Recall@10}} \\\\",
-        f"Mean of {len(large['in_domain_test'])} categories & "
-        f"{small['in_domain_test_mean']['recall@10']:.4f} & "
-        f"{large['in_domain_test_mean']['recall@10']:.4f} & "
-        f"{large['in_domain_most_popular_mean']['recall@10']:.4f} \\\\",
-        f"Above / level / below popular & {record('5M')} & {record('100M')} & -- \\\\",
+        "\\multicolumn{4}{l}{\\emph{In domain, test Recall@10, mean of the categories}} \\\\",
+        row("Model", [f"{r['in_domain_test_mean']['recall@10']:.4f}" for r in reports]),
+        row(
+            "Most popular",
+            [f"{r['in_domain_most_popular_mean']['recall@10']:.4f}" for r in reports],
+        ),
+        row("Above / level / below popular", [record(size) for size in sizes]),
         "\\midrule",
         "\\multicolumn{4}{l}{\\emph{Zero-shot, constrained, test Recall@10}} \\\\",
     ]
+    small, large = reports[0], reports[1]
     for key in NAMES:
         zs_small, zs_large = small["zero_shot_test"][key], large["zero_shot_test"][key]
         rows.append(
-            f"{key.capitalize()} & {zs_small['constrained']['recall@10']:.4f} & "
-            f"{zs_large['constrained']['recall@10']:.4f} & "
-            f"{zs_large['most_popular']['recall@10']:.4f} \\\\"
+            row(
+                f"{key.capitalize()} (most popular {zs_large['most_popular']['recall@10']:.4f})",
+                [
+                    f"{zs_small['constrained']['recall@10']:.4f}",
+                    f"{zs_large['constrained']['recall@10']:.4f}",
+                    "--",
+                ],
+            )
         )
-    return _wrap(
-        "lrrr", "& 5M & 100M & Most popular", rows, "results/pretrain/decoder-{5m,100m}.json"
-    )
+    header = "& 5M & 100M & 100M, release"
+    return _wrap("lrrr", header, rows, "results/pretrain/decoder-{5m,100m,100m-release}.json")
 
 
 def finetune_table() -> str:
+    tuned = _recipe()["test"]
     rows = []
-    for key in NAMES:
-        cells = []
-        for size in FINETUNE:
-            pretrained, scratch = FINETUNE[size][key]
-            a, b = _test_recall(pretrained), _test_recall(scratch)
-            cells += [f"{b:.4f}", f"{a:.4f} ({_signed(a / b - 1)})"]
-        rows.append(f"{key.capitalize()} & " + " & ".join(cells) + " \\\\")
-    header = (
-        "& \\multicolumn{2}{c}{5M} & \\multicolumn{2}{c}{100M} \\\\\n"
-        "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\n"
-        "Benchmark & Scratch & Pretrained & Scratch & Pretrained"
+    for size in FINETUNE:
+        rows.append(f"\\multicolumn{{4}}{{l}}{{\\emph{{{size}, inherited recipe, one seed}}}} \\\\")
+        scratch = {c: _test_recall(FINETUNE[size][c][1]) for c in NAMES}
+        pretrained = {c: _test_recall(FINETUNE[size][c][0]) for c in NAMES}
+        rows.append("Scratch & " + " & ".join(f"{scratch[c]:.4f}" for c in NAMES) + " \\\\")
+        rows.append(
+            "Pretrained & "
+            + " & ".join(
+                f"{pretrained[c]:.4f} ({_signed(pretrained[c] / scratch[c] - 1)})" for c in NAMES
+            )
+            + " \\\\"
+        )
+        rows.append("\\midrule")
+    rows.append(
+        "\\multicolumn{4}{l}{\\emph{100M, tuned recipe, mean and sd over three seeds}} \\\\"
     )
-    return _wrap("lrrrr", header, rows, "results/baselines/decoder-*.json")
+    for start, label in (("scratch", "Scratch"), ("pretrained", "Pretrained")):
+        cells = []
+        for c in NAMES:
+            run = tuned[c][start]
+            cell = f"{run['mean']:.4f} $\\pm$ {run['sd']:.4f}"
+            if start == "pretrained":
+                cell += f" ({_signed(tuned[c]['gain'])})"
+            cells.append(cell)
+        rows.append(f"{label} & " + " & ".join(cells) + " \\\\")
+    header = "& " + " & ".join(c.capitalize() for c in NAMES)
+    return _wrap(
+        "lrrr",
+        header,
+        rows,
+        "results/baselines/decoder-*.json and results/finetune/recipe.json",
+    )
 
 
 def _pretraining_numbers() -> dict[str, str]:
@@ -816,6 +869,45 @@ def _pretraining_numbers() -> dict[str, str]:
     model, popular = large["in_domain_test"], large["in_domain_most_popular"]
     others = [c for c in model if c != "Software"]
     users = {c: _baseline(FINETUNE["100M"][c][0])["test_unconstrained"]["users"] for c in NAMES}
+    recipe = _recipe()
+    tuned = recipe["test"]
+    chosen = recipe["selection"]
+    tuned_gain = [tuned[c]["gain"] for c in NAMES]
+    # Each gap in units of the larger of the two starts' seed standard deviations.
+    gap_sd = [
+        (tuned[c]["pretrained"]["mean"] - tuned[c]["scratch"]["mean"])
+        / max(tuned[c]["pretrained"]["sd"], tuned[c]["scratch"]["sd"])
+        for c in NAMES
+    ]
+    tuned_peaks = [
+        max(_finetuned(run)["history"], key=lambda h: h["recall@10"])["step"]
+        for c in NAMES
+        for start in ("pretrained", "scratch")
+        for run in tuned[c][start]["runs"]
+    ]
+    scratch_lift = [
+        tuned[c]["scratch"]["mean"] / _test_recall(FINETUNE["100M"][c][1]) - 1 for c in NAMES
+    ]
+    pretrained_lift = [
+        tuned[c]["pretrained"]["mean"] / _test_recall(FINETUNE["100M"][c][0]) - 1 for c in NAMES
+    ]
+    tuned_weaker = [
+        c for c in NAMES if tuned[c]["scratch"]["mean"] < _test_recall(FINETUNE["5M"][c][1])
+    ]
+    sweep = sorted((ROOT / "results/finetune").glob("ft-100m-*.json"))
+    sweep_runs = [f for f in sweep if "-seed" not in f.stem]
+    above_tiger = [
+        NAMES[c]
+        for c in NAMES
+        if tuned[c]["pretrained"]["mean"]
+        > _finetuned(tuned[c]["pretrained"]["runs"][0])["tiger_table1"]["recall@10"]
+    ]
+    release = _pretrained("release")
+    rel_model, rel_popular = release["in_domain_test"], release["in_domain_most_popular"]
+    shared = [c for c in rel_model if c in model]
+    rel_wins, rel_ties, rel_losses = _in_domain_record("release")
+    rel_lost = [c for c in rel_model if rel_model[c]["recall@10"] < rel_popular[c]["recall@10"]]
+    rel_best = max(release["history"], key=lambda h: h["recall@10"])["step"]
 
     def gain(size: str, key: str) -> float:
         pretrained, scratch = FINETUNE[size][key]
@@ -826,10 +918,6 @@ def _pretraining_numbers() -> dict[str, str]:
         pretrained, scratch = FINETUNE["100M"][key]
         a, b, n = _test_recall(pretrained), _test_recall(scratch), users[key]
         return (a - b) / math.sqrt(a * (1 - a) / n + b * (1 - b) / n)
-
-    def best_scratch_gain(key: str) -> float:
-        best = max(_test_recall(FINETUNE[size][key][1]) for size in FINETUNE)
-        return _test_recall(FINETUNE["100M"][key][0]) / best - 1
 
     def fmt(n: int) -> str:
         return f"{n:,}".replace(",", "{,}")
@@ -903,14 +991,49 @@ def _pretraining_numbers() -> dict[str, str]:
         "PrefixFourMax": f"{max(four) * 100:.1f}",
         "FtSmallGainMin": _pct(min(gain("5M", c) for c in NAMES)),
         "FtSmallGainMax": _pct(max(gain("5M", c) for c in NAMES)),
-        "FtLargeGainMin": _pct(min(gain("100M", c) for c in NAMES)),
-        "FtLargeGainMax": _pct(max(gain("100M", c) for c in NAMES)),
+        "FtInheritedGainMin": _pct(min(gain("100M", c) for c in NAMES)),
+        "FtInheritedGainMax": _pct(max(gain("100M", c) for c in NAMES)),
         "FtZMin": f"{min(z(c) for c in NAMES):.1f}",
         "FtZMax": f"{max(z(c) for c in NAMES):.1f}",
-        "FtBestScratchGainMin": _pct(min(best_scratch_gain(c) for c in NAMES)),
-        "FtBestScratchGainMax": _pct(max(best_scratch_gain(c) for c in NAMES)),
         "FtEarlyPeaks": str(len(early)),
         "FtWeakerCount": str(len(weaker)),
+        "FtSweepRuns": str(len(sweep_runs)),
+        "FtSeedRuns": str(len(sweep) - len(sweep_runs)),
+        "FtChosenLr": _power_of_ten(chosen["pretrained"]["lr"]),
+        "FtChosenDropout": f"{chosen['pretrained']['dropout']:g}",
+        "FtLargeGainMin": _pct(min(tuned_gain)),
+        "FtLargeGainMax": _pct(max(tuned_gain)),
+        "FtGapSdMin": f"{min(gap_sd):.0f}",
+        "FtGapSdMax": f"{max(gap_sd):.0f}",
+        "FtPeakMin": fmt(min(tuned_peaks)),
+        "FtPeakMax": fmt(max(tuned_peaks)),
+        "FtScratchLiftMin": _pct(min(scratch_lift)),
+        "FtScratchLiftMax": _pct(max(scratch_lift)),
+        "FtPretrainedLiftMin": _pct(min(pretrained_lift)),
+        "FtPretrainedLiftMax": _pct(max(pretrained_lift)),
+        "FtTunedWeakerCount": str(len(tuned_weaker)),
+        "FtAboveTiger": ", ".join(above_tiger) or "none",
+        "RelCategories": str(len(release["data"]["categories"])),
+        "RelRatings": f"{release['data']['ratings'] / 1e6:.0f}",
+        "RelItems": f"{release['data']['items'] / 1e6:.1f}",
+        "RelSequences": f"{release['data']['sequences'] / 1e6:.1f}",
+        "RelExamples": f"{release['data']['training_examples'] / 1e6:.1f}",
+        "RelCollision": f"{release['data']['collision_rate'] * 100:.0f}",
+        "RelLargestGroup": str(release["data"]["largest_collision_group"]),
+        "RelBudget": fmt(release["config"]["train"]["max_steps"]),
+        "RelSteps": fmt(release["history"][-1]["step"]),
+        "RelBestStep": fmt(rel_best),
+        "RelEpochs": f"{release['epochs_seen']:.2f}",
+        "RelHours": f"{release['train_seconds'] / 3600:.1f}",
+        "RelRatio": f"{release['in_domain_test_mean']['recall@10'] / release['in_domain_most_popular_mean']['recall@10']:.1f}",
+        "RelWins": str(rel_wins),
+        "RelTies": str(rel_ties),
+        "RelLosses": str(rel_losses),
+        "RelLost": ", ".join(c.replace("_", " ") for c in rel_lost),
+        "RelLostUsers": ", ".join(str(rel_model[c]["users"]) for c in rel_lost),
+        "RelShared": str(len(shared)),
+        "RelSharedMean": f"{np.mean([rel_model[c]['recall@10'] for c in shared]):.4f}",
+        "HeldSharedMean": f"{np.mean([model[c]['recall@10'] for c in shared]):.4f}",
     }
 
 

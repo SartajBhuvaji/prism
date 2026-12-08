@@ -1,5 +1,5 @@
 {
-  "note": "Machine time by GPU model for the Phase 1-2 experiments, the baseline serving benchmark and the cross-category pretraining runs. wall_hours is from start to shutdown of each machine (for the H200, from the input download to the last GPU sample after the final run); runs on one machine ran side by side, so per-run times (train_seconds in results/) add up to more than the wall time. The tokenizer v0.1 content was encoded on a local RTX 2060; see results/data/amazon2023.json.",
+  "note": "Machine time by GPU model for the Phase 1-2 experiments, the baseline serving benchmark and the cross-category pretraining and fine-tuning runs. wall_hours is from start to shutdown of each machine (for the H200 and the B300, from the input download or the first GPU sample to the last GPU sample after the final run); runs on one machine ran side by side, so per-run times (train_seconds in results/) add up to more than the wall time. The tokenizer v0.1 content was encoded on a local RTX 2060; see results/data/amazon2023.json.",
   "machines": [
     {
       "gpu": "NVIDIA A100-SXM4-40GB",
@@ -80,6 +80,66 @@
         "decoder-100m-beauty-scratch",
         "decoder-100m-toys-scratch",
         "decoder-100m-sports-120k-scratch"
+      ]
+    },
+    {
+      "gpu": "NVIDIA B300",
+      "sessions": 1,
+      "wall_hours": 21.35,
+      "purpose": "release pretraining on all 21 categories with its in-domain test, the 36-run fine-tuning sweep (mostly beside pretraining) and the 12 seed runs of the chosen recipes",
+      "pretrain_runs": [
+        "decoder-100m-release"
+      ],
+      "runs": [],
+      "finetune_runs": [
+        "ft-100m-beauty-pre-lr1e-4-d10",
+        "ft-100m-beauty-pre-lr1e-4-d20",
+        "ft-100m-beauty-pre-lr1e-4-d20-seed1",
+        "ft-100m-beauty-pre-lr1e-4-d20-seed2",
+        "ft-100m-beauty-pre-lr3e-4-d10",
+        "ft-100m-beauty-pre-lr3e-4-d20",
+        "ft-100m-beauty-pre-lr3e-5-d10",
+        "ft-100m-beauty-pre-lr3e-5-d20",
+        "ft-100m-beauty-scratch-lr1e-4-d10",
+        "ft-100m-beauty-scratch-lr1e-4-d20",
+        "ft-100m-beauty-scratch-lr1e-4-d20-seed1",
+        "ft-100m-beauty-scratch-lr1e-4-d20-seed2",
+        "ft-100m-beauty-scratch-lr3e-4-d10",
+        "ft-100m-beauty-scratch-lr3e-4-d20",
+        "ft-100m-beauty-scratch-lr3e-5-d10",
+        "ft-100m-beauty-scratch-lr3e-5-d20",
+        "ft-100m-sports-120k-pre-lr1e-4-d10",
+        "ft-100m-sports-120k-pre-lr1e-4-d20",
+        "ft-100m-sports-120k-pre-lr1e-4-d20-seed1",
+        "ft-100m-sports-120k-pre-lr1e-4-d20-seed2",
+        "ft-100m-sports-120k-pre-lr3e-4-d10",
+        "ft-100m-sports-120k-pre-lr3e-4-d20",
+        "ft-100m-sports-120k-pre-lr3e-5-d10",
+        "ft-100m-sports-120k-pre-lr3e-5-d20",
+        "ft-100m-sports-120k-scratch-lr1e-4-d10",
+        "ft-100m-sports-120k-scratch-lr1e-4-d20",
+        "ft-100m-sports-120k-scratch-lr1e-4-d20-seed1",
+        "ft-100m-sports-120k-scratch-lr1e-4-d20-seed2",
+        "ft-100m-sports-120k-scratch-lr3e-4-d10",
+        "ft-100m-sports-120k-scratch-lr3e-4-d20",
+        "ft-100m-sports-120k-scratch-lr3e-5-d10",
+        "ft-100m-sports-120k-scratch-lr3e-5-d20",
+        "ft-100m-toys-pre-lr1e-4-d10",
+        "ft-100m-toys-pre-lr1e-4-d20",
+        "ft-100m-toys-pre-lr1e-4-d20-seed1",
+        "ft-100m-toys-pre-lr1e-4-d20-seed2",
+        "ft-100m-toys-pre-lr3e-4-d10",
+        "ft-100m-toys-pre-lr3e-4-d20",
+        "ft-100m-toys-pre-lr3e-5-d10",
+        "ft-100m-toys-pre-lr3e-5-d20",
+        "ft-100m-toys-scratch-lr1e-4-d10",
+        "ft-100m-toys-scratch-lr1e-4-d20",
+        "ft-100m-toys-scratch-lr1e-4-d20-seed1",
+        "ft-100m-toys-scratch-lr1e-4-d20-seed2",
+        "ft-100m-toys-scratch-lr3e-4-d10",
+        "ft-100m-toys-scratch-lr3e-4-d20",
+        "ft-100m-toys-scratch-lr3e-5-d10",
+        "ft-100m-toys-scratch-lr3e-5-d20"
       ]
     }
   ]
