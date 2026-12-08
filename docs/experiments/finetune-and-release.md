@@ -243,4 +243,136 @@ with its verification result.
 
 ## Results
 
-Pending.
+All numbers are from `results/pretrain/decoder-100m-release.json` and `results/finetune/` (the 36
+sweep runs, the 12 seed runs and `recipe.json`), run with a clean tree at commit `4bf5415` (the
+pretraining and the sweep) and `725fbf7` (the seeds, which only adds a results file to it), on one
+B300 (torch 2.14.1+cu130, transformers 5.26.0). `torch.compile` stayed on, pretraining ran the
+whole batch in one pass (`--accumulate 1`) at a peak of 57.6 GB, CUDA MPS was on, and nothing ran
+out of memory. From the start of pretraining to the last seed run took 21 h 21 min; GPU
+utilization averaged 98.4% while pretraining ran and 91.2% after it (30-second samples).
+
+Three fixes came out of the run, two committed:
+
+- `tools/check_gpu.py` failed on the B300 because the GPU reports compute capability 10.3
+  (`sm_103`) while the CUDA 13.0 build lists only `sm_100`, whose kernels run on it. The check now
+  runs a matrix product before it gives up.
+- `tools/run_finetune_queue.sh` had lost its executable bit.
+- Four fine-tunes beside pretraining were too many. Pretraining alone did about 16.7 steps/s, and
+  about 8 with four fine-tunes beside it; with three and with two it still lost more than a
+  third. The queue was restarted with fewer jobs beside it, down to one, and went to eight once
+  pretraining had finished. That finished pretraining in 6 h 53 min of training but left the
+  sweep to run for another 10 hours. Killed runs left no results file and ran again from the
+  start.
+
+### Release pretrain
+
+It stopped on patience at step 200,000 of 300,000 (204.8M examples, 2.43 epochs), with its best
+validation Recall@10 at step 160,000. Validation Recall@10 on 5,000 sequences, every other check:
+
+| step | 10k | 30k | 50k | 70k | 90k | 110k | 130k | 150k | 160k | 170k | 180k | 190k | 200k |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Recall@10 | 0.0080 | 0.0128 | 0.0134 | 0.0138 | 0.0162 | 0.0150 | 0.0168 | 0.0188 | **0.0206** | 0.0178 | 0.0194 | 0.0182 | 0.0190 |
+
+Training loss was still falling slowly (2.30 at 10k, 1.94 at 100k, 1.89 at 160k, 1.83 at 200k),
+so validation plateaued before training loss did.
+
+Test Recall@10 on 2,000 sequences per category (253 for All_Beauty, which has no more), against
+the full 3.9M-item catalog, with the category's most popular training items as the baseline. The
+last column is the held-out 100M model (`results/pretrain/decoder-100m.json`), which was trained
+on 17 of these categories and tested on other users of them:
+
+| category | release | most popular | held-out 100M |
+|---|---:|---:|---:|
+| All_Beauty | 0.0000 | 0.0119 | |
+| Arts_Crafts_and_Sewing | 0.0205 | 0.0090 | 0.0185 |
+| Automotive | 0.0105 | 0.0050 | 0.0110 |
+| Baby_Products | 0.0200 | 0.0195 | 0.0165 |
+| Beauty_and_Personal_Care | 0.0185 | 0.0085 | |
+| Cell_Phones_and_Accessories | 0.0175 | 0.0085 | 0.0165 |
+| Clothing_Shoes_and_Jewelry | 0.0165 | 0.0130 | 0.0110 |
+| Electronics | 0.0275 | 0.0150 | 0.0235 |
+| Grocery_and_Gourmet_Food | 0.0250 | 0.0145 | 0.0230 |
+| Health_and_Household | 0.0160 | 0.0100 | 0.0190 |
+| Home_and_Kitchen | 0.0075 | 0.0050 | 0.0060 |
+| Industrial_and_Scientific | 0.0245 | 0.0155 | 0.0200 |
+| Musical_Instruments | 0.0320 | 0.0255 | 0.0345 |
+| Office_Products | 0.0205 | 0.0105 | 0.0205 |
+| Patio_Lawn_and_Garden | 0.0160 | 0.0075 | 0.0155 |
+| Pet_Supplies | 0.0235 | 0.0100 | 0.0250 |
+| Software | 0.1425 | 0.0605 | 0.1545 |
+| Sports_and_Outdoors | 0.0140 | 0.0040 | |
+| Tools_and_Home_Improvement | 0.0070 | 0.0065 | 0.0100 |
+| Toys_and_Games | 0.0120 | 0.0040 | |
+| Video_Games | 0.0450 | 0.0185 | 0.0400 |
+| **mean** | **0.0257** | **0.0135** | |
+
+**Question 3.** The release model beats popularity in 20 of 21 categories, at 1.9 times its mean
+(0.0187 against 0.0111 without Software; medians 0.0185 against 0.0100), and 99.996% of its beams
+are real items. The exception is All_Beauty, where it gets none of 253 test users right and
+popularity gets about three. On the 17 categories both models cover, its mean is 0.0278 against
+the held-out model's 0.0274: adding four categories, and 14M more ratings (125.1M against 111.2M), cost nothing there.
+
+The checkpoint on the artifacts repo was downloaded again and tested from scratch: the 21
+categories' scores matched these exactly.
+
+### Fine-tuning sweep
+
+Validation Recall@10 on every validation user, and the relative score that picks the recipe (the
+mean over the benchmarks of each run's score divided by that start's best on the benchmark):
+
+| start | lr | dropout | relative score | Beauty | Toys | Sports |
+|---|---:|---:|---:|---:|---:|---:|
+| pretrained | 1e-4 | 0.2 | **1.0000** | 0.0887 | 0.0809 | 0.0512 |
+| pretrained | 3e-5 | 0.1 | 0.9803 | 0.0876 | 0.0805 | 0.0490 |
+| pretrained | 3e-5 | 0.2 | 0.9731 | 0.0857 | 0.0782 | 0.0504 |
+| pretrained | 1e-4 | 0.1 | 0.9723 | 0.0871 | 0.0779 | 0.0497 |
+| pretrained | 3e-4 | 0.2 | 0.9588 | 0.0852 | 0.0785 | 0.0483 |
+| pretrained | 3e-4 | 0.1 | 0.9196 | 0.0839 | 0.0771 | 0.0440 |
+| random | 1e-4 | 0.2 | **0.9972** | 0.0776 | 0.0659 | 0.0410 |
+| random | 3e-4 | 0.2 | 0.9858 | 0.0743 | 0.0664 | 0.0411 |
+| random | 1e-4 | 0.1 | 0.9583 | 0.0742 | 0.0614 | 0.0409 |
+| random | 3e-4 | 0.1 | 0.9531 | 0.0728 | 0.0650 | 0.0387 |
+| random | 3e-5 | 0.2 | 0.9530 | 0.0758 | 0.0630 | 0.0384 |
+| random | 3e-5 | 0.1 | 0.9108 | 0.0698 | 0.0590 | 0.0388 |
+
+**Question 1.** Learning rate 1e-4 with dropout 0.2 is best for both starts, and it is now the
+default of `prism finetune`. The old recipe (3e-4, dropout 0.1) is last for the pretrained start.
+Dropout 0.2 beats 0.1 in five of the six pairs of start and learning rate. The seed-0 runs of the chosen recipe had
+their best validation at steps 15k, 11k and 16k (pretrained; Beauty, Toys, Sports) and 7k, 9k
+and 13k (random), never at the first check: checks every 1,000 steps are fine enough. Every
+`lr3e-4-d10` run's best validation score on 2,000 users is at least that of the 100M run's
+matching fine-tune.
+
+### Pretrained against random start, three seeds
+
+Test on every user, unconstrained, chosen recipe, mean ± standard deviation over seeds 0-2:
+
+| benchmark | start | Recall@5 | Recall@10 | NDCG@10 | best validation steps |
+|---|---|---:|---:|---:|---|
+| Beauty | pretrained | 0.0456 | 0.0659 ± 0.0002 | 0.0384 | 15k, 10k, 13k |
+| Beauty | random | 0.0388 | 0.0576 ± 0.0020 | 0.0327 | 7k, 5k, 7k |
+| Toys | pretrained | 0.0402 | 0.0588 ± 0.0007 | 0.0337 | 11k, 12k, 16k |
+| Toys | random | 0.0301 | 0.0460 ± 0.0023 | 0.0257 | 9k, 7k, 11k |
+| Sports | pretrained | 0.0256 | 0.0393 ± 0.0014 | 0.0213 | 16k, 18k, 17k |
+| Sports | random | 0.0198 | 0.0306 ± 0.0013 | 0.0166 | 13k, 11k, 8k |
+
+**Question 2.** Pretraining adds 14.4% Recall@10 on Beauty, 27.8% on Toys and 28.4% on Sports,
+each gap four to six times the larger seed standard deviation. That is less than the 28-51% of the 100M run, and the
+difference is the control: with its own recipe and finer checks the random start gained far more
+(Beauty 0.0466 to 0.0576, Toys 0.0339 to 0.0460, Sports 0.0291 to 0.0306) than the pretrained
+start (0.0604 to 0.0659, 0.0513 to 0.0588, 0.0371 to 0.0393). These are the fair numbers.
+
+The pretrained runs are the best this repo has produced on all three benchmarks. Against the
+TIGER paper's 0.0648, 0.0712 and 0.0400, Beauty is now above it, Sports within 0.0007 and Toys
+0.012 below.
+
+### What this says
+
+- The released generator is as good as the held-out one where they overlap, beats popularity in
+  every category but the smallest, and stopped on its own at 200,000 steps, so a longer budget
+  would likely not have helped at this size and learning rate.
+- Fine-tuning a 104M model on these benchmarks wants a lower learning rate and more dropout than
+  the 5M recipe it inherited, and early checks: the chosen recipe's runs peaked between 5,000 and
+  18,000 steps.
+- The pretraining gain survives a fair comparison with seeds, at 14-28%.
+- For the next run on a B300: one fine-tune beside pretraining, not four, and more after it.

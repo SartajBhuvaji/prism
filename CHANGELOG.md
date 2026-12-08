@@ -21,8 +21,22 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - `tools/run_finetune_queue.sh` runs fine-tuning jobs a few at a time, fewer while pretraining
   runs, skipping finished ones.
 
+- Results of the fine-tuning sweep and the release pretrain on one B300
+  (`docs/experiments/finetune-and-release.md`, `results/finetune/`,
+  `results/pretrain/decoder-100m-release.json`). Learning rate 1e-4 with dropout 0.2 is best for
+  both starts; with it and three seeds, pretraining adds 14-28% test Recall@10 on Beauty, Toys and
+  Sports. The release generator beats popularity in 20 of 21 categories (mean Recall@10 0.0257
+  against 0.0135).
+- `tools/check_gpu.py`: compiles the 100M model and runs a few training steps before any long
+  job, so a torch build without the GPU's kernels, a missing C compiler or a compile failure
+  shows up in a minute.
+
 ### Changed
 
+- `prism finetune` defaults to learning rate 1e-4 and dropout 0.2 (was 3e-4 and 0.1), the
+  sweep's choice.
+- The release runbook installs torch's CUDA 13.0 build on Blackwell GPUs, pins transformers
+  5.26.0, sizes the number of fine-tunes from GPU memory, and starts them two minutes apart.
 - `tools/pretrain.py` skips the zero-shot test when the data includes a benchmark's domain.
 - A fine-tuned checkpoint's `prism_config.yaml` is the config as run, with overrides applied.
 
