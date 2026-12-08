@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.26.4] - 2026-12-08
+
 ### Changed
 
 - The pretrained generator, `sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m`, is
