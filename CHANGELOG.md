@@ -5,6 +5,14 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `tools/hf_upload_generator.py` and `model_cards/generator.md`: stage the pretrained generator
+  with its catalog (semantic IDs, item ASINs and categories) and a model card filled in from
+  `results/pretrain/` and `results/finetune/recipe.json`, and upload it only when asked. The
+  release generator is on the Hub as `sartajbhuvaji/prism-gen-100m` v0, private, with no
+  licence, for educational use only.
+
 ## [0.25.1] - 2026-12-08
 
 ### Changed
