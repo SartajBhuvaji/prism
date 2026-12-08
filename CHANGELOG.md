@@ -5,6 +5,14 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Paper: the fine-tuning sweep and the release generator. The fine-tuning table adds the tuned
+  100M recipe over three seeds (pretraining adds 14-28% against the 28-51% of the inherited
+  recipe, whose from-scratch control was weak); the pretraining table adds the release model
+  pretrained on all 21 categories; setup describes both, limitations and the compute appendix
+  include them (`tools/make_tables.py`, `results/compute/gpu_hours.json`).
+
 ## [0.25.0] - 2026-12-08
 
 ### Added
