@@ -271,6 +271,25 @@ start, mean and standard deviation over three seeds.}
 \resizebox{\columnwidth}{!}{\input{tables/finetune}}
 \end{table}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/pretraining_curves}
+\caption{Recall@10 on \PreValidUsers{} validation sequences while pretraining the 100M model,
+checked every 5{,}000 steps; the dot marks each run's best check. The 100M model is pretrained on
+\PreCategories{} categories, the release model on all \RelCategories{}, and each is validated on
+sequences from its own categories, so the two curves are not on the same set.}
+\label{fig:pretraining-curves}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/finetune_curves}
+\caption{Recall@10 on 2{,}000 validation users while fine-tuning the 100M model, checked every
+1{,}000 steps, with the tuned recipe and the one inherited from the 5M model; the dot marks each
+run's best check, and each run stops eight checks after it. Seed 0.}
+\label{fig:finetune-curves}
+\end{figure*}
+
 \Cref{tab:pretraining,tab:finetune} ask three questions of the pretrained generators: does one
 model learn every catalog it is trained on, does it serve an unseen catalog without training,
 and does it make a better starting point for training on one.
@@ -286,7 +305,7 @@ means, but without it they are \PreLargeMeanOthers{} and \PrePopularMeanOthers. 
 of its beams are items. It used its whole budget of \PreLargeSteps{} steps (\PreLargeEpochs{}
 epochs, \PreLargeHours{} hours of training) without early stopping; its best validation check was
 its last, and training loss was still falling (\PreLargeLossEarly{} at step 10{,}000,
-\PreLargeLossLate{} at the end). The release model, with twice the budget and four more
+\PreLargeLossLate{} at the end; \cref{fig:pretraining-curves}). The release model, with twice the budget and four more
 categories, stopped on its own at step \RelSteps, its best at \RelBestStep. On the
 \RelShared{} categories both models cover it scores \RelSharedMean{} against \HeldSharedMean, so
 the longer run added little. Over all \RelCategories{} categories it scores \RelRatio{} times the
@@ -308,7 +327,9 @@ sizes, by \FtSmallGainMin--\FtSmallGainMax\% Recall@10 at 5M and
 difference, treating the two runs' users as independent). Part of the gain at 100M is a weak
 control: trained from scratch, the 100M model is below the 5M one on \FtWeakerCount{} of the
 three benchmarks, and \FtEarlyPeaks{} of the six 100M runs had their best validation score at the
-first check, after 5{,}000 steps. Tuning the recipe fixes the control. The sweep picks
+first check, after 5{,}000 steps. Checked every 1{,}000 steps, both starts peak within the first
+few thousand steps under that recipe and then decline (\cref{fig:finetune-curves}). Tuning the
+recipe fixes the control. The sweep picks
 learning rate \FtChosenLr{} with dropout \FtChosenDropout{} for both starts, and the chosen runs
 peak between steps \FtPeakMin{} and \FtPeakMax. It raises the control by
 \FtScratchLiftMin--\FtScratchLiftMax\% and the pretrained model by
