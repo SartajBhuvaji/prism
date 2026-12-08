@@ -25,6 +25,10 @@ their leading codes, and a new item gets an ID from its text alone, with no inte
 This is version {{version}}. It was fit once, on item text from {{training_items}} Amazon products, and
 is meant to be applied to any catalog without further training.
 
+A generator built on these codes (version 0.2), pretrained on Amazon purchases to recommend items
+by generating their semantic IDs, is at
+[`sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m`](https://huggingface.co/sartajbhuvaji/prism-ads-semantic-id-generative-retrieval-100m).
+
 ## Quick start
 
 The arrays are in `tokenizer.safetensors` and the settings in `config.json`, so the tokenizer
