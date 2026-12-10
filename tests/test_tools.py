@@ -148,3 +148,15 @@ def test_check_gpu_fails_clearly_without_a_gpu(
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     assert check_gpu.main([]) == 1
     assert "no CUDA GPU" in capsys.readouterr().err
+
+
+def test_check_quant_fails_clearly_without_a_gpu(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers")
+    import check_quant
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    assert check_quant.main(["--checkpoint", str(tmp_path)]) == 1
+    assert "no CUDA GPU" in capsys.readouterr().err

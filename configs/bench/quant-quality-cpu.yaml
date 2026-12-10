@@ -1,0 +1,41 @@
+# Phase 5, quality only: what each number format costs in retrieval quality, simulated exactly on
+# a CPU (prism.quant), before any GPU time. Weights in full precision, FP8, INT4 or NVFP4, times a
+# KV cache in full precision, FP8 or INT4: every combination, on the 100M generator fine-tuned on
+# each 2014 benchmark (results/finetune/recipe.json's recipe, seed 0), at 128 beams.
+#
+# The same 300 random test users per benchmark for every engine, so the overlap with the
+# full-precision reference is measured user by user and is precise; recall on 300 users is a
+# rough guide only. Speed needs the real kernels and runs on a GPU. CPU runs are float32.
+name: quant-quality-cpu
+out: results/quant/quality-cpu.json
+models_dir: models/decoder
+models:
+  - ft-100m-beauty-pre-lr1e-4-d20
+  - ft-100m-sports-120k-pre-lr1e-4-d20
+  - ft-100m-toys-pre-lr1e-4-d20
+engines:
+  - prism-shared-fp32-kvfp8
+  - prism-shared-fp32-kvint4
+  - prism-shared-fp32-wfp8
+  - prism-shared-fp32-wfp8-kvfp8
+  - prism-shared-fp32-wfp8-kvint4
+  - prism-shared-fp32-wint4
+  - prism-shared-fp32-wint4-kvfp8
+  - prism-shared-fp32-wint4-kvint4
+  - prism-shared-fp32-wnvfp4
+  - prism-shared-fp32-wnvfp4-kvfp8
+  - prism-shared-fp32-wnvfp4-kvint4
+reference: prism-shared-fp32
+beams: [128]
+ks: [10, all]
+quality:
+  users: 300
+  reference_users: 300
+  exact_users: 0
+  # 16 users of 128 beams per batch keeps a CPU run of the 100M model near 2 GB.
+  batch_sequences: 2048
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0
