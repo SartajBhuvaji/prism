@@ -4,18 +4,25 @@ Every engine takes token IDs on the CPU and returns item indices on the CPU, so 
 times the same span for all of them: copy to the device, generate, map codes back to items.
 Later phases add engines (shared KV, layer sharing, lower precision, vLLM) behind the same
 interface.
+
+Lower precision is a suffix on a shared-history engine's name: ``-w<format>`` for the blocks'
+linear layers (``fp8``, ``int4``, ``nvfp4``) and ``-kv<format>`` for the KV cache (``fp8``,
+``int4``), as in ``prism-shared-fp32-wint4-kvfp8``. These simulate the formats exactly
+(``prism.quant``), so they measure quality on any device; speed needs the real kernels.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from prism.decode.beam import Catalog, generate
-from prism.decode.shared import GraphedSearch, shared_beam_search
+from prism.decode.shared import GraphedSearch, KVRound, shared_beam_search
 from prism.models.decoder import is_decoder_only
 from prism.models.vocab import PAD
+from prism.quant.formats import KV_FORMATS, WEIGHT_FORMATS
 
 if TYPE_CHECKING:
     import torch
@@ -86,10 +93,12 @@ class SharedHistory:
         name: str,
         graphs: bool = False,
         constrained: bool = False,
+        kv: KVRound | None = None,
     ) -> None:
         if not is_decoder_only(model):
             raise UnsupportedModel(f"{name} needs a decoder-only model")
         self.model = model.eval()
+        self.kv = kv
         self.catalog = catalog
         self.half = half
         self.name = name
@@ -97,7 +106,9 @@ class SharedHistory:
         self.constraint = catalog.prefix_mask(device) if constrained else None
         levels = catalog.vocab.levels
         self.graphed = (
-            GraphedSearch(model, levels, half, constraint=self.constraint) if graphs else None
+            GraphedSearch(model, levels, half, constraint=self.constraint, kv=kv)
+            if graphs
+            else None
         )
 
     def retrieve(self, input_ids: torch.Tensor, beams: int, top_k: int) -> Retrieval:
@@ -115,6 +126,7 @@ class SharedHistory:
                 beams,
                 self.half,
                 self.constraint,
+                self.kv,
             )
         # Items on the GPU in one lookup; only the per-row de-duplication runs in Python. A beam
         # that found no valid continuation under the constraint scores -inf and counts as invalid.
@@ -158,8 +170,37 @@ ENGINES: dict[str, Callable[[PreTrainedModel, Catalog], Engine]] = {
 }
 
 
+_PRECISION = re.compile(
+    rf"(?P<base>.+?)(?:-w(?P<weights>{'|'.join(WEIGHT_FORMATS)}))?"
+    rf"(?:-kv(?P<kv>{'|'.join(KV_FORMATS)}))?"
+)
+
+
 def build_engine(name: str, model: PreTrainedModel, catalog: Catalog) -> Engine:
-    if name not in ENGINES:
-        raise ValueError(f"unknown engine {name}; known: {', '.join(ENGINES)}")
-    engine: Engine = ENGINES[name](model, catalog)
-    return engine
+    if name in ENGINES:
+        engine: Engine = ENGINES[name](model, catalog)
+        return engine
+    match = _PRECISION.fullmatch(name)
+    base = match["base"] if match else name
+    if not match or base not in ENGINES or not base.startswith("prism-"):
+        raise ValueError(
+            f"unknown engine {name}; known: {', '.join(ENGINES)}, and the prism- ones with "
+            f"-w<{'|'.join(WEIGHT_FORMATS)}> and/or -kv<{'|'.join(KV_FORMATS)}>"
+        )
+    built = ENGINES[base](model, catalog)
+    if not isinstance(built, SharedHistory):  # every prism- engine is; keeps mypy and us honest
+        raise ValueError(f"{base} cannot take a lower precision")
+    if match["weights"]:
+        from prism.quant.simulate import simulate
+
+        model = simulate(model, match["weights"])
+    kv = KV_FORMATS[match["kv"]] if match["kv"] else None
+    return SharedHistory(
+        model,
+        catalog,
+        built.half,
+        name,
+        graphs=built.graphed is not None,
+        constrained=built.constraint is not None,
+        kv=kv,
+    )

@@ -12,6 +12,7 @@ See docs/design/shared-history-kv.md.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from prism.decode.beam import left_align
@@ -24,6 +25,10 @@ if TYPE_CHECKING:
     from transformers import PreTrainedModel
 
     from prism.decode.constrain import PrefixMask
+
+# Rounds stored keys and values to a cache format (``prism.quant.formats.KV_FORMATS``); it acts on
+# the last dimension, one vector per token and head.
+KVRound = Callable[["torch.Tensor"], "torch.Tensor"]
 
 
 def _rotate_half(x: torch.Tensor) -> torch.Tensor:
@@ -41,9 +46,12 @@ def shared_beam_search(
     beams: int,
     half: bool = True,
     constraint: PrefixMask | None = None,
+    kv: KVRound | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Beam search over ``levels`` codes, then the end token. With ``constraint``, every step
     only extends prefixes of real items; beams that found no valid continuation score -inf.
+    With ``kv``, every key and value is rounded by it when stored, as a lower-precision cache
+    would hold it.
 
     Returns the codes of every beam, ``[B, beams, levels]``, and their scores, ``[B, beams]``,
     best first.
@@ -54,7 +62,9 @@ def shared_beam_search(
         torch.inference_mode(),
         torch.autocast("cuda", dtype=torch.float16, enabled=half and input_ids.is_cuda),
     ):
-        return _search(model, input_ids, attention_mask, levels, beams, constraint=constraint)
+        return _search(
+            model, input_ids, attention_mask, levels, beams, constraint=constraint, kv=kv
+        )
 
 
 def _search(
@@ -65,6 +75,7 @@ def _search(
     beams: int,
     own_prefill: bool = False,
     constraint: PrefixMask | None = None,
+    kv: KVRound | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     import torch
 
@@ -87,6 +98,10 @@ def _search(
         # here, not in every layer at every step.
         history = [(layer.keys.to(dtype), layer.values.to(dtype)) for layer in out.cache.layers]
         last = out.last_hidden_state[:, -1]
+    if kv is not None:
+        # The history's own attention used full-precision keys and values, as a prefill kernel
+        # does; what is stored, and read by every decode step, is rounded.
+        history = [(kv(k), kv(v)) for k, v in history]
     # Padding of the history as an additive bias, [B, 1, 1, P]: broadcasts over kv heads and rows.
     bias = torch.zeros(mask.shape, dtype=dtype, device=mask.device)
     bias = bias.masked_fill(mask == 0, float("-inf"))[:, None, None, :]
@@ -117,6 +132,8 @@ def _search(
             v = attn.v_proj(x).view(batch, width, kv_heads, head_dim).to(dtype)
             q = (q * cos + _rotate_half(q) * sin) * attn.scaling
             k = k * cos + _rotate_half(k) * sin
+            if kv is not None:
+                k, v = kv(k), kv(v)
             if len(own) <= i:
                 own.append((k[:, :, None], v[:, :, None]))  # [B, W, t, kv, d]
             else:
@@ -250,8 +267,10 @@ class GraphedSearch:
         half: bool = True,
         prompt: int | None = None,
         constraint: PrefixMask | None = None,
+        kv: KVRound | None = None,
     ) -> None:
         self.model = model
+        self.kv = kv
         self.levels = levels
         self.half = half
         self.constraint = constraint  # its tables must already be on the model's device
@@ -272,7 +291,9 @@ class GraphedSearch:
         mask = torch.nn.functional.pad(attention_mask, (0, padded - length), value=0)
         if not ids.is_cuda:
             with torch.inference_mode():
-                return _search(self.model, ids, mask, self.levels, beams, True, self.constraint)
+                return _search(
+                    self.model, ids, mask, self.levels, beams, True, self.constraint, self.kv
+                )
         key = (batch, padded, beams)
         graph = self.graphs.get(key) or self._capture(key, ids.device)
         with torch.inference_mode():
@@ -294,7 +315,9 @@ class GraphedSearch:
                 with torch.autocast(
                     "cuda", dtype=torch.float16, enabled=self.half, cache_enabled=False
                 ):
-                    return _search(self.model, ids, mask, self.levels, beams, True, self.constraint)
+                    return _search(
+                        self.model, ids, mask, self.levels, beams, True, self.constraint, self.kv
+                    )
 
             # Warm up on a side stream (library handles and workspaces), then capture.
             stream = torch.cuda.Stream(device)  # type: ignore[no-untyped-call, unused-ignore]
