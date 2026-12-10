@@ -160,3 +160,37 @@ def test_check_quant_fails_clearly_without_a_gpu(
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     assert check_quant.main(["--checkpoint", str(tmp_path)]) == 1
     assert "no CUDA GPU" in capsys.readouterr().err
+
+
+def test_quant_table_names_formats_and_orders_by_overlap() -> None:
+    import quant_table
+
+    ref = "prism-shared-fp32"
+    assert quant_table.label(ref, ref) == "Full precision"
+    assert quant_table.label(f"{ref}-wint4-kvfp8", ref) == "INT4 weights, FP8 cache"
+    assert quant_table.label(f"{ref}-kvint4", ref) == "INT4 cache"
+
+    def result(engine: str, overlap: float) -> dict[str, object]:
+        quality = {m: overlap for m in quant_table.MEASURES}
+        return {"engine": engine, "quality": quality}
+
+    report = {
+        "config": {"reference": ref},
+        "models": {
+            "ft-100m-toys-x": {
+                "quality_users": 300,
+                "results": [
+                    result(f"{ref}-wnvfp4", 0.7),
+                    result(ref, 1.0),
+                    result(f"{ref}-wfp8", 0.9),
+                ],
+            }
+        },
+    }
+    lines = quant_table.tables(report).splitlines()
+    assert lines[2] == "| Format | Toys | Mean |"
+    assert [line.split(" | ")[0] for line in lines[4:7]] == [
+        "| Full precision",
+        "| FP8 weights",
+        "| NVFP4 weights",
+    ]

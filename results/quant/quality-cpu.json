@@ -1,0 +1,735 @@
+{
+  "name": "quant-quality-cpu",
+  "config": {
+    "name": "quant-quality-cpu",
+    "out": "results/quant/quality-cpu.json",
+    "models_dir": "models/decoder",
+    "models": [
+      "ft-100m-beauty-pre-lr1e-4-d20",
+      "ft-100m-sports-120k-pre-lr1e-4-d20",
+      "ft-100m-toys-pre-lr1e-4-d20"
+    ],
+    "engines": [
+      "prism-shared-fp32-kvfp8",
+      "prism-shared-fp32-kvint4",
+      "prism-shared-fp32-wfp8",
+      "prism-shared-fp32-wfp8-kvfp8",
+      "prism-shared-fp32-wfp8-kvint4",
+      "prism-shared-fp32-wint4",
+      "prism-shared-fp32-wint4-kvfp8",
+      "prism-shared-fp32-wint4-kvint4",
+      "prism-shared-fp32-wnvfp4",
+      "prism-shared-fp32-wnvfp4-kvfp8",
+      "prism-shared-fp32-wnvfp4-kvint4"
+    ],
+    "reference": "prism-shared-fp32",
+    "beams": [
+      128
+    ],
+    "ks": [
+      10,
+      "all"
+    ],
+    "quality": {
+      "users": 300,
+      "reference_users": 300,
+      "exact_users": 0,
+      "batch_sequences": 2048
+    },
+    "bids": {
+      "distribution": "lognormal",
+      "sigma": 1.0,
+      "seed": 0
+    },
+    "seed": 0
+  },
+  "environment": {
+    "python": "3.13.12",
+    "numpy": "2.5.5",
+    "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+    "cpu_count": 12,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.1",
+    "git_commit": "32722e87ff94430f935dd47a631741398dd5a830",
+    "git_dirty": false
+  },
+  "models": {
+    "ft-100m-beauty-pre-lr1e-4-d20": {
+      "dataset": "beauty",
+      "tokenizer": "a23-products-L4",
+      "items": 12101,
+      "quality_users": 300,
+      "ids_source": "checkpoint",
+      "results": [
+        {
+          "engine": "prism-shared-fp32-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.07666666666666666,
+            "recall@all": 0.24333333333333335,
+            "ndcg@10": 0.04402623554243224,
+            "validity": 0.996640625,
+            "revenue_recall@10": 0.0833342087201529,
+            "revenue_recall@all": 0.3121502199117508,
+            "seconds": 459.1,
+            "overlap@10_reference": 0.9820000000000001,
+            "overlap@all_reference": 0.9867804697640016
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.07333333333333333,
+            "recall@all": 0.24,
+            "ndcg@10": 0.042359855194904254,
+            "validity": 0.9964583333333333,
+            "revenue_recall@10": 0.08248609099389789,
+            "revenue_recall@all": 0.3088022631106372,
+            "seconds": 412.7,
+            "overlap@10_reference": 0.9450000000000007,
+            "overlap@all_reference": 0.959146655852433
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.07666666666666666,
+            "recall@all": 0.24333333333333335,
+            "ndcg@10": 0.04270265949053133,
+            "validity": 0.9967447916666666,
+            "revenue_recall@10": 0.0833342087201529,
+            "revenue_recall@all": 0.3116175990874885,
+            "seconds": 470.2,
+            "overlap@10_reference": 0.9390000000000007,
+            "overlap@all_reference": 0.9541204931990134
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wfp8-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.07666666666666666,
+            "recall@all": 0.23666666666666666,
+            "ndcg@10": 0.042382225279285264,
+            "validity": 0.9967447916666666,
+            "revenue_recall@10": 0.08326939004429439,
+            "revenue_recall@all": 0.3102888007127012,
+            "seconds": 457.0,
+            "overlap@10_reference": 0.9323333333333348,
+            "overlap@all_reference": 0.9527435755590801
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wfp8-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.07,
+            "recall@all": 0.23666666666666666,
+            "ndcg@10": 0.043215933238381486,
+            "validity": 0.996640625,
+            "revenue_recall@10": 0.0811570002035754,
+            "revenue_recall@all": 0.307278129278646,
+            "seconds": 450.7,
+            "overlap@10_reference": 0.9190000000000013,
+            "overlap@all_reference": 0.9394722475811534
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06666666666666667,
+            "recall@all": 0.24,
+            "ndcg@10": 0.03844159620725513,
+            "validity": 0.99625,
+            "revenue_recall@10": 0.0719490844096971,
+            "revenue_recall@all": 0.30890490559965683,
+            "seconds": 363.1,
+            "overlap@10_reference": 0.8386666666666693,
+            "overlap@all_reference": 0.8814416143091478
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wint4-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06666666666666667,
+            "recall@all": 0.23333333333333334,
+            "ndcg@10": 0.03844159620725513,
+            "validity": 0.9963541666666667,
+            "revenue_recall@10": 0.0719490844096971,
+            "revenue_recall@all": 0.3067083151084081,
+            "seconds": 368.5,
+            "overlap@10_reference": 0.839666666666669,
+            "overlap@all_reference": 0.8805847240190616
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wint4-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06666666666666667,
+            "recall@all": 0.23333333333333334,
+            "ndcg@10": 0.03807992735401059,
+            "validity": 0.9960677083333334,
+            "revenue_recall@10": 0.0719490844096971,
+            "revenue_recall@all": 0.3067083151084081,
+            "seconds": 365.0,
+            "overlap@10_reference": 0.8330000000000022,
+            "overlap@all_reference": 0.8753681122295025
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wnvfp4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.07666666666666666,
+            "recall@all": 0.23666666666666666,
+            "ndcg@10": 0.04426571398793992,
+            "validity": 0.9957552083333333,
+            "revenue_recall@10": 0.060510337225000876,
+            "revenue_recall@all": 0.31789660150020876,
+            "seconds": 646.0,
+            "overlap@10_reference": 0.7890000000000011,
+            "overlap@all_reference": 0.836828267147958
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wnvfp4-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.08,
+            "recall@all": 0.23666666666666666,
+            "ndcg@10": 0.045354043954203505,
+            "validity": 0.9962239583333333,
+            "revenue_recall@10": 0.08370781899372584,
+            "revenue_recall@all": 0.3005793366114763,
+            "seconds": 644.9,
+            "overlap@10_reference": 0.7803333333333341,
+            "overlap@all_reference": 0.8362226441243074
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wnvfp4-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.08,
+            "recall@all": 0.23666666666666666,
+            "ndcg@10": 0.044863377462319484,
+            "validity": 0.996171875,
+            "revenue_recall@10": 0.08485569653618463,
+            "revenue_recall@all": 0.31125671392152093,
+            "seconds": 728.4,
+            "overlap@10_reference": 0.7733333333333342,
+            "overlap@all_reference": 0.8318635169792137
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32",
+          "beams": 128,
+          "reference": true,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.07666666666666666,
+            "recall@all": 0.24333333333333335,
+            "ndcg@10": 0.04406611944025255,
+            "validity": 0.9966666666666667,
+            "revenue_recall@10": 0.0833342087201529,
+            "revenue_recall@all": 0.3121502199117508,
+            "seconds": 373.1,
+            "overlap@10_reference": 1.0,
+            "overlap@all_reference": 1.0
+          },
+          "speed": []
+        }
+      ]
+    },
+    "ft-100m-sports-120k-pre-lr1e-4-d20": {
+      "dataset": "sports",
+      "tokenizer": "a23-products-L4",
+      "items": 18357,
+      "quality_users": 300,
+      "ids_source": "checkpoint",
+      "results": [
+        {
+          "engine": "prism-shared-fp32-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.023333333333333334,
+            "recall@all": 0.16,
+            "ndcg@10": 0.011990857763328183,
+            "validity": 0.999765625,
+            "revenue_recall@10": 0.03159919354643522,
+            "revenue_recall@all": 0.1605902758387734,
+            "seconds": 379.6,
+            "overlap@10_reference": 0.9860000000000002,
+            "overlap@all_reference": 0.9891391797900262
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.023333333333333334,
+            "recall@all": 0.15,
+            "ndcg@10": 0.011921024773114306,
+            "validity": 0.9997395833333333,
+            "revenue_recall@10": 0.03159919354643522,
+            "revenue_recall@all": 0.143780481588779,
+            "seconds": 361.5,
+            "overlap@10_reference": 0.9530000000000007,
+            "overlap@all_reference": 0.9677809022309712
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.023333333333333334,
+            "recall@all": 0.15333333333333332,
+            "ndcg@10": 0.013172975647684165,
+            "validity": 0.9998177083333334,
+            "revenue_recall@10": 0.03159919354643522,
+            "revenue_recall@all": 0.14787391205596748,
+            "seconds": 459.3,
+            "overlap@10_reference": 0.9410000000000008,
+            "overlap@all_reference": 0.9604106906167981
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wfp8-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.023333333333333334,
+            "recall@all": 0.15666666666666668,
+            "ndcg@10": 0.013172975647684165,
+            "validity": 0.999765625,
+            "revenue_recall@10": 0.03159919354643522,
+            "revenue_recall@all": 0.15115315370685284,
+            "seconds": 455.5,
+            "overlap@10_reference": 0.9396666666666675,
+            "overlap@all_reference": 0.9584034317585304
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wfp8-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.023333333333333334,
+            "recall@all": 0.16333333333333333,
+            "ndcg@10": 0.013075012748627152,
+            "validity": 0.9997916666666666,
+            "revenue_recall@10": 0.03159919354643522,
+            "revenue_recall@all": 0.15494774255061747,
+            "seconds": 451.7,
+            "overlap@10_reference": 0.9296666666666683,
+            "overlap@all_reference": 0.9493642683727035
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.02666666666666667,
+            "recall@all": 0.14666666666666667,
+            "ndcg@10": 0.012551343987330179,
+            "validity": 0.9996875,
+            "revenue_recall@10": 0.031805261354712844,
+            "revenue_recall@all": 0.1495006728619262,
+            "seconds": 359.2,
+            "overlap@10_reference": 0.8540000000000028,
+            "overlap@all_reference": 0.8973481528871391
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wint4-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.023333333333333334,
+            "recall@all": 0.15,
+            "ndcg@10": 0.011587794566270553,
+            "validity": 0.9996875,
+            "revenue_recall@10": 0.03159919354643522,
+            "revenue_recall@all": 0.15277991451281153,
+            "seconds": 362.9,
+            "overlap@10_reference": 0.8536666666666693,
+            "overlap@all_reference": 0.8970096013779528
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wint4-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.023333333333333334,
+            "recall@all": 0.15333333333333332,
+            "ndcg@10": 0.011209675154921753,
+            "validity": 0.9997135416666667,
+            "revenue_recall@10": 0.03159919354643522,
+            "revenue_recall@all": 0.15716118498927473,
+            "seconds": 363.8,
+            "overlap@10_reference": 0.8540000000000026,
+            "overlap@all_reference": 0.8929467011154854
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wnvfp4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.02,
+            "recall@all": 0.15,
+            "ndcg@10": 0.011170386313797775,
+            "validity": 0.9997916666666666,
+            "revenue_recall@10": 0.025951798943704005,
+            "revenue_recall@all": 0.1496993615327488,
+            "seconds": 622.7,
+            "overlap@10_reference": 0.8140000000000022,
+            "overlap@all_reference": 0.8608054937664043
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wnvfp4-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.016666666666666666,
+            "recall@all": 0.15,
+            "ndcg@10": 0.01172594186935333,
+            "validity": 0.9998177083333334,
+            "revenue_recall@10": 0.019437978149218393,
+            "revenue_recall@all": 0.147202963498648,
+            "seconds": 639.6,
+            "overlap@10_reference": 0.8156666666666684,
+            "overlap@all_reference": 0.860464901574803
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wnvfp4-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.02,
+            "recall@all": 0.15,
+            "ndcg@10": 0.01457996582638007,
+            "validity": 0.9996614583333333,
+            "revenue_recall@10": 0.025951798943704005,
+            "revenue_recall@all": 0.1501458845323832,
+            "seconds": 636.1,
+            "overlap@10_reference": 0.8096666666666689,
+            "overlap@all_reference": 0.8584348917322833
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32",
+          "beams": 128,
+          "reference": true,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.023333333333333334,
+            "recall@all": 0.16,
+            "ndcg@10": 0.011844778593865343,
+            "validity": 0.999765625,
+            "revenue_recall@10": 0.03159919354643522,
+            "revenue_recall@all": 0.1605902758387734,
+            "seconds": 352.8,
+            "overlap@10_reference": 1.0,
+            "overlap@all_reference": 1.0
+          },
+          "speed": []
+        }
+      ]
+    },
+    "ft-100m-toys-pre-lr1e-4-d20": {
+      "dataset": "toys",
+      "tokenizer": "a23-products-L4",
+      "items": 11924,
+      "quality_users": 300,
+      "ids_source": "checkpoint",
+      "results": [
+        {
+          "engine": "prism-shared-fp32-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06666666666666667,
+            "recall@all": 0.21666666666666667,
+            "ndcg@10": 0.045552149652511385,
+            "validity": 0.9983333333333333,
+            "revenue_recall@10": 0.074691014023795,
+            "revenue_recall@all": 0.22196307475602212,
+            "seconds": 364.7,
+            "overlap@10_reference": 0.9823333333333333,
+            "overlap@all_reference": 0.9873246808911653
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06333333333333334,
+            "recall@all": 0.22,
+            "ndcg@10": 0.045336400266915065,
+            "validity": 0.998359375,
+            "revenue_recall@10": 0.07344962794574271,
+            "revenue_recall@all": 0.2224801726828991,
+            "seconds": 362.1,
+            "overlap@10_reference": 0.9390000000000013,
+            "overlap@all_reference": 0.9594799651287106
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06666666666666667,
+            "recall@all": 0.22,
+            "ndcg@10": 0.04573443140158826,
+            "validity": 0.9984895833333334,
+            "revenue_recall@10": 0.074691014023795,
+            "revenue_recall@all": 0.22417422675863918,
+            "seconds": 464.7,
+            "overlap@10_reference": 0.9246666666666681,
+            "overlap@all_reference": 0.9514966640770743
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wfp8-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06333333333333334,
+            "recall@all": 0.22,
+            "ndcg@10": 0.044736917608985065,
+            "validity": 0.9984635416666666,
+            "revenue_recall@10": 0.07344962794574271,
+            "revenue_recall@all": 0.2255236394018312,
+            "seconds": 458.7,
+            "overlap@10_reference": 0.9290000000000015,
+            "overlap@all_reference": 0.9498724165392267
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wfp8-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06333333333333334,
+            "recall@all": 0.22333333333333333,
+            "ndcg@10": 0.044713718368588375,
+            "validity": 0.9984635416666666,
+            "revenue_recall@10": 0.07500295421298926,
+            "revenue_recall@all": 0.22469132468551617,
+            "seconds": 455.2,
+            "overlap@10_reference": 0.9073333333333352,
+            "overlap@all_reference": 0.9374952717350368
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06666666666666667,
+            "recall@all": 0.21666666666666667,
+            "ndcg@10": 0.04365844805064349,
+            "validity": 0.998671875,
+            "revenue_recall@10": 0.07411468995383967,
+            "revenue_recall@all": 0.22383806848495802,
+            "seconds": 363.7,
+            "overlap@10_reference": 0.8350000000000029,
+            "overlap@all_reference": 0.8741033868208327
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wint4-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06666666666666667,
+            "recall@all": 0.21333333333333335,
+            "ndcg@10": 0.0436983319484638,
+            "validity": 0.9986458333333333,
+            "revenue_recall@10": 0.07411468995383967,
+            "revenue_recall@all": 0.2187129729961672,
+            "seconds": 373.3,
+            "overlap@10_reference": 0.8323333333333359,
+            "overlap@all_reference": 0.8736570815683933
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wint4-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06666666666666667,
+            "recall@all": 0.21,
+            "ndcg@10": 0.044844755103030855,
+            "validity": 0.998515625,
+            "revenue_recall@10": 0.07411468995383967,
+            "revenue_recall@all": 0.21650182099355011,
+            "seconds": 372.9,
+            "overlap@10_reference": 0.8186666666666693,
+            "overlap@all_reference": 0.8668956722819435
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wnvfp4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06,
+            "recall@all": 0.20666666666666667,
+            "ndcg@10": 0.04159629719493175,
+            "validity": 0.9984895833333334,
+            "revenue_recall@10": 0.059428181618724846,
+            "revenue_recall@all": 0.21266727254786438,
+            "seconds": 642.7,
+            "overlap@10_reference": 0.7713333333333348,
+            "overlap@all_reference": 0.8281585034357051
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wnvfp4-kvfp8",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.07333333333333333,
+            "recall@all": 0.23,
+            "ndcg@10": 0.04495746588661734,
+            "validity": 0.9984375,
+            "revenue_recall@10": 0.07680805555911753,
+            "revenue_recall@all": 0.2308672547435698,
+            "seconds": 707.7,
+            "overlap@10_reference": 0.7750000000000011,
+            "overlap@all_reference": 0.8304422935164033
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32-wnvfp4-kvint4",
+          "beams": 128,
+          "reference": false,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.07333333333333333,
+            "recall@all": 0.22333333333333333,
+            "ndcg@10": 0.045710429760875575,
+            "validity": 0.9984895833333334,
+            "revenue_recall@10": 0.08275940802149746,
+            "revenue_recall@all": 0.22430595442649318,
+            "seconds": 655.3,
+            "overlap@10_reference": 0.7696666666666675,
+            "overlap@all_reference": 0.8251432316222274
+          },
+          "speed": []
+        },
+        {
+          "engine": "prism-shared-fp32",
+          "beams": 128,
+          "reference": true,
+          "quality": {
+            "users": 300,
+            "recall@10": 0.06666666666666667,
+            "recall@all": 0.21666666666666667,
+            "ndcg@10": 0.045552149652511385,
+            "validity": 0.9983072916666667,
+            "revenue_recall@10": 0.074691014023795,
+            "revenue_recall@all": 0.22196307475602212,
+            "seconds": 356.3,
+            "overlap@10_reference": 1.0,
+            "overlap@all_reference": 1.0
+          },
+          "speed": []
+        }
+      ]
+    }
+  },
+  "complete": true,
+  "stage": "quality"
+}
