@@ -125,4 +125,62 @@ session, the GPU model, the results of the sanity checks, and every fix. No prov
 
 ## Results
 
+### Quality on CPU
+
+results/quant/quality-cpu.json, from `configs/bench/quant-quality-cpu.yaml`: every format
+simulated, 128 beams, the same 300 random test users per benchmark. 36 passes in 4.7 hours on a
+laptop CPU, 2.6 GB at most. `python tools/quant_table.py` prints all four measures; two are here.
+
+**Overlap@10 with full precision**: the share of the float32 model's top 10, user by user, that
+the format still returns.
+
+| Format | Beauty | Sports | Toys | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| FP8 cache | 0.982 | 0.986 | 0.982 | 0.983 |
+| INT4 cache | 0.945 | 0.953 | 0.939 | 0.946 |
+| FP8 weights | 0.939 | 0.941 | 0.925 | 0.935 |
+| FP8 weights, FP8 cache | 0.932 | 0.940 | 0.929 | 0.934 |
+| FP8 weights, INT4 cache | 0.919 | 0.930 | 0.907 | 0.919 |
+| INT4 weights | 0.839 | 0.854 | 0.835 | 0.843 |
+| INT4 weights, FP8 cache | 0.840 | 0.854 | 0.832 | 0.842 |
+| INT4 weights, INT4 cache | 0.833 | 0.854 | 0.819 | 0.835 |
+| NVFP4 weights | 0.789 | 0.814 | 0.771 | 0.791 |
+| NVFP4 weights, FP8 cache | 0.780 | 0.816 | 0.775 | 0.790 |
+| NVFP4 weights, INT4 cache | 0.773 | 0.810 | 0.770 | 0.784 |
+
+**Recall@all** (all 128 returned items):
+
+| Format | Beauty | Sports | Toys | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Full precision | 0.243 | 0.160 | 0.217 | 0.207 |
+| FP8 cache | 0.243 | 0.160 | 0.217 | 0.207 |
+| INT4 cache | 0.240 | 0.150 | 0.220 | 0.203 |
+| FP8 weights | 0.243 | 0.153 | 0.220 | 0.206 |
+| FP8 weights, FP8 cache | 0.237 | 0.157 | 0.220 | 0.204 |
+| FP8 weights, INT4 cache | 0.237 | 0.163 | 0.223 | 0.208 |
+| INT4 weights | 0.240 | 0.147 | 0.217 | 0.201 |
+| INT4 weights, FP8 cache | 0.233 | 0.150 | 0.213 | 0.199 |
+| INT4 weights, INT4 cache | 0.233 | 0.153 | 0.210 | 0.199 |
+| NVFP4 weights | 0.237 | 0.150 | 0.207 | 0.198 |
+| NVFP4 weights, FP8 cache | 0.237 | 0.150 | 0.230 | 0.206 |
+| NVFP4 weights, INT4 cache | 0.237 | 0.150 | 0.223 | 0.203 |
+
+What this says:
+
+- **The weights matter far more than the cache.** An FP8 cache keeps 98% of the top 10 and an
+  INT4 cache 95%. FP8 weights keep 93%, INT4 weights 84% and NVFP4 weights 79%. On top of 4-bit
+  weights an FP8 cache changes nothing measurable (0.843 against 0.842 for INT4).
+- **NVFP4 changes more than INT4** here, on every benchmark, though its blocks of 16 have finer
+  scales than INT4's groups of 128. NVFP4 also rounds each layer's input to 4 bits, as its
+  kernel does, while INT4 is weight-only and keeps the input in 16 bits. The study does not
+  separate the two causes.
+- **Recall hardly moves.** Mean recall@all is 0.207 in full precision and 0.198 to 0.208 for
+  every format; recall@10 (`tools/quant_table.py`) is 0.052 to 0.058 against 0.056. On 300 users
+  one user is 0.003, so no format's recall differs from full precision by more than a few users.
+  The items the formats swap are mostly ones the user did not pick. The GPU run's 5,000 users
+  will measure the smaller differences.
+- The ranking of formats is the same on all three benchmarks; Sports keeps the most.
+
+### Quality and speed on a GPU
+
 Not run yet.
