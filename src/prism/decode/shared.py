@@ -81,7 +81,12 @@ def _search(
 
     core = model.model
     # Attention runs in this dtype; projections and MLPs follow autocast as in ``generate``.
-    dtype = torch.get_autocast_dtype("cuda") if torch.is_autocast_enabled("cuda") else torch.float32
+    # Without autocast, everything runs in the model's own dtype (float32, or bfloat16 for the
+    # engines whose linear layers are quantized kernels).
+    if torch.is_autocast_enabled("cuda"):
+        dtype = torch.get_autocast_dtype("cuda")
+    else:
+        dtype = core.embed_tokens.weight.dtype
     ids, mask = left_align(input_ids, attention_mask)
     batch = ids.shape[0]
     if own_prefill:

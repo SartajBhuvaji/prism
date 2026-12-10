@@ -204,3 +204,39 @@ def test_layers_that_do_not_split_into_groups_keep_full_precision() -> None:
     q = simulate(model, "int4")
     for (name, p), (_, before) in zip(q.named_parameters(), model.named_parameters(), strict=True):
         assert torch.equal(p, before), name
+
+
+def test_bf16_engine_runs_the_model_in_bfloat16_and_agrees_with_float32() -> None:
+    import numpy as np
+
+    from prism.bench.engines import SharedHistory, build_engine
+
+    model = tiny_decoder()
+    catalog = Catalog(np.array([[0, 1, 0], [0, 1, 1], [2, 3, 0], [3, 0, 0]]), VOCAB)
+    ids = torch.tensor([[3, 7, 12, 15, 1], [0, 3, 8, 11, 1]])
+    full = build_engine("prism-shared-fp32", model, catalog).retrieve(ids, 8, 4)
+    bf16 = build_engine("prism-shared-bf16", model, catalog)
+    assert isinstance(bf16, SharedHistory)
+    assert bf16.model.model.embed_tokens.weight.dtype == torch.bfloat16
+    assert model.model.embed_tokens.weight.dtype == torch.float32  # the original is untouched
+    got = bf16.retrieve(ids, 8, 4)
+    assert got.total == full.total and got.ranked[0][:1] == full.ranked[0][:1]
+    with_kv = build_engine("prism-shared-bf16-kvfp8", model, catalog)
+    assert isinstance(with_kv, SharedHistory) and with_kv.kv is formats.fp8_rows
+    assert with_kv.retrieve(ids, 8, 4).total == full.total
+
+
+def test_real_kernels_need_a_gpu_and_a_known_format() -> None:
+    import numpy as np
+
+    from prism.bench.engines import build_engine
+    from prism.quant import kernels
+
+    model = tiny_decoder()
+    with pytest.raises(ValueError, match="unknown weight format"):
+        kernels.quantize(model, "int2")
+    with pytest.raises((RuntimeError, ImportError)):
+        kernels.quantize(model, "fp8")  # a CPU model, or no torchao installed
+    catalog = Catalog(np.array([[0, 1, 0]]), VOCAB)
+    with pytest.raises((RuntimeError, ImportError)):
+        build_engine("prism-graph-bf16-wint4", model, catalog)

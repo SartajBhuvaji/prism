@@ -7,8 +7,11 @@ interface.
 
 Lower precision is a suffix on a shared-history engine's name: ``-w<format>`` for the blocks'
 linear layers (``fp8``, ``int4``, ``nvfp4``) and ``-kv<format>`` for the KV cache (``fp8``,
-``int4``), as in ``prism-shared-fp32-wint4-kvfp8``. These simulate the formats exactly
-(``prism.quant``), so they measure quality on any device; speed needs the real kernels.
+``int4``), as in ``prism-shared-fp32-wint4-kvfp8``. On the fp32 and fp16 engines the formats are
+simulated exactly (``prism.quant.simulate``), which measures their quality on any device. On the
+bf16 engines (the model in bfloat16, no autocast) the weights run torchao's real kernels
+(``prism.quant.kernels``, a CUDA GPU), which is what speed is measured on. The KV cache is
+simulated on every engine: see docs/design/quantization.md.
 """
 
 from __future__ import annotations
@@ -137,6 +140,12 @@ class SharedHistory:
         return Retrieval(ranked, valid, codes.shape[0] * codes.shape[1])
 
 
+def _bf16(model: PreTrainedModel) -> PreTrainedModel:
+    from prism.quant.kernels import bf16_copy
+
+    return bf16_copy(model)
+
+
 ENGINES: dict[str, Callable[[PreTrainedModel, Catalog], Engine]] = {
     "hf-generate-fp16": lambda model, catalog: HFGenerate(model, catalog, True, "hf-generate-fp16"),
     "hf-generate-fp32": lambda model, catalog: HFGenerate(
@@ -153,6 +162,13 @@ ENGINES: dict[str, Callable[[PreTrainedModel, Catalog], Engine]] = {
     ),
     "prism-graph-fp32": lambda model, catalog: SharedHistory(
         model, catalog, False, "prism-graph-fp32", graphs=True
+    ),
+    # The model in bfloat16 without autocast: the base for torchao's quantized kernels.
+    "prism-shared-bf16": lambda model, catalog: SharedHistory(
+        _bf16(model), catalog, False, "prism-shared-bf16"
+    ),
+    "prism-graph-bf16": lambda model, catalog: SharedHistory(
+        _bf16(model), catalog, False, "prism-graph-bf16", graphs=True
     ),
     # Constrained to real items (technique 1): alone on generate, then with the others.
     "hf-generate-constrained-fp16": lambda model, catalog: HFGenerate(
@@ -190,10 +206,17 @@ def build_engine(name: str, model: PreTrainedModel, catalog: Catalog) -> Engine:
     built = ENGINES[base](model, catalog)
     if not isinstance(built, SharedHistory):  # every prism- engine is; keeps mypy and us honest
         raise ValueError(f"{base} cannot take a lower precision")
-    if match["weights"]:
+    native = base.endswith("-bf16")  # the bf16 engines run real kernels
+    if match["weights"] and native:
+        from prism.quant.kernels import quantize
+
+        model = quantize(model, match["weights"])
+    elif match["weights"]:
         from prism.quant.simulate import simulate
 
         model = simulate(model, match["weights"])
+    elif native:
+        model = built.model  # already a bfloat16 copy
     kv = KV_FORMATS[match["kv"]] if match["kv"] else None
     return SharedHistory(
         model,
