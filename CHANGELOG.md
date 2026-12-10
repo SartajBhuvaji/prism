@@ -22,6 +22,10 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
   simulation and run inside a CUDA graph.
 - `docs/design/quantization.md`, the GPU runbook `docs/experiments/quantization.md`, and the
   configs `configs/bench/quant-quality-cpu.yaml`, `quant.yaml` and `quant-smoke.yaml`.
+- The CPU quality study, `results/quant/quality-cpu.json`: every weight format times every cache
+  format at 128 beams on 300 users of each 2014 benchmark. Overlap@10 with full precision is 0.983
+  for an FP8 cache, 0.935 for FP8 weights, 0.843 for INT4 weights and 0.791 for NVFP4 weights;
+  recall stays within a few users of full precision. `tools/quant_table.py` prints it as markdown.
 
 ### Changed
 
