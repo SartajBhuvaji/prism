@@ -336,3 +336,29 @@ def test_bench_jobs_run_quality_in_parallel_with_the_same_numbers(
         app, ["bench", "--config", "bench.yaml", "--jobs", "2", "--stage", "quality"]
     )
     assert bad.exit_code != 0
+
+
+def test_speed_engines_limits_timing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("torch")
+    from prism.cli import app
+
+    write_fixture(tmp_path)
+    config = {
+        "name": "s",
+        "models": ["tiny"],
+        "engines": ["hf-generate-fp32", "hf-generate-fp16"],
+        "reference": "hf-generate-fp32",
+        "beams": [4],
+        "ks": [1],
+        "quality": {"users": "all", "reference_users": 6, "exact_users": 0},
+        "speed": {"requests": 4, "warmup": 0, "batch_sizes": [1], "engines": ["hf-generate-fp16"]},
+        "bids": {"sigma": 1.0, "seed": 0},
+        "seed": 0,
+    }
+    (tmp_path / "bench.yaml").write_text(yaml.safe_dump(config))
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(app, ["bench", "--config", "bench.yaml"])
+    assert result.exit_code == 0, result.output
+    report = json.loads((tmp_path / "results/bench/s.json").read_text())
+    timed = {r["engine"]: len(r["speed"]) for r in report["models"]["tiny"]["results"]}
+    assert timed == {"hf-generate-fp32": 0, "hf-generate-fp16": 1}

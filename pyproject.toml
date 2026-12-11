@@ -107,9 +107,9 @@ warn_unreachable = true
 pretty = true
 
 [[tool.mypy.overrides]]
-# Only installed with the embed and hub extras, or only on the Space (gradio); CI type-checks
-# without them.
-module = ["torch", "torch.*", "transformers", "transformers.*", "huggingface_hub", "huggingface_hub.*", "yaml", "gradio", "gradio.*"]
+# Only installed with the embed and hub extras, only on the Space (gradio) or only on a GPU
+# machine (torchao); CI type-checks without them.
+module = ["torch", "torch.*", "transformers", "transformers.*", "huggingface_hub", "huggingface_hub.*", "yaml", "gradio", "gradio.*", "torchao", "torchao.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

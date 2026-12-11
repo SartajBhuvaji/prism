@@ -5,6 +5,33 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Phase 5, quantization. `prism.quant.formats` rounds tensors to FP8 (e4m3, per-row scales),
+  INT4 (asymmetric, groups of 128) and NVFP4 (e2m1 in blocks of 16) exactly as torchao 0.18's
+  kernels store them, and `prism.quant.simulate` gives a copy of a decoder with its blocks' linear
+  layers in a format. The shared-history search takes a `kv=` hook that rounds stored keys and
+  values, for FP8 and INT4 caches.
+- Shared-history engines take `-w<format>` and `-kv<format>` suffixes
+  (`prism-shared-fp32-wint4-kvfp8`). On the fp32 and fp16 engines the formats are simulated,
+  which measures quality on any device; new `prism-shared-bf16` and `prism-graph-bf16` engines
+  run the model in bfloat16 and, with `-w<format>`, torchao's real kernels
+  (`prism.quant.kernels`), for timing on a GPU.
+- A bench config's `speed.engines` limits timing to the engines listed.
+- `tools/check_quant.py` checks on a GPU, in a minute, that torchao's kernels run, agree with the
+  simulation and run inside a CUDA graph.
+- `docs/design/quantization.md`, the GPU runbook `docs/experiments/quantization.md`, and the
+  configs `configs/bench/quant-quality-cpu.yaml`, `quant.yaml` and `quant-smoke.yaml`.
+- The CPU quality study, `results/quant/quality-cpu.json`: every weight format times every cache
+  format at 128 beams on 300 users of each 2014 benchmark. Overlap@10 with full precision is 0.983
+  for an FP8 cache, 0.935 for FP8 weights, 0.843 for INT4 weights and 0.791 for NVFP4 weights;
+  recall stays within a few users of full precision. `tools/quant_table.py` prints it as markdown.
+
+### Changed
+
+- Without autocast, the shared-history search computes attention in the model's own dtype
+  instead of float32.
+
 ## [0.27.0] - 2026-12-08
 
 ### Added

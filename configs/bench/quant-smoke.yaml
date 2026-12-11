@@ -1,0 +1,33 @@
+# A few minutes of configs/bench/quant.yaml on one model, to check the whole path (real kernels,
+# CUDA graphs, simulated caches, timing) before the full run. Numbers from it are not results.
+name: quant-smoke
+out: runs/bench/quant-smoke.json
+models_dir: models/decoder
+models: [ft-100m-beauty-pre-lr1e-4-d20]
+engines:
+  - prism-graph-fp16
+  - prism-graph-bf16
+  - prism-graph-bf16-wfp8
+  - prism-graph-bf16-wint4
+  - prism-graph-bf16-wint4-kvfp8
+  - prism-shared-fp32-wfp8
+reference: prism-shared-fp32
+beams: [128, 1024]
+ks: [10, all]
+quality:
+  users: 200
+  reference_users: 200
+  exact_users: 50
+  batch_sequences: 16384
+speed:
+  engines: [prism-graph-fp16, prism-graph-bf16, prism-graph-bf16-wfp8, prism-graph-bf16-wint4]
+  requests: 100
+  warmup: 10
+  batch_sizes: [1, max]
+  max_batch: 4096
+  p99_min_tail: 10
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0

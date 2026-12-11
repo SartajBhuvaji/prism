@@ -1,0 +1,54 @@
+# Phase 5 on a GPU: quality and speed of the 100M generator with FP8 and INT4 weights (torchao's
+# real kernels) and simulated FP8/INT4 KV caches, at 128 to 1,024 beams. See
+# docs/design/quantization.md and the runbook docs/experiments/quantization.md.
+#
+# Engines:
+# - prism-graph-fp16: the Phase 3 best (float16 autocast, shared history, CUDA graphs), the
+#   16-bit baseline the formats are compared with.
+# - prism-graph-bf16[-wfp8|-wint4]: the model in bfloat16, linear layers as torchao kernels.
+#   These are timed.
+# - ...-kvfp8, -kvint4: the same with the KV cache rounded to the format (simulated): quality
+#   only, not timed.
+# - prism-shared-fp32-wfp8, -wint4: the weight formats simulated, to check the simulation (and
+#   the CPU study, configs/bench/quant-quality-cpu.yaml) against the real kernels.
+# NVFP4 needs a Blackwell GPU: on one, add prism-graph-bf16-wnvfp4 to engines and speed.engines.
+name: quant
+models_dir: models/decoder
+models:
+  - ft-100m-beauty-pre-lr1e-4-d20
+  - ft-100m-sports-120k-pre-lr1e-4-d20
+  - ft-100m-toys-pre-lr1e-4-d20
+engines:
+  - prism-graph-fp16
+  - prism-graph-bf16
+  - prism-graph-bf16-wfp8
+  - prism-graph-bf16-wint4
+  - prism-graph-bf16-kvfp8
+  - prism-graph-bf16-kvint4
+  - prism-graph-bf16-wfp8-kvfp8
+  - prism-graph-bf16-wint4-kvfp8
+  - prism-graph-bf16-wint4-kvint4
+  - prism-shared-fp32-wfp8
+  - prism-shared-fp32-wint4
+reference: prism-shared-fp32
+beams: [128, 256, 512, 1024]
+# all: every candidate the beam returns (K = beam width), the set retrieval hands to ranking.
+ks: [10, 100, all]
+quality:
+  # The same 5,000 random test users per benchmark for every engine and width.
+  users: 5000
+  reference_users: 5000
+  exact_users: 1000
+  batch_sequences: 16384
+speed:
+  engines: [prism-graph-fp16, prism-graph-bf16, prism-graph-bf16-wfp8, prism-graph-bf16-wint4]
+  requests: 2000
+  warmup: 200
+  batch_sizes: [1, 8, 32, max]
+  max_batch: 4096
+  p99_min_tail: 10
+bids:
+  distribution: lognormal
+  sigma: 1.0
+  seed: 0
+seed: 0

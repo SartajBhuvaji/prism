@@ -136,8 +136,11 @@ def run(
                 encode(test[i], loaded["sids"], loaded["vocab"])[0]
                 for i in order[: speed_cfg["requests"]]
             ]
+            # speed.engines, if given, limits timing to those engines: an engine that only
+            # simulates a format (a rounded KV cache) has a quality but no meaningful speed.
+            timed = speed_cfg.get("engines", config["engines"])
             for result in entry["results"]:
-                if result["engine"] in config["engines"]:
+                if result["engine"] in config["engines"] and result["engine"] in timed:
                     result["speed"] = _speed(
                         name, result, loaded, requests, speed_cfg, cutoffs, log
                     )
