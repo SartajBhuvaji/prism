@@ -5,6 +5,8 @@ Versions follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-11
+
 ### Added
 
 - Phase 5, quantization. `prism.quant.formats` rounds tensors to FP8 (e4m3, per-row scales),
